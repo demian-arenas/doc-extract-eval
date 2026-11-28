@@ -1,18 +1,18 @@
 # doc-extract-eval
 
-> **Work in Progress (Private Repository):** Currently under active build before public release. See [`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md) for the phased architecture and release gates.
+> **Work in Progress (Private Repository):** Currently under active build before public release. See [`docs/SPEC.md`](docs/SPEC.md) for the implementation contract and [`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md) for the phased build and release gates.
 
-Streaming document extraction service (**FastAPI + Pydantic v2**) with explicit deterministic boundaries, an auditable ground-truth evaluation harness, per-stage cost/latency API visibility, and OpenTelemetry tracing — built on 100% synthetic B2B procurement data.
+Bounded-memory document extraction service (**FastAPI + Pydantic v2**) with explicit deterministic boundaries, deterministic citation verification, an auditable pre-registered evaluation harness, per-stage cost/latency API visibility, and OpenTelemetry tracing — built on 100% synthetic B2B procurement data.
 
 ## Planned Architecture
 
 ```mermaid
 flowchart LR
-    A["Synthetic Package\n(Multi-sheet XLSX + Addenda)"] --> B["Single-Pass Streaming\nOOXML Parser"]
-    B --> C["Deterministic Rules\nSchema + Completeness + Idempotency"]
+    A["Synthetic Package\n(Multi-sheet XLSX + Addenda)"] --> B["Bounded-Memory\nOOXML Scanner"]
+    B --> C["Deterministic Rules\n(abstain on ambiguity)"]
     C -->|Resolved| D["Validated Extraction\n+ Citations"]
-    C -->|Ambiguous Fields| E["Bounded LLM Adapter\n(Deterministic Mock / Real Model)"]
-    E --> F["Strict Pydantic v2 Gate\n+ Abstention Policy"]
+    C -->|Abstained units only| E["Bounded LLM Adapter\n(Replay / Live)"]
+    E --> F["Deterministic Citation Verifier\n+ Abstention Policy"]
     F --> D
     D --> G["Per-Stage Cost & Latency API\n+ OpenTelemetry"]
     D --> H["Auditable Ground-Truth\nEval Runner"]
@@ -20,8 +20,8 @@ flowchart LR
 
 ## Design Principles
 
-- **Deterministic code owns truth:** streaming parsing, memory bounds, schema validation, completeness scoring, and idempotency never depend on an LLM.
-- **Zero-friction reproducibility:** default CI and demo run offline in `deterministic` mode with zero API keys; real model benchmarks are committed as labeled JSON artifacts.
+- **Deterministic code owns truth:** bounded-memory scanning, hostile-input limits, schema validation, citation verification, totals reconciliation, and run identity never depend on an LLM.
+- **Zero-friction reproducibility:** default CI and `make demo` run offline in the `deterministic` and `replay` modes with zero API keys; `live` model runs are recorded once, and every committed result is regenerated from those recordings.
 - **Synthetic-only scope:** all fixtures are generated from fixed seeds using synthetic procurement/BOM scenarios.
 
 ## License

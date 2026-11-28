@@ -38,8 +38,11 @@ data/external/
 data/synthetic/generated/
 evals/cassettes/external/
 
-# Local agent control-plane & scratch
-.factory/
+# Run store and scratch evaluation output
+.runs/
+evals/results/scratch/
+
+# Local scratch
 .tmp/
 tmp/
 
