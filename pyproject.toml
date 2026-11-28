@@ -50,6 +50,7 @@ allowed-confusables = ["–", "×"]
 "tests/**" = ["S603", "S607"]
 "tools/**" = ["S603", "S607"]
 "evals/runner/git.py" = ["S603", "S607"]
+"evals/bench/**" = ["S603"]
 
 [tool.mypy]
 python_version = "3.12"

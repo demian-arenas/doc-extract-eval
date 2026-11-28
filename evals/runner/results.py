@@ -3,7 +3,8 @@
 Tracked results are written only from a clean tree and stamped with that tree's
 commit; anything else goes to the gitignored `evals/results/scratch/`.
 `verify_results` re-checks every tracked result: schema, clean stamp, ancestry,
-and, for offline-reproducible results, byte-identical `metrics` after a re-run.
+a machine-dependent stamp on benchmarks, and, for offline-reproducible results,
+byte-identical `metrics` after a re-run.
 """
 
 from __future__ import annotations
@@ -121,6 +122,14 @@ def verify_results(root: Path, reproduce: Reproducer = no_reproducer) -> list[st
         if ancestry is not True:
             state = "unknown to this repository" if ancestry is None else "not an ancestor of HEAD"
             problems.append(f"{name}: git_commit {stamp.git_commit} is {state}")
+        if (
+            isinstance(report, BenchmarkReport)
+            and stamp.reproducible_offline != "machine-dependent"
+        ):
+            problems.append(
+                f"{name}: a benchmark is stamped reproducible_offline="
+                f"{stamp.reproducible_offline}; it must be machine-dependent"
+            )
         if isinstance(report, EvalReport) and stamp.reproducible_offline is True:
             try:
                 rerun = reproduce(report, root)

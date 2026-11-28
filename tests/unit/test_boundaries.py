@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from evals.runner.lock import load_lock
 from tools.check_boundaries import PACKAGE, check_package
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -31,9 +32,10 @@ def test_real_package_respects_layering() -> None:
     assert check_package(SRC_PACKAGE) == []
 
 
-def test_sealed_rule_paths_do_not_exist_before_the_seal() -> None:
-    # AC #19: the first scanner or rule code lands only after the sealed split is committed.
-    assert not (SRC_PACKAGE / "ingestion").exists()
+def test_scanner_code_exists_only_under_a_sealed_lock() -> None:
+    # AC #19: scanner code lands after the seal; rule code has not landed yet.
+    assert load_lock(REPO_ROOT).sealed
+    assert (SRC_PACKAGE / "ingestion" / "__init__.py").exists()
     assert not (SRC_PACKAGE / "extraction" / "deterministic").exists()
 
 
@@ -63,6 +65,11 @@ def test_rejects_imports_of_repo_only_trees(tmp_path: Path, module: str, source:
         ("domain/models.py", "from doc_extract_eval import extraction\n"),
         ("ingestion/scanner.py", "from doc_extract_eval.llm import client\n"),
         ("ingestion/scanner.py", "from ..extraction import verify\n"),
+        ("ingestion/scanner.py", "import pydantic\n"),
+        ("ingestion/scanner.py", "from openpyxl import load_workbook\n"),
+        ("ingestion/scanner.py", "import python_calamine\n"),
+        ("ingestion/scanner.py", "from defusedxml.ElementTree import iterparse\n"),
+        ("ingestion/scanner.py", "import importlib\nimportlib.import_module('lxml.etree')\n"),
         ("extraction/deterministic/rules.py", "from ...llm import client\n"),
         ("extraction/deterministic/rules.py", "import doc_extract_eval.ingestion.scanner\n"),
         ("extraction/verify.py", "from doc_extract_eval.ingestion import scanner\n"),
@@ -82,6 +89,11 @@ def test_rejects_layering_violations(tmp_path: Path, module: str, source: str) -
     [
         ("domain/models.py", "from .enums import BaseUom\nimport decimal\n"),
         ("ingestion/scanner.py", "from doc_extract_eval.domain import models\n"),
+        (
+            "ingestion/scanner.py",
+            "from __future__ import annotations\nimport zlib\nimport xml.etree.ElementTree as ET\n"
+            "from urllib.parse import unquote\nfrom .errors import CorruptZipError\n",
+        ),
         ("extraction/deterministic/rules.py", "from ...domain import models\n"),
         ("extraction/deterministic/rules.py", "from .headers import match\n"),
         ("extraction/pipeline.py", "from doc_extract_eval.extraction.deterministic import rules\n"),

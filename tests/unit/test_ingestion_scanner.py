@@ -1,0 +1,269 @@
+"""Scanner behaviour: what the IR keeps, drops, and reports (SPEC §4.1, AC #7, #8)."""
+
+from __future__ import annotations
+
+import ast
+from pathlib import Path
+
+import pytest
+
+from doc_extract_eval.domain.models import CellIR, DocumentIR, IngestionFinding, SheetIR
+from doc_extract_eval.domain.semantic import semantic_sha256
+from doc_extract_eval.ingestion import (
+    IngestionLimits,
+    MalformedXMLError,
+    count_workbook_cells,
+)
+from tests.ooxml_support import Sheet, ingest, one_sheet, worksheet, xlsx
+
+INGESTION = Path(__file__).resolve().parents[2] / "src" / "doc_extract_eval" / "ingestion"
+
+
+def sheet_of(ir: DocumentIR, position: int = 0) -> SheetIR:
+    assert ir.workbook is not None
+    return ir.workbook.sheets[position]
+
+
+def cells_of(ir: DocumentIR, position: int = 0) -> dict[str, CellIR]:
+    return {cell.ref: cell for row in sheet_of(ir, position).rows for cell in row.cells}
+
+
+def kinds(ir: DocumentIR) -> dict[str, list[IngestionFinding]]:
+    found: dict[str, list[IngestionFinding]] = {}
+    for finding in ir.findings:
+        found.setdefault(finding.kind, []).append(finding)
+    return found
+
+
+# --- Formulas (AC #8) ------------------------------------------------------------------
+
+
+def test_formulas_without_a_cached_value_are_uncached_and_keep_their_text() -> None:
+    ir = ingest(
+        one_sheet(
+            '<row r="1"><c r="A1"><v>2</v></c><c r="B1"><f>A1*3</f></c>'
+            '<c r="C1"><f>SUM(A1:B1)</f><v></v></c><c r="D1"><f>A1+1</f><v>99</v></c>'
+            '<c r="E1" t="str"><f>"x"&amp;A1</f><v>x2</v></c></row>'
+        )
+    )
+    cells = cells_of(ir)
+    for ref, formula in (("B1", "A1*3"), ("C1", "SUM(A1:B1)")):
+        assert cells[ref].formula_state == "uncached"
+        assert cells[ref].lexical is None
+        assert cells[ref].formula == formula
+    # A cached value is kept exactly as written, even when it is wrong: nothing is evaluated.
+    assert (cells["D1"].formula_state, cells["D1"].lexical) == ("cached", "99")
+    assert (cells["E1"].kind, cells["E1"].lexical, cells["E1"].formula) == ("text", "x2", '"x"&A1')
+    [uncached] = kinds(ir)["uncached_formulas"]
+    assert uncached.cells == ("B1", "C1")
+
+
+def test_formula_text_is_data_never_code() -> None:
+    payload = "__import__('os').system('exit 3')"
+    ir = ingest(one_sheet(f'<row r="1"><c r="A1"><f>{payload.replace("&", "&amp;")}</f></c></row>'))
+    assert cells_of(ir)["A1"].formula == payload
+
+
+def test_no_ingestion_code_path_can_evaluate_text() -> None:
+    builtins = {"eval", "exec", "compile", "__import__"}  # as bare calls; re.compile is fine
+    attributes = {"eval", "exec", "literal_eval", "import_module"}
+    modules = {"ast", "code", "codeop", "runpy", "importlib", "pickle", "marshal"}
+    for path in sorted(INGESTION.glob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            where = f"{path.name}:{getattr(node, 'lineno', 0)}"
+            if isinstance(node, ast.Call):
+                func = node.func
+                assert not (isinstance(func, ast.Name) and func.id in builtins), where
+                assert not (isinstance(func, ast.Attribute) and func.attr in attributes), where
+            elif isinstance(node, ast.Import):
+                assert not {a.name.split(".")[0] for a in node.names} & modules, where
+            elif isinstance(node, ast.ImportFrom):
+                assert (node.module or "").split(".")[0] not in modules, where
+
+
+# --- Hidden content and comments (AC #7) ----------------------------------------------------
+
+
+def test_hidden_rows_sheets_and_comments_are_kept_with_their_state_and_reported() -> None:
+    data = xlsx(
+        [
+            Sheet(
+                "Quote",
+                worksheet(
+                    '<row r="1"><c r="A1" t="inlineStr"><is><t>Bolt</t></is></c></row>'
+                    '<row r="2" hidden="1"><c r="A2" t="inlineStr"><is><t>secret</t></is></c></row>'
+                    '<row r="3" hidden="true"><c r="A3"><v>7</v></c></row>'
+                ),
+                comments={"A1": "check pack size", "C9": "on an empty cell"},
+            ),
+            Sheet("Notes", worksheet('<row r="1"><c r="A1"><v>1</v></c></row>'), "hidden"),
+            Sheet("Deep", worksheet('<row r="1"><c r="A1"><v>2</v></c></row>'), "veryHidden"),
+        ]
+    )
+    ir = ingest(data)
+    assert ir.workbook is not None
+    assert [s.state for s in ir.workbook.sheets] == ["visible", "hidden", "veryHidden"]
+    assert [(r.index, r.hidden) for r in sheet_of(ir).rows] == [(1, False), (2, True), (3, True)]
+    assert cells_of(ir)["A1"].comment == "Reviewer: check pack size"
+    found = kinds(ir)
+    assert [f.detail for f in found["hidden_sheet"]] == ["hidden", "veryHidden"]
+    [hidden_rows] = found["hidden_rows"]
+    assert hidden_rows.rows == (2, 3)
+    on_cells, orphans = found["comments_present"]
+    assert on_cells.cells == ("A1",)
+    assert (orphans.cells, orphans.detail) == (
+        ("C9",),
+        "comments on cells without a value",
+    )
+
+
+# --- Values, formats, and layout ----------------------------------------------------------
+
+STYLES = (
+    '<numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0.00"/></numFmts>'
+    '<cellXfs count="4"><xf numFmtId="0"/><xf numFmtId="164"/><xf numFmtId="4"/>'
+    '<xf numFmtId="5"/></cellXfs>'
+)
+
+
+def test_lexical_values_formats_and_cell_types_are_preserved() -> None:
+    strings = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        "<si><t>Hex nut</t></si>"
+        "<si><r><t>M8 </t></r><r><rPr><b/></rPr><t>zinc</t></r><rPh><t>ignored</t></rPh></si>"
+        "</sst>"
+    )
+    ir = ingest(
+        one_sheet(
+            '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c>'
+            '<c r="C1" s="1"><v>12.50</v></c><c r="D1" s="2"><v>1E-3</v></c>'
+            '<c r="E1" s="3"><v>4</v></c><c r="F1" s="9"><v>5</v></c>'
+            '<c r="G1" t="b"><v>1</v></c><c r="H1" t="b"><v>0</v></c>'
+            '<c r="I1" t="e"><v>#DIV/0!</v></c>'
+            '<c r="J1" t="inlineStr"><is><r><t>in</t></r><r><t>line</t></r></is></c></row>',
+            styles=STYLES,
+            strings=strings,
+        )
+    )
+    cells = cells_of(ir)
+    summary = {ref: (c.kind, c.lexical, c.num_fmt_id, c.format_code) for ref, c in cells.items()}
+    assert summary == {
+        "A1": ("text", "Hex nut", 0, "General"),
+        "B1": ("text", "M8 zinc", 0, "General"),
+        "C1": ("number", "12.50", 164, '"$"#,##0.00'),
+        "D1": ("number", "1E-3", 4, "#,##0.00"),
+        "E1": ("number", "4", 5, None),  # a built-in ID without a fixed code
+        "F1": ("number", "5", None, None),  # a style index beyond cellXfs
+        "G1": ("bool", "TRUE", 0, "General"),
+        "H1": ("bool", "FALSE", 0, "General"),
+        "I1": ("error", "#DIV/0!", 0, "General"),
+        "J1": ("text", "inline", 0, "General"),
+    }
+
+
+def test_date1904_dimensions_merges_and_implied_references() -> None:
+    ir = ingest(
+        one_sheet(
+            '<row><c><v>1</v></c><c r="C1"><v>2</v></c><c><v>3</v></c></row>'
+            '<row r="5"><c r="b5"><v>4</v></c></row>',
+            workbook_pr='<workbookPr date1904="1"/>',
+        )
+    )
+    assert ir.workbook is not None
+    assert ir.workbook.date1904
+    assert list(cells_of(ir)) == ["A1", "C1", "D1", "B5"]
+    data = xlsx(
+        [
+            Sheet(
+                "Quote",
+                worksheet(
+                    '<row r="2"><c r="B2"><v>1</v></c></row>',
+                    head='<dimension ref="a1:XFD1048576"/>',
+                    tail='<mergeCells count="1"><mergeCell ref="C3:B2"/></mergeCells>',
+                ),
+            )
+        ]
+    )
+    sheet = sheet_of(ingest(data))
+    assert (sheet.declared_dimension, sheet.observed_extent) == ("A1:XFD1048576", "B2:B2")
+    assert sheet.merged_ranges == ("B2:C3",)
+    [mismatch] = kinds(ingest(data))["dimension_mismatch"]
+    assert mismatch.detail == "declared A1:XFD1048576, observed B2:B2"
+
+
+def test_styled_empty_cells_are_dropped_counted_and_reported() -> None:
+    padding = "".join(
+        f'<row r="{r}">' + "".join(f'<c r="{c}{r}" s="1"/>' for c in "ABCDEFGHIJ") + "</row>"
+        for r in range(2, 202)
+    )
+    ir = ingest(
+        one_sheet(
+            '<row r="1"><c r="A1"><v>1</v></c><c r="B1" s="1"><v></v></c>'
+            '<c r="C1" t="s" s="1"/></row>' + padding,
+            styles=STYLES,
+        )
+    )
+    sheet = sheet_of(ir)
+    assert [row.index for row in sheet.rows] == [1]
+    assert sheet.styled_empty_cells == 2002
+    [bloat] = kinds(ir)["styled_empty_bloat"]
+    assert bloat.count == 2002
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        '<row r="2"><c r="A2"><v>1</v></c></row><row r="1"><c r="A1"><v>1</v></c></row>',
+        '<row r="1"><c r="B1"><v>1</v></c><c r="A1"><v>1</v></c></row>',
+        '<row r="1"><c r="A2"><v>1</v></c></row>',
+        '<row r="1"><c r="A1" t="q"><v>1</v></c></row>',
+        '<row r="1"><c r="A1"><v>1</v><v>2</v></c></row>',
+        '<row r="1"><c r="A1" t="s"><v>7</v></c></row>',
+        '<row r="1"><c r="A1" t="b"><v>2</v></c></row>',
+        '<row r="1"><c r="A1"><v>twelve</v></c></row>',
+        '<row r="1"><c r="A1"><v>1E+999999999</v></c></row>',
+        '<row r="1"><c r="XFE1"><v>1</v></c></row>',
+        '<row r="1048577"><c r="A1048577"><v>1</v></c></row>',
+        '<row r="x"><c><v>1</v></c></row>',
+    ],
+)
+def test_rows_and_cells_that_break_ooxml_rules_are_malformed(rows: str) -> None:
+    with pytest.raises(MalformedXMLError) as raised:
+        ingest(one_sheet(rows, strings=["only"]))
+    assert raised.value.detail["part"] == "xl/worksheets/sheet1.xml"
+
+
+def test_the_same_bytes_always_yield_the_same_ir() -> None:
+    data = one_sheet('<row r="1"><c r="A1"><v>1.10</v></c><c r="B1"><f>A1*2</f></c></row>')
+    first, second = ingest(data), ingest(data)
+    assert first == second
+    assert first.semantic_sha256 == second.semantic_sha256 == semantic_sha256(first)
+    assert first.package_id == f"pkg_{first.semantic_sha256[:32]}"
+
+
+def test_counting_mode_reports_the_same_cells_without_building_the_ir() -> None:
+    data = xlsx(
+        [
+            Sheet(
+                "Quote",
+                worksheet(
+                    '<row r="1"><c r="A1"><v>1</v></c><c r="B1" s="0"/></row>'
+                    '<row r="4" hidden="1"><c r="C4"><f>A1</f></c></row>'
+                    '<row r="5"><c r="A5"/></row>',
+                    head='<dimension ref="A1:C5"/>',
+                ),
+            ),
+            Sheet("Notes", worksheet('<row r="2"><c r="B2"><v>3</v></c></row>'), "hidden"),
+        ]
+    )
+    stats = count_workbook_cells(data, IngestionLimits())
+    ir = ingest(data)
+    assert ir.workbook is not None
+    assert stats.cells == sum(len(r.cells) for s in ir.workbook.sheets for r in s.rows) == 3
+    quote, notes = stats.sheets
+    assert (quote.cells, quote.rows, quote.hidden_rows, quote.styled_empty_cells) == (2, 2, 1, 2)
+    assert (quote.declared_dimension, quote.observed_extent) == ("A1:C5", "A1:C4")
+    assert (notes.name, notes.state, notes.observed_extent) == ("Notes", "hidden", "B2:B2")
+    assert stats.inflated_bytes > 0

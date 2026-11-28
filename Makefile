@@ -24,7 +24,9 @@ help:
 	@echo "make eval MODEL=ID [SPLIT=pilot] [ARMS=...] [SCRATCH=1]  replay the arms offline"
 	@echo "make eval-live MODEL=ID MAX_USD=X [SPLIT=pilot] [ARMS=...]  record live (costs money;"
 	@echo "    needs LLM_BASE_URL and LLM_API_KEY exported, and MAX_USD within the lock's dev cap)"
-	@echo "Not available yet: demo bench external (each says what is missing)"
+	@echo "make bench [SCRATCH=1]  the 10M-cell RSS tests, then the stamped ingestion benchmark"
+	@echo "    (machine-dependent, about 20 minutes; writes evals/results/ingestion-benchmark.json)"
+	@echo "Not available yet: demo external (each says what is missing)"
 
 setup:
 	uv sync --frozen
@@ -90,8 +92,10 @@ eval:
 	@test -n "$(MODEL)" || { echo "make eval: set MODEL=<model ID with an evals/pricing.toml entry and a recorded cassette>"; exit 2; }
 	$(RUN) python -m evals run --split $(SPLIT) --arms $(ARMS) --provider-mode replay --model $(MODEL) $(if $(SCRATCH),--scratch,)
 
+# Machine-dependent and slow; needs the bench dependency group. A tracked report needs a clean tree.
 bench:
-	$(error make bench: not available yet; it needs the OOXML scanner and its benchmark (docs/BUILD_PLAN.md Phase 2))
+	$(RUN) --group bench pytest -q -m bench
+	$(RUN) --group bench python -m evals bench ingest --dense $(if $(SCRATCH),--scratch,)
 
 # Costs money: records cassettes under evals/cassettes/ and writes a scratch report. The key stays
 # in the environment; the runner refuses a MAX_USD above the lock's owner-approved spend cap.

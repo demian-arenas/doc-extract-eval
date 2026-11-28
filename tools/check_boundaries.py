@@ -2,7 +2,9 @@
 
 Every module belongs to exactly one layer, and each layer may import only the
 internal layers listed in ``ALLOWED``. No product module may import the
-repository-only trees ``evals``, ``data``, or ``tools``.
+repository-only trees ``evals``, ``data``, or ``tools``. The layers in
+``STDLIB_ONLY`` may import nothing outside the package except the standard
+library, so ingestion never depends on a native or third-party parser.
 
 Run alone with ``uv run python -m tools.check_boundaries``.
 """
@@ -41,6 +43,8 @@ ALLOWED: dict[str, frozenset[str]] = {
     "llm": frozenset({"domain", "llm"}),
     "surface": ALL_LAYERS,
 }
+
+STDLIB_ONLY = frozenset({"ingestion"})
 
 FIX_HINT = (
     "Fix: move the import behind an allowed layer (layering table: docs/SPEC.md §1; "
@@ -136,6 +140,9 @@ def check_package(package_dir: Path) -> list[Violation]:
                     allowed = ", ".join(sorted(ALLOWED[layer]))
                     reason = f"{layer} may import only: {allowed}"
                     violations.append(Violation(path, line, module, imported, reason))
+            elif layer in STDLIB_ONLY and top not in sys.stdlib_module_names:
+                reason = f"{layer} may import only the standard library outside {PACKAGE}"
+                violations.append(Violation(path, line, module, imported, reason))
     return violations
 
 

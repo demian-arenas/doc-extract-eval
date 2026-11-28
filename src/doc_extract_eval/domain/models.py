@@ -41,7 +41,9 @@ Dec = Annotated[
     WithJsonSchema({"type": "string", "pattern": DECIMAL_PATTERN}),
 ]
 NonNegDec = Annotated[Dec, Field(ge=0)]
+PositiveDec = Annotated[Dec, Field(gt=0)]
 NonNegInt = Annotated[int, Field(ge=0)]
+PositiveInt = Annotated[int, Field(gt=0)]
 Sha256Hex = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 A1Cell = Annotated[str, StringConstraints(pattern=r"^[A-Z]{1,3}[1-9][0-9]{0,6}$")]
 A1Range = Annotated[

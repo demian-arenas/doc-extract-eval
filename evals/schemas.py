@@ -108,16 +108,22 @@ class BenchEnvironment(DomainModel):
     python: str
     expat: str
     zlib: str
+    libraries: dict[str, str] = Field(default_factory=dict)  # measured library -> version
 
 
 class BenchMeasurement(DomainModel):
+    """One implementation at one scale: medians and IQRs over the measured trials."""
+
     implementation: str
     scale: str
     trials: Annotated[int, Field(ge=1)]
-    peak_rss_bytes_median: NonNegInt
+    cells: NonNegInt  # non-empty cells the implementation reported (equal in every trial)
+    peak_rss_bytes_median: NonNegInt  # os.wait4 peak RSS of the trial's fresh subprocess
     peak_rss_bytes_iqr: NonNegInt
-    work_ms_median: NonNegDec
-    process_ms_median: NonNegDec
+    base_rss_bytes_median: NonNegInt  # the child's own peak after imports, before the work
+    work_ms_median: NonNegDec  # open plus full iteration, inside the child
+    work_ms_iqr: NonNegDec
+    process_ms_median: NonNegDec  # spawn to exit, measured by the parent
 
 
 class BenchmarkReport(DomainModel):
@@ -125,3 +131,6 @@ class BenchmarkReport(DomainModel):
     stamp: Stamp
     environment: BenchEnvironment
     measurements: tuple[BenchMeasurement, ...]
+    speed_ranking: dict[str, tuple[str, ...]] = Field(default_factory=dict)  # fastest first
+    scanner_limits: dict[str, JsonValue] = Field(default_factory=dict)
+    notes: tuple[str, ...] = ()

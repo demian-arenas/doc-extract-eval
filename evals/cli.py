@@ -15,6 +15,7 @@ import httpx
 from doc_extract_eval.extraction.render import Framing, HiddenRendering
 from doc_extract_eval.llm.cassette import CassetteMissError
 from doc_extract_eval.llm.client import ProviderAuthError
+from evals.bench.ingest import BenchmarkError, run_benchmark
 from evals.runner import lock, report
 from evals.runner.git import GitError
 from evals.runner.pilot import log_pilot, pilot_summary
@@ -91,6 +92,15 @@ def _parser() -> argparse.ArgumentParser:
         help="append this evaluation to the pilot log, accepted or not",
     )
 
+    bench = commands.add_parser("bench", help="ingestion benchmark (SPEC §6.8)")
+    bench_sub = bench.add_subparsers(dest="bench_command", required=True)
+    ingest = bench_sub.add_parser(
+        "ingest", help="scanner vs python-calamine and openpyxl; writes a BenchmarkReport"
+    )
+    ingest.add_argument("--dense", action="store_true", help="add the 10M-cell dense case")
+    ingest.add_argument("--scratch", action="store_true", help="write to evals/results/scratch/")
+    ingest.add_argument("--perf-dir", type=Path, help="perf split directory (default generated)")
+
     lock_parser = commands.add_parser("lock", help="pre-registration lock")
     lock_sub = lock_parser.add_subparsers(dest="lock_command", required=True)
     lock_sub.add_parser("check", help="validate the lock and the seal-before-code ordering")
@@ -103,7 +113,8 @@ def _parser() -> argparse.ArgumentParser:
     amended.add_argument("--value", required=True)
     amended.add_argument("--reason", required=True)
 
-    for leaf in (render, verify, sealer, runner, piloting, *lock_sub.choices.values()):
+    leaves = (render, verify, sealer, runner, piloting, ingest, *lock_sub.choices.values())
+    for leaf in leaves:
         leaf.add_argument("--root", type=Path, default=Path(), help="repository root")
     return parser
 
@@ -232,6 +243,16 @@ def _pilot(args: argparse.Namespace) -> int:
     return 1
 
 
+def _bench(args: argparse.Namespace) -> int:
+    report, path = run_benchmark(
+        args.root, dense=args.dense, scratch=args.scratch, perf_dir=args.perf_dir
+    )
+    for scale, order in report.speed_ranking.items():
+        print(f"bench: {scale}: fastest first: {', '.join(order)}")
+    print(f"bench: wrote {path}")
+    return 0
+
+
 def run(args: argparse.Namespace) -> int:
     command: str = args.command
     if command == "synth":
@@ -251,6 +272,8 @@ def run(args: argparse.Namespace) -> int:
         return _run(args)
     if command == "pilot":
         return _pilot(args)
+    if command == "bench":
+        return _bench(args)
     raise AssertionError(command)
 
 
@@ -258,6 +281,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         return run(args)
-    except (ValueError, GitError, DirtyTreeError) as error:
+    except (ValueError, GitError, DirtyTreeError, BenchmarkError) as error:
         print(f"{args.command}: {error}")
         return 2
