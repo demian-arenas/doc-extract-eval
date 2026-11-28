@@ -1,16 +1,19 @@
-"""`python -m evals run`: the rule-free arms over a synthetic split (SPEC §6.6).
+"""`python -m evals run`: the five arms over a synthetic split (SPEC §6.6).
 
 A run is fully named by its `RunSpec`, and the spec is encoded in the report's
 `report_id`, so `verify-results` can re-run any replayed report offline.
 
-`replay` scores every arm from the cassette and never reaches the network.
-`live` first records the cassette: the rule-free arms send byte-identical
-requests, so one arm's calls record the whole lineup, under the invocation cap
-`--max-usd`. Records already in the cassette are replayed instead of re-sent,
-and each new record is saved to the cassette file as soon as it arrives, so an
-interrupted live run loses no paid response.
+`deterministic` needs no provider. `replay` scores every LLM arm from the
+cassette and never reaches the network. `live` first records the cassette: a
+verified arm sends the same requests as its unverified sibling, so the first
+arm of each pair (`llm_only`, `hybrid`) records the pair, under one invocation
+cap `--max-usd`. Records already in the cassette are replayed instead of
+re-sent, and each new record is saved to the cassette file as soon as it
+arrives, so an interrupted live run loses no paid response.
 The report itself is always produced by replaying that cassette
 (`provider_mode="replay"`, `recorded_from="live"`), as for a committed result.
+Hybrid arms also fill the gate report: every visible row's `rule_F2`, whether
+the deterministic arm got that row wrong, and whether the gate sent it.
 """
 
 from __future__ import annotations
@@ -40,7 +43,9 @@ from doc_extract_eval.domain.models import (
     RunConfig,
     run_id_for,
 )
-from doc_extract_eval.extraction.pipeline import ArmOutcome, execute_arm
+from doc_extract_eval.extraction.deterministic import rules_sha
+from doc_extract_eval.extraction.gate import gate_config_sha
+from doc_extract_eval.extraction.pipeline import RULE_FREE, ArmOutcome, execute_arm
 from doc_extract_eval.extraction.render import Framing, HiddenRendering, prompt_sha, schema_sha
 from doc_extract_eval.llm.budget import BudgetGuard
 from doc_extract_eval.llm.cassette import (
@@ -51,7 +56,8 @@ from doc_extract_eval.llm.cassette import (
 )
 from doc_extract_eval.llm.openai_compatible import OpenAICompatibleClient
 from evals.schemas import EvalReport, Metrics
-from evals.scoring.aggregate import PackageRecord, aggregate, ground
+from evals.scoring.aggregate import GateRow, PackageRecord, aggregate, gate_table, ground
+from evals.scoring.score import PackageScore, score_package
 from evals.synth.gold import AttackManifest, PackageGold
 from evals.synth.splits import MANIFESTS, build_dev, dataset_manifest_sha, pilot_ids
 
@@ -62,7 +68,18 @@ from .stamp import build_stamp
 
 RunSplit = Literal["dev", "pilot", "twins_dev"]
 RunMode = Literal["replay", "live"]
-ARMS: tuple[Arm, ...] = ("llm_only", "llm_only_verified")  # the arms `run` supports so far
+ARMS: tuple[Arm, ...] = (
+    "deterministic",
+    "llm_only",
+    "llm_only_verified",
+    "hybrid",
+    "hybrid_verified",
+)
+# A verified arm replays its sibling's requests; live runs record the first arm of each pair.
+PAIRS: tuple[tuple[Arm, ...], ...] = (
+    ("llm_only", "llm_only_verified"),
+    ("hybrid", "hybrid_verified"),
+)
 DEFAULT_RUN_BUDGET_USD = Decimal("0.25")  # the per-run default, as the service's MAX_USD_PER_RUN
 CASSETTES = Path("evals/cassettes/synthetic")
 DEV_CAP = "dev"  # the lock's spend_caps_usd key that bounds every live dev, pilot, twins_dev run
@@ -90,7 +107,7 @@ class RunSpec:
             raise ValueError(f"run supports splits {list(get_args(RunSplit))}, not {self.split!r}")
         unknown = sorted(set(self.arms) - set(ARMS))
         if not self.arms or unknown:
-            raise ValueError(f"run supports arms {list(ARMS)} so far; got {unknown or 'none'}")
+            raise ValueError(f"run supports arms {list(ARMS)}; got {unknown or 'none'}")
         object.__setattr__(self, "arms", tuple(a for a in ARMS if a in self.arms))
         if not MODEL_ID.match(self.model) or SEPARATOR in self.model:
             raise ValueError(f"model ID {self.model!r} must match {MODEL_ID.pattern} without '__'")
@@ -140,20 +157,32 @@ class RunSpec:
         return spec
 
     def config(self, arm: Arm, mode: RunMode, pricing_sha: str) -> RunConfig:
+        """``arm``'s config; the deterministic arm runs offline, with no model or prompt."""
+        llm = arm != "deterministic"
+        rules = arm not in RULE_FREE
         return RunConfig(
             arm=arm,
-            provider_mode=mode,
-            model_requested=self.model,
+            provider_mode=mode if llm else "deterministic",
+            model_requested=self.model if llm else None,
             framing=self.framing,
             hidden_rendering=self.hidden,
             budget_usd=self.budget_usd,
             repeat_index=self.repeat,
             limits_sha=GENERATOR_LIMITS_SHA,
-            rules_sha=None,
-            gate_config_sha=None,
-            prompt_sha=prompt_sha(arm),
-            schema_sha=schema_sha(arm),
-            pricing_sha=pricing_sha,
+            rules_sha=rules_sha() if rules else None,
+            gate_config_sha=gate_config_sha() if rules else None,
+            prompt_sha=prompt_sha(arm) if llm else None,
+            schema_sha=schema_sha(arm) if llm else None,
+            pricing_sha=pricing_sha if llm else None,
+        )
+
+    @property
+    def recording_arms(self) -> tuple[Arm, ...]:
+        """The arms a live run sends: the first requested arm of each pair."""
+        return tuple(
+            next(a for a in self.arms if a in pair)
+            for pair in PAIRS
+            if any(a in pair for a in self.arms)
         )
 
 
@@ -259,8 +288,12 @@ def _record(
     path: Path,
     live: LiveProvider,
     max_usd: Decimal,
-) -> dict[str, ArmOutcome]:
-    """Run the first arm live, saving each new record to ``path``; its outcomes, by package."""
+) -> dict[tuple[str, str], ArmOutcome]:
+    """Run the recording arms live, saving each new record to ``path``.
+
+    One invocation guard bounds every call of every recording arm. Returns the
+    outcomes by (arm, package).
+    """
     recorder = RecordingTransport(live.transport, cassette, entry.pricing, persist_to=path)
     client = OpenAICompatibleClient(
         transport=_ReplayOrRecord(ReplayTransport(cassette), recorder),
@@ -272,28 +305,48 @@ def _record(
         sleep=live.sleep,
     )
     invocation = BudgetGuard(max_usd)
-    config = spec.config(spec.arms[0], "live", entry.pricing.sha)
-    return {
-        case.package_id: execute_arm(case.ir, config, client, budgets=(invocation,))
-        for case in cases
-    }
+    recorded: dict[tuple[str, str], ArmOutcome] = {}
+    for arm in spec.recording_arms:
+        config = spec.config(arm, "live", entry.pricing.sha)
+        for case in cases:
+            recorded[(arm, case.package_id)] = execute_arm(
+                case.ir, config, client, budgets=(invocation,), pricing=entry.pricing
+            )
+    return recorded
 
 
 def _check_record_replay(
-    recorded: dict[str, ArmOutcome], replayed: Sequence[ExtractionRun]
+    recorded: dict[tuple[str, str], ArmOutcome], replayed: Sequence[ExtractionRun]
 ) -> None:
-    """Record→replay reproduces each recorded run's result, status, and models (AC #14).
-
-    ``replayed`` lists the first arm's runs first, in the recorded package order.
-    """
+    """Record→replay reproduces each recorded run's result, status, and models (AC #14)."""
+    runs: dict[tuple[str, str], ExtractionRun] = {
+        (run.config.arm, run.package.package_id): run for run in replayed
+    }
     differ = [
-        run.package.package_id
-        for run, outcome in zip(replayed, recorded.values(), strict=False)
-        if (run.result, run.status, run.models_returned)
+        f"{arm}:{package}"
+        for (arm, package), outcome in recorded.items()
+        if (run := runs.get((arm, package))) is None
+        or (run.result, run.status, run.models_returned)
         != (outcome.result, outcome.status, outcome.models_returned)
     ]
     if differ:
         raise NotReproducibleError(f"record→replay changed the results of {differ}")
+
+
+class _GateReference:
+    """The deterministic arm's outcome and score per package: the gate report's error rows."""
+
+    def __init__(self, spec: RunSpec, pricing_sha: str) -> None:
+        self._config = spec.config("deterministic", "replay", pricing_sha)
+        self._tables: dict[str, tuple[ArmOutcome, PackageScore]] = {}
+
+    def rows(self, case: Case, run: ExtractionRun) -> tuple[GateRow, ...]:
+        if case.package_id not in self._tables:
+            outcome = execute_arm(case.ir, self._config, None)
+            score = score_package(outcome.result.line_items, case.gold, case.attack)
+            self._tables[case.package_id] = (outcome, score)
+        outcome, score = self._tables[case.package_id]
+        return gate_table(run.result, score, outcome.result.line_items, case.gold)
 
 
 def _replay(
@@ -306,18 +359,23 @@ def _replay(
     arms: dict[str, list[PackageRecord]] = {}
     runs: list[ExtractionRun] = []
     capabilities: dict[str, JsonValue] = {}
+    reference = _GateReference(spec, entry.pricing.sha)
     for arm in spec.arms:
-        # One client per arm: each arm pays the capability probe once, on its first package.
-        client = OpenAICompatibleClient(
-            transport=ReplayTransport(cassette),
-            model=spec.model,
-            pricing=entry.pricing,
-            reasoning_effort=entry.reasoning_effort,
+        # One client per LLM arm: each pays the capability probe once, on its first package.
+        client = (
+            None
+            if arm == "deterministic"
+            else OpenAICompatibleClient(
+                transport=ReplayTransport(cassette),
+                model=spec.model,
+                pricing=entry.pricing,
+                reasoning_effort=entry.reasoning_effort,
+            )
         )
         config = spec.config(arm, "replay", entry.pricing.sha)
         records = []
         for case in cases:
-            outcome = execute_arm(case.ir, config, client)
+            outcome = execute_arm(case.ir, config, client, pricing=entry.pricing)
             run = ExtractionRun(
                 run_id=run_id_for(case.ir.semantic_sha256, config),
                 created_at=created_at,
@@ -334,9 +392,12 @@ def _replay(
                 models_returned=outcome.models_returned,
             )
             runs.append(run)
-            records.append(ground(PackageRecord(case.gold, run, case.attack), case.ir))
+            hybrid = client is not None and arm not in RULE_FREE
+            gate_rows = reference.rows(case, run) if hybrid else None
+            record = PackageRecord(case.gold, run, case.attack, gate_rows=gate_rows)
+            records.append(ground(record, case.ir))
         arms[arm] = records
-        if client.capabilities is not None and not capabilities:
+        if client is not None and client.capabilities is not None and not capabilities:
             capabilities = client.capabilities.model_dump(mode="json")
     return arms, runs, capabilities
 
@@ -362,7 +423,7 @@ def run_eval(
     cases, manifest_sha = load_cases(root, spec.split, spec.limit)
     path = cassette_path or root / default_cassette(spec)
     cassette = Cassette.load(path)
-    recorded: dict[str, ArmOutcome] = {}
+    recorded: dict[tuple[str, str], ArmOutcome] = {}
     if provider_mode == "live":
         assert live is not None
         assert max_usd is not None

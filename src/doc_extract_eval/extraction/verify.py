@@ -1,7 +1,7 @@
 """The deterministic citation verifier (SPEC §5.7).
 
 `verify` is pure. It reads only the result, the `DocumentIR`, and the versioned
-general-domain tables of `normalize`. It checks every non-null field with
+general-domain tables of `domain.lexicon`. It checks every non-null field with
 ``source="llm"`` in topological order (base, then amendment-derived, then
 sibling-derived fields), downgrades each failed claim to an explicit
 `CITATION_MISMATCH` abstention that keeps its proposed value and evidence,
@@ -20,6 +20,7 @@ from decimal import Decimal
 from functools import cached_property
 from typing import Any, Final
 
+from doc_extract_eval.domain import lexicon as nz
 from doc_extract_eval.domain.canonical import (
     exact_div,
     exact_mul,
@@ -43,8 +44,6 @@ from doc_extract_eval.domain.models import (
     SpanRef,
     TextDocIR,
 )
-
-from . import normalize as nz
 
 LINE_FIELDS: Final = (
     "sku",
@@ -731,6 +730,24 @@ def _check_proposal(
 
 
 # --- Entry points ---------------------------------------------------------------------------------
+
+
+def admit_llm_items(
+    items: Sequence[LineItem], index: DocumentIndex
+) -> tuple[tuple[LineItem, ...], tuple[IngestionFinding, ...]]:
+    """`hybrid_verified` gate (a): verify each LLM row item; drop one anchored in hidden content.
+
+    Returns the kept items, each checked by `verify_item`, and a hidden-content
+    finding per dropped item.
+    """
+    kept: list[LineItem] = []
+    findings: list[IngestionFinding] = []
+    for item in items:
+        if is_llm_item(item) and index.anchor_hidden(item.anchor):
+            findings.append(hidden_item_finding(item.anchor, index))
+            continue
+        kept.append(verify_item(item, index))
+    return tuple(kept), tuple(findings)
 
 
 def verify(result: ExtractionResult, ir: DocumentIR) -> ExtractionResult:

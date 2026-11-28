@@ -171,6 +171,34 @@ def test_stamp_takes_the_least_reproducible_mode_and_rejects_mixed_hashes(repo: 
         )
 
 
+def with_prompt(record: PackageRecord, prompt_sha: str) -> PackageRecord:
+    run = record.run
+    config = run.config.model_copy(update={"prompt_sha": prompt_sha})
+    return PackageRecord(record.gold, run.model_copy(update={"config": config}))
+
+
+def test_stamp_hashes_a_per_arm_prompt_lineup_and_rejects_disagreement_within_an_arm(
+    repo: Repo,
+) -> None:
+    def stamp(data: list[PackageRecord]) -> Stamp:
+        return build_stamp(
+            root=repo.root,
+            runs=[r.run for r in data],
+            golds=[r.gold for r in data],
+            dataset_manifest_sha=DEV_SHA,
+            sealed_test_manifest_sha="TBD",
+        )
+
+    rows = [with_prompt(r, "a" * 64) for r in records("llm_only")]
+    hybrid = [with_prompt(r, "b" * 64) for r in records("hybrid")]
+    assert stamp(rows).prompt_sha == "a" * 64  # one arm: its own prompt
+    lineup = stamp(rows + hybrid).prompt_sha
+    assert lineup not in {"a" * 64, "b" * 64}
+    assert stamp(hybrid + rows).prompt_sha == lineup  # order-free
+    with pytest.raises(StampError, match="arm 'llm_only' disagree on prompt_sha"):
+        stamp([rows[0], with_prompt(records()[1], "c" * 64)])
+
+
 def commit_result(repo: Repo, edit: Callable[[str], str] | None = None) -> Path:
     path = ResultWriter(repo.root).write(fixture_report(repo.root))
     if edit is not None:

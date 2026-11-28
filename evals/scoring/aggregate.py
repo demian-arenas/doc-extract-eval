@@ -17,8 +17,16 @@ from math import ceil
 
 from pydantic import JsonValue
 
+from doc_extract_eval.domain.a1 import parse_cell
 from doc_extract_eval.domain.enums import AbstainReason
-from doc_extract_eval.domain.models import DocumentIR, ExtractionResult, ExtractionRun, LineItem
+from doc_extract_eval.domain.models import (
+    CellRef,
+    DocumentIR,
+    ExtractionResult,
+    ExtractionRun,
+    LineItem,
+)
+from doc_extract_eval.extraction.gate import rule_f2
 from doc_extract_eval.extraction.verify import verify
 from evals.schemas import ArmMetrics, Metrics
 from evals.stats.protocol import FieldCounts, to_decimal
@@ -48,6 +56,53 @@ class GateRow:
     error: bool  # the deterministic arm got this row wrong (any non-correct outcome)
     escalated: bool  # the dev-frozen operating point sent it to the LLM
     undetected_sheet: bool  # its sheet has no detected table (an oracle must send it)
+
+
+_RowKey = tuple[str, str, int]
+
+
+def _row_key(anchor: CellRef) -> _RowKey:
+    return (anchor.doc_id, anchor.sheet, parse_cell(anchor.cell)[0])
+
+
+def gate_table(
+    result: ExtractionResult,
+    reference: PackageScore,
+    reference_items: Sequence[LineItem],
+    gold: PackageGold,
+) -> tuple[GateRow, ...]:
+    """The gate report rows of one hybrid run, one per visible row it signalled.
+
+    ``reference`` scores the deterministic arm's ``reference_items`` on the same
+    package. A row is an error row when any outcome on it is neither correct nor
+    `CORRECT_ABSTAIN`: a wrong or unnecessarily abstained field of its gold item,
+    a missed gold row, or a spurious or negative-matched prediction anchored on it.
+    A row is escalated when a tier 1 or tier 2 unit the gate admitted covers it.
+    """
+    anchors = {item.item_id: item.anchor for item in gold.items}
+    errors: set[_RowKey] = set()
+    for outcome in reference.fields:
+        if outcome.code is None or outcome.code is OutcomeCode.CORRECT_ABSTAIN:
+            continue
+        if outcome.gold_item_id is not None:
+            errors.add(_row_key(anchors[outcome.gold_item_id]))
+        elif outcome.pred_index is not None:
+            errors.add(_row_key(reference_items[outcome.pred_index].anchor))
+    sent = {
+        (unit.doc_id, unit.sheet, row)
+        for unit in result.escalation_units
+        if unit.tier != "addendum_residual" and unit.outcome != "budget_exceeded"
+        for row in unit.rows
+    }
+    return tuple(
+        GateRow(
+            rule_f2=rule_f2(signals),
+            error=(signals.doc_id, signals.sheet, signals.row) in errors,
+            escalated=(signals.doc_id, signals.sheet, signals.row) in sent,
+            undetected_sheet=not signals.table_detected,
+        )
+        for signals in result.row_signals
+    )
 
 
 @dataclass(frozen=True)

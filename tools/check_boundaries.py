@@ -4,7 +4,8 @@ Every module belongs to exactly one layer, and each layer may import only the
 internal layers listed in ``ALLOWED``. No product module may import the
 repository-only trees ``evals``, ``data``, or ``tools``. The layers in
 ``STDLIB_ONLY`` may import nothing outside the package except the standard
-library, so ingestion never depends on a native or third-party parser.
+library, so ingestion never depends on a native or third-party parser and the
+deterministic rules read only the domain model.
 
 Run alone with ``uv run python -m tools.check_boundaries``.
 """
@@ -44,7 +45,7 @@ ALLOWED: dict[str, frozenset[str]] = {
     "surface": ALL_LAYERS,
 }
 
-STDLIB_ONLY = frozenset({"ingestion"})
+STDLIB_ONLY = frozenset({"ingestion", "extraction.deterministic"})
 
 FIX_HINT = (
     "Fix: move the import behind an allowed layer (layering table: docs/SPEC.md §1; "

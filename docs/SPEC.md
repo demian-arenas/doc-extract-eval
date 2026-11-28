@@ -96,7 +96,7 @@ ingestion benchmark is regenerated bit-exactly in CI.
 
 | Path | Context | Responsibility |
 |---|---|---|
-| `src/doc_extract_eval/domain/` | shared | The product models of §2 (everything except the Evaluation models), closed enums, canonical JSON, `pricing_sha`, and the `semantic_sha256` projection over `DocumentIR` (§4.4). Imports nothing internal. |
+| `src/doc_extract_eval/domain/` | shared | The product models of §2 (everything except the Evaluation models), closed enums, canonical JSON, `pricing_sha`, the `semantic_sha256` projection over `DocumentIR` (§4.4), and the closed lexicon tables of §5.7 (`domain/lexicon.py`) that both the deterministic rules and the verifier read, so a deterministic claim verifies by construction; `rules_sha` covers that file too. Imports nothing internal. |
 | `src/doc_extract_eval/ingestion/` | Ingestion | Bounded-memory OOXML scanner, text addenda, `IngestionLimits`, typed errors, PDF page text (optional `external` extra). Imports `domain` only. |
 | `src/doc_extract_eval/extraction/deterministic/` | Extraction & Verification | Header mapping, row classification, UoM and price-basis normalization, amendment grammar, row signals. Its source hash is `rules_sha`. Imports `domain` only. |
 | `src/doc_extract_eval/extraction/` (`gate`, `render`, `merge`, `amend`, `reconcile`, `verify`, `pipeline`) | Extraction & Verification | Escalation gate, LLM rendering and framing, merge policy, amendment application, reconciliation, citation verifier, arm orchestration. Imports `domain` and `llm` only (`DocumentIR` lives in `domain`). |

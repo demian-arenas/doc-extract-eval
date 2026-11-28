@@ -1,5 +1,7 @@
 """`run_arm` control flow for the rule-free arms (SPEC §5.1), with no model output.
 
+The rule-based arms are covered in `test_deterministic`, `test_gate`, and `test_hybrid`.
+
 Transports are sentinels or scripted empty-bodied statuses; the truncation
 planner test uses a client that never returns a payload.
 """
@@ -128,11 +130,6 @@ def test_verified_result_is_verify_of_the_llm_only_result() -> None:
     plain = run_arm(IR, config("llm_only"), client(Scripted([*UNSUPPORTED, *FAILING])))
     checked = run_arm(IR, config("llm_only_verified"), client(Scripted([*UNSUPPORTED, *FAILING])))
     assert checked == verify(plain, IR)
-
-
-def test_rule_based_arms_are_refused() -> None:
-    with pytest.raises(ValueError, match="run_arm supports"):
-        execute_arm(IR, config().model_copy(update={"arm": "hybrid"}), client(Sentinel()))
 
 
 # --- Length-split recursion (planner only, no payload) ---

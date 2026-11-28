@@ -11,8 +11,8 @@ from typing import Literal
 
 from pydantic import JsonValue
 
-from doc_extract_eval.domain.canonical import sha256_hex
-from doc_extract_eval.domain.models import ExtractionRun
+from doc_extract_eval.domain.canonical import canonical_sha256, sha256_hex
+from doc_extract_eval.domain.models import ExtractionRun, RunConfig
 from evals.schemas import BootstrapParams, LatencySummary, Stamp
 from evals.scoring import SCORER_VERSION
 from evals.scoring.aggregate import latency_summary
@@ -37,6 +37,24 @@ def _single(name: str, values: Iterable[str | None]) -> str | None:
     return distinct[0] if distinct else None
 
 
+def _per_arm(name: str, configs: Sequence[RunConfig]) -> str | None:
+    """A hash that legitimately differs between arms (each arm's call types).
+
+    The runs of one arm must agree on it. When the arms carry more than one
+    value, the stamp records the lineup hash: the canonical SHA-256 of
+    ``{"lineup": {arm: value}}``, which anyone can recompute from the arms.
+    """
+    by_arm: dict[str, str | None] = {}
+    for config in configs:
+        value = getattr(config, name)
+        if by_arm.setdefault(config.arm, value) != value:
+            raise StampError(f"runs of arm {config.arm!r} disagree on {name}")
+    distinct = {v for v in by_arm.values() if v is not None}
+    if len(distinct) <= 1:
+        return distinct.pop() if distinct else None
+    return canonical_sha256({"lineup": dict(sorted(by_arm.items()))})
+
+
 def build_stamp(
     *,
     root: Path,
@@ -53,7 +71,9 @@ def build_stamp(
     """Stamp the runs and gold of one report from the repository at ``root``.
 
     Every hash comes from the run configs, which must agree on it (a hash is None
-    only when no run carries one, as for arms without rules). ``provider_mode`` is
+    only when no run carries one, as for arms without rules). `prompt_sha` and
+    `schema_sha` may differ between arms; a lineup records their lineup hash
+    (`_per_arm`). ``provider_mode`` is
     the least reproducible mode among the runs. ``reproducible_offline`` defaults
     to True unless a run was live. ``own_writes`` are paths this run already wrote
     (`ResultWriter.written`, such as the sealed access log); they do not make the
@@ -70,8 +90,8 @@ def build_stamp(
         git_dirty=bool(set(git.porcelain(root)) - set(own_writes)),
         dataset_manifest_sha=dataset_manifest_sha,
         sealed_test_manifest_sha=sealed_test_manifest_sha,
-        prompt_sha=_single("prompt_sha", (c.prompt_sha for c in configs)),
-        schema_sha=_single("schema_sha", (c.schema_sha for c in configs)),
+        prompt_sha=_per_arm("prompt_sha", configs),
+        schema_sha=_per_arm("schema_sha", configs),
         rules_sha=_single("rules_sha", (c.rules_sha for c in configs)),
         gate_config_sha=_single("gate_config_sha", (c.gate_config_sha for c in configs)),
         scorer_version=SCORER_VERSION,

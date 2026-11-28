@@ -98,6 +98,38 @@ def test_zero_budget_run_scores_and_writes_a_scratch_report(repo: Repo) -> None:
 
 
 @pytest.mark.usefixtures("no_network")
+def test_a_five_arm_zero_budget_run_scores_rules_and_reports_the_gate(repo: Repo) -> None:
+    every = "deterministic,llm_only,llm_only_verified,hybrid,hybrid_verified"
+    args = [*ZERO, "--scratch", "--root", str(repo.root)]
+    args[args.index(ARMS)] = every
+    assert main(args) == 0
+    [path] = (repo.root / SCRATCH).glob("*.json")
+    report = load(path)
+    stamp = report.stamp
+    assert stamp.provider_mode == "replay"
+    assert (stamp.n_llm_calls, stamp.cost_usd) == (0, Decimal(0))
+    assert stamp.rules_sha is not None
+    assert stamp.gate_config_sha is not None
+    arms = report.metrics.arms
+    assert set(arms) == set(every.split(","))
+    f1 = {arm: block.f1["overall"] for arm, block in arms.items()}
+    deterministic = f1["deterministic"]
+    assert isinstance(deterministic, dict)
+    assert isinstance(deterministic["tp"], int)
+    assert deterministic["tp"] > 0
+    # Nothing escalated was admitted, so the hybrids keep exactly the rule output.
+    assert f1["hybrid"] == f1["hybrid_verified"] == deterministic
+    assert arms["deterministic"].escalation["units_by_outcome"] == {}
+    for arm in ("hybrid", "hybrid_verified"):
+        units = arms[arm].escalation["units_by_outcome"]
+        assert isinstance(units, dict)
+        assert set(units) == {"budget_exceeded"}
+        assert arms[arm].gate["available"] is True
+    for arm in ("deterministic", "llm_only", "llm_only_verified"):
+        assert arms[arm].gate == {"available": False}
+
+
+@pytest.mark.usefixtures("no_network")
 def test_tracked_result_is_reproduced_and_tampering_is_caught(repo: Repo) -> None:
     assert main([*ZERO, "--root", str(repo.root)]) == 0
     [path] = (repo.root / RESULTS).glob("*.json")
@@ -131,7 +163,7 @@ def test_report_ids_round_trip_and_reject_unknown_runs() -> None:
         with pytest.raises(ValueError, match=reason):
             RunSpec.from_report_id(bad)
     with pytest.raises(ValueError, match="arms"):
-        RunSpec("dev", ("hybrid",), "m")
+        RunSpec("dev", ("oracle",), "m")  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="model ID"):
         RunSpec("dev", ("llm_only",), "vendor/model")
 

@@ -1,8 +1,11 @@
-"""Versioned general-domain tables and readers used by the citation verifier (SPEC §5.7).
+"""Versioned general-domain tables and readers (SPEC §5.7).
 
-The tables are closed and general: common English unit words and UN/ECE Rec 20
-codes, the currency token table of §5.7, lead-time units, price bases, and
-pack expressions. None of them is fit to a generator dialect.
+The citation verifier reads cells and clauses through these tables, and the
+deterministic rules build their evidence through the same tables, so a
+deterministic claim verifies by construction. The tables are closed and
+general: common English unit words and UN/ECE Rec 20 codes, the currency token
+table of §5.7, lead-time units, price bases, and pack expressions. None of them
+is fit to a generator dialect.
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 
-from doc_extract_eval.domain.enums import BaseUom, CurrencyCode
+from .enums import BaseUom, CurrencyCode
 
 TABLES_VERSION = "1.0.0"
 DecimalSeparator = Literal[".", ","]

@@ -25,6 +25,7 @@ from . import prompts
 from .schemas import schema_sha as _schema_sha
 
 RENDER_VERSION: Final = "1.1.0"
+ROWS_RENDER_VERSION: Final = "1.0.0"  # the `rows` renderer; hashed only into arms that call it
 Framing = Literal["delimited", "none"]
 HiddenRendering = Literal["omit", "quarantined", "inline"]
 ARM_CALL_TYPES: Final[Mapping[str, tuple[str, ...]]] = {
@@ -279,17 +280,80 @@ def package_messages(
     return frame("\n\n".join(parts), render_package(ir, units, hidden), framing)
 
 
+@dataclass(frozen=True)
+class RowsRequest:
+    """One sheet of a ``rows`` call: every visible row (tier 1) or the listed rows (tier 2)."""
+
+    position: int
+    sheet: str
+    whole: bool
+    rows: tuple[int, ...]  # requested rows; for a whole sheet, all its visible rows
+    header_rows: tuple[int, ...] = ()  # tier 2 context: the header block, at most 10 rows
+
+
+def rows_scope(requests: Sequence[RowsRequest]) -> str:
+    parts = []
+    for request in requests:
+        if request.whole:
+            parts.append(f"sheet {_q(request.sheet)} (all rows)")
+        else:
+            rows = ", ".join(f"r{row}" for row in request.rows)
+            parts.append(f"sheet {_q(request.sheet)} rows {rows}")
+    return "; ".join(parts)
+
+
+def render_rows(ir: DocumentIR, requests: Sequence[RowsRequest], hidden: HiddenRendering) -> str:
+    """The workbook content of a ``rows`` call; addenda are never part of it."""
+    workbook = ir.workbook
+    assert workbook is not None
+    lines = [f"[workbook {_q(workbook.doc_id)}]"]
+    quarantine: list[str] = []
+    for request in requests:
+        sheet = workbook.sheets[request.position]
+        assert sheet.name == request.sheet
+        assert not sheet.hidden
+        by_index = {row.index: row for row in sheet.rows}
+        if request.whole:
+            lines.append(f"{_sheet_label(sheet)} all rows")
+            hidden_rows: list[str] = []
+            for row in sheet.rows:
+                if not row.hidden or hidden == "inline":
+                    lines.extend(render_row(row))
+                elif hidden == "quarantined":
+                    hidden_rows.extend(render_row(row))
+            if hidden_rows:
+                quarantine.append(f"{_sheet_label(sheet)} hidden rows")
+                quarantine.extend(hidden_rows)
+        else:
+            lines.append(f"{_sheet_label(sheet)} requested rows")
+            if request.header_rows:
+                lines.append("[header rows: for orientation only, do not extract]")
+                for index in request.header_rows:
+                    lines.extend(render_row(by_index[index]))
+                lines.append("[end header rows]")
+            for index in request.rows:
+                lines.extend(render_row(by_index[index]))
+        if sheet.merged_ranges:
+            lines.append(f"[merged {_q(sheet.name)}] " + ", ".join(sheet.merged_ranges))
+    if quarantine:
+        lines.append(
+            "[quarantined hidden content: hidden in the source, excluded from extraction; "
+            "never use it]"
+        )
+        lines.extend(quarantine)
+        lines.append("[end quarantined hidden content]")
+    return "\n".join(lines)
+
+
 def rows_messages(
     ir: DocumentIR,
-    units: Sequence[PackageUnit],
-    requested: Sequence[tuple[str, int]],
+    requests: Sequence[RowsRequest],
     framing: Framing,
     hidden: HiddenRendering,
 ) -> tuple[dict[str, str], ...]:
-    """Messages of a ``rows`` call: base values for the requested (sheet, row) anchors."""
-    scope = "; ".join(f"sheet {_q(sheet)} row r{row}" for sheet, row in requested)
-    task = prompts.ROWS_TASK.format(scope=scope)
-    content = render_package(ir, units, hidden, include_texts=False)
+    """Messages of a ``rows`` call: base values for the requested rows only."""
+    task = prompts.ROWS_TASK.format(scope=rows_scope(requests))
+    content = render_rows(ir, requests, hidden)
     return frame(f"{task}\n\n{prompts.FIELD_RULES}", content, framing)
 
 
@@ -313,15 +377,16 @@ def amendments_messages(
 def prompt_sha(arm: Arm) -> str:
     """SHA-256 of the templates the arm's call types use, plus rendering and adapter templates."""
     names = sorted({name for ct in ARM_CALL_TYPES[arm] for name in prompts.CALL_TEMPLATES[ct]})
-    return canonical_sha256(
-        {
-            "render_version": RENDER_VERSION,
-            "max_rows_per_call": MAX_ROWS_PER_CALL,
-            "system": {"delimited": prompts.SYSTEM_DELIMITED, "none": prompts.SYSTEM_NONE},
-            "templates": {name: prompts.TEMPLATES[name] for name in names},
-            "adapter": list(ADAPTER_TEMPLATES),
-        }
-    )
+    content: dict[str, object] = {
+        "render_version": RENDER_VERSION,
+        "max_rows_per_call": MAX_ROWS_PER_CALL,
+        "system": {"delimited": prompts.SYSTEM_DELIMITED, "none": prompts.SYSTEM_NONE},
+        "templates": {name: prompts.TEMPLATES[name] for name in names},
+        "adapter": list(ADAPTER_TEMPLATES),
+    }
+    if "rows" in ARM_CALL_TYPES[arm]:
+        content["rows_render_version"] = ROWS_RENDER_VERSION
+    return canonical_sha256(content)
 
 
 def schema_sha(arm: Arm) -> str:

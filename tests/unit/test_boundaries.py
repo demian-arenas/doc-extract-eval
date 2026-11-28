@@ -32,11 +32,11 @@ def test_real_package_respects_layering() -> None:
     assert check_package(SRC_PACKAGE) == []
 
 
-def test_scanner_code_exists_only_under_a_sealed_lock() -> None:
-    # AC #19: scanner code lands after the seal; rule code has not landed yet.
+def test_scanner_and_rule_code_exist_only_under_a_sealed_lock() -> None:
+    # AC #19: scanner and rule code land after the seal (the commit order is `make lock`).
     assert load_lock(REPO_ROOT).sealed
     assert (SRC_PACKAGE / "ingestion" / "__init__.py").exists()
-    assert not (SRC_PACKAGE / "extraction" / "deterministic").exists()
+    assert (SRC_PACKAGE / "extraction" / "deterministic" / "__init__.py").exists()
 
 
 @pytest.mark.parametrize(
@@ -72,6 +72,9 @@ def test_rejects_imports_of_repo_only_trees(tmp_path: Path, module: str, source:
         ("ingestion/scanner.py", "import importlib\nimportlib.import_module('lxml.etree')\n"),
         ("extraction/deterministic/rules.py", "from ...llm import client\n"),
         ("extraction/deterministic/rules.py", "import doc_extract_eval.ingestion.scanner\n"),
+        ("extraction/deterministic/rules.py", "from doc_extract_eval.extraction import verify\n"),
+        ("extraction/deterministic/rules.py", "import pydantic\n"),
+        ("extraction/deterministic/rules.py", "from httpx import Client\n"),
         ("extraction/verify.py", "from doc_extract_eval.ingestion import scanner\n"),
         ("extraction/gate.py", "from doc_extract_eval.store import runs\n"),
         ("llm/client.py", "from doc_extract_eval.extraction import render\n"),
@@ -96,6 +99,7 @@ def test_rejects_layering_violations(tmp_path: Path, module: str, source: str) -
         ),
         ("extraction/deterministic/rules.py", "from ...domain import models\n"),
         ("extraction/deterministic/rules.py", "from .headers import match\n"),
+        ("extraction/deterministic/rules.py", "import re\nfrom decimal import Decimal\n"),
         ("extraction/pipeline.py", "from doc_extract_eval.extraction.deterministic import rules\n"),
         (
             "extraction/verify.py",
