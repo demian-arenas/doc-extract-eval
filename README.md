@@ -32,6 +32,11 @@ Every number below is rendered by `python -m evals report` from the stamped resu
 <!-- generated:begin frontier -->
 | Split | Arm | Field F1 | Row recall | USD per 100 packages | Mode | Result |
 |---|---|---|---|---|---|---|
+| dev | `deterministic` | 0.991742 | 1.000000 | 0.000000 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| dev | `hybrid` | 0.977953 | 1.000000 | 0.263592 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| dev | `hybrid_verified` | 0.977778 | 1.000000 | 0.263592 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| dev | `llm_only` | 0.937046 | 0.971054 | 1.072425 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| dev | `llm_only_verified` | 0.923839 | 0.971054 | 1.072425 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
 | pilot | `llm_only` | 0.943507 | 0.990536 | 1.080425 | replay | `pilot__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
 | pilot | `llm_only_verified` | 0.931477 | 0.990536 | 1.080425 | replay | `pilot__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
 <!-- generated:end frontier -->
