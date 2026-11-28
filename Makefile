@@ -11,20 +11,21 @@ define run-check
 endef
 
 .PHONY: help setup check precommit lock lint format types test boundaries confidentiality secrets \
-	demo data eval bench eval-live external
+	synth-verify demo data eval bench eval-live external
 
 help:
 	@echo "make setup   install the locked dev environment and the git pre-commit hook"
 	@echo "make check   every offline gate (what CI runs)"
 	@echo "make precommit  the fast subset the pre-commit hook runs"
-	@echo "Not available yet: demo data eval bench eval-live external (each says what is missing)"
+	@echo "make data    regenerate the dev split (manifest, gold, and gitignored binaries)"
+	@echo "Not available yet: demo eval bench eval-live external (each says what is missing)"
 
 setup:
 	uv sync --frozen
 	git config core.hooksPath tools/git-hooks
 	@echo "setup: environment synced; pre-commit hook active (core.hooksPath=tools/git-hooks)"
 
-check: lock lint format types test boundaries confidentiality secrets
+check: lock lint format types test boundaries confidentiality secrets synth-verify
 	@echo "check: all gates passed"
 
 precommit: lint format boundaries confidentiality secrets
@@ -54,12 +55,15 @@ confidentiality:
 secrets:
 	$(call run-check,PII and secret scan,$(RUN) python -m tools.scan_secrets,See the fix line above.)
 
+synth-verify:
+	$(call run-check,synthetic dev drift,$(RUN) python -m evals synth verify --split dev,See the fix line above.)
+
+data:
+	$(RUN) python -m evals synth generate --split dev
+
 # Targets whose behavior lands with later build phases fail loudly instead of passing silently.
 demo:
 	$(error make demo: not available yet; it needs the deterministic and replayed LLM arms (docs/BUILD_PLAN.md Phase 3))
-
-data:
-	$(error make data: not available yet; it needs the synthetic generator (docs/BUILD_PLAN.md Phase 1a))
 
 eval:
 	$(error make eval: not available yet; it needs the scorer and eval runner (docs/BUILD_PLAN.md Phase 1b-1c))

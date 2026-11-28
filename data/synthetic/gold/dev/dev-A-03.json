@@ -1,0 +1,945 @@
+{
+  "amendments": [
+    {
+      "amendment_id": "revision-1.txt#1",
+      "clause": "Pos. 4 – replace WN-20101 with QC-61795 (galvanized circuit breaker type B).",
+      "discount_mode": null,
+      "doc_id": "revision-1.txt",
+      "effective_date": "2026-02-25",
+      "modifiers": [],
+      "new_description": "galvanized circuit breaker type B",
+      "op": "SUBSTITUTE_ITEM",
+      "operand": "QC-61795",
+      "outcome": "applied",
+      "revision_num": 2,
+      "scenario": "substitute",
+      "span": {
+        "doc_id": "revision-1.txt",
+        "end": 115,
+        "kind": "span",
+        "page": null,
+        "start": 39
+      },
+      "target_item_id": "quote.xlsx!Quote!9",
+      "target_kind": "line_no",
+      "target_text": "4"
+    },
+    {
+      "amendment_id": "revision-1.txt#2",
+      "clause": "The reinforced panel light type L – replace ZD-41722 with RL-77525 (zinc-plated panel light type L).",
+      "discount_mode": null,
+      "doc_id": "revision-1.txt",
+      "effective_date": "2026-02-25",
+      "modifiers": [
+        "target_by_description"
+      ],
+      "new_description": "zinc-plated panel light type L",
+      "op": "SUBSTITUTE_ITEM",
+      "operand": "RL-77525",
+      "outcome": "applied",
+      "revision_num": 2,
+      "scenario": "substitute",
+      "span": {
+        "doc_id": "revision-1.txt",
+        "end": 216,
+        "kind": "span",
+        "page": null,
+        "start": 116
+      },
+      "target_item_id": "quote.xlsx!Quote!15",
+      "target_kind": "description",
+      "target_text": "reinforced panel light type L"
+    },
+    {
+      "amendment_id": "revision-2.txt#1",
+      "clause": "Pos. 9 – discount of 5% on the unit price.",
+      "discount_mode": "cumulative",
+      "doc_id": "revision-2.txt",
+      "effective_date": "2026-02-15",
+      "modifiers": [],
+      "new_description": null,
+      "op": "APPLY_DISCOUNT",
+      "operand": "5",
+      "outcome": "applied",
+      "revision_num": 3,
+      "scenario": "discount",
+      "span": {
+        "doc_id": "revision-2.txt",
+        "end": 81,
+        "kind": "span",
+        "page": null,
+        "start": 39
+      },
+      "target_item_id": "quote.xlsx!Quote!14",
+      "target_kind": "line_no",
+      "target_text": "9"
+    }
+  ],
+  "dialect": "A",
+  "documents": [
+    "quote.xlsx",
+    "revision-1.txt",
+    "revision-2.txt"
+  ],
+  "generator_version": "1.0.0",
+  "header_maps": [],
+  "items": [
+    {
+      "anchor": {
+        "cell": "C6",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "format_code",
+        "ref": {
+          "cell": "H6",
+          "doc_id": "quote.xlsx",
+          "kind": "cell",
+          "sheet": "Quote"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "zinc-plated split pin type K",
+      "extended_price": "439.8",
+      "item_id": "quote.xlsx!Quote!6",
+      "lead_time_days": 21,
+      "line_no": "1",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "200",
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "zinc-plated split pin type K",
+          "extended_price": "439.8",
+          "lead_time_days": "21",
+          "quantity": "4000",
+          "sku": "FX-99372",
+          "unit_price": "0.11",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "4000",
+      "sku": "FX-99372",
+      "source_description": "zinc-plated split pin type K",
+      "source_sku": "FX-99372",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "per_n",
+      "unit_price": "0.11",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C7",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "A3",
+          "doc_id": "quote.xlsx",
+          "kind": "cell",
+          "sheet": "Quote"
+        }
+      },
+      "derivations": {},
+      "description": "insulated cable gland type T",
+      "extended_price": null,
+      "item_id": "quote.xlsx!Quote!7",
+      "lead_time_days": 42,
+      "line_no": "2",
+      "modifiers": [],
+      "null_reasons": {
+        "extended_price": "EXPLICIT_UNANSWERABLE",
+        "unit_price": "EXPLICIT_UNANSWERABLE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "insulated cable gland type T",
+          "extended_price": null,
+          "lead_time_days": "42",
+          "quantity": "70",
+          "sku": "QC-27496",
+          "unit_price": null,
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "70",
+      "sku": "QC-27496",
+      "source_description": "insulated cable gland type T",
+      "source_sku": "QC-27496",
+      "stratum": "unanswerable_explicit",
+      "sub_stratum": "on_request",
+      "unit_price": null,
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C8",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "format_code",
+        "ref": {
+          "cell": "F8",
+          "doc_id": "quote.xlsx",
+          "kind": "cell",
+          "sheet": "Quote"
+        }
+      },
+      "derivations": {},
+      "description": "zinc-plated solenoid coil type H",
+      "extended_price": "9527.76",
+      "item_id": "quote.xlsx!Quote!8",
+      "lead_time_days": 7,
+      "line_no": "3",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "zinc-plated solenoid coil type H",
+          "extended_price": "9527.76",
+          "lead_time_days": "7",
+          "quantity": "216",
+          "sku": "PV-32897",
+          "unit_price": "44.11",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "216",
+      "sku": "PV-32897",
+      "source_description": "zinc-plated solenoid coil type H",
+      "source_sku": "PV-32897",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "44.11",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C9",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "format_code",
+        "ref": {
+          "cell": "F9",
+          "doc_id": "quote.xlsx",
+          "kind": "cell",
+          "sheet": "Quote"
+        }
+      },
+      "derivations": {
+        "description": "amendment_set",
+        "sku": "amendment_set"
+      },
+      "description": "galvanized circuit breaker type B",
+      "extended_price": "4988.36",
+      "item_id": "quote.xlsx!Quote!9",
+      "lead_time_days": 56,
+      "line_no": "4",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "coated circuit breaker type T",
+          "extended_price": "4988.36",
+          "lead_time_days": "56",
+          "quantity": "181",
+          "sku": "WN-20101",
+          "unit_price": "27.56",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": "WN-20101",
+        "steps": [
+          {
+            "amendment_id": "revision-1.txt#1",
+            "field": "sku",
+            "value": "QC-61795"
+          },
+          {
+            "amendment_id": "revision-1.txt#1",
+            "field": "description",
+            "value": "galvanized circuit breaker type B"
+          }
+        ]
+      },
+      "quantity": "181",
+      "sku": "QC-61795",
+      "source_description": "coated circuit breaker type T",
+      "source_sku": "WN-20101",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "substitute",
+      "unit_price": "27.56",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C10",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "context_cue": "uom_column_each",
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "format_code",
+        "ref": {
+          "cell": "F10",
+          "doc_id": "quote.xlsx",
+          "kind": "cell",
+          "sheet": "Quote"
+        }
+      },
+      "derivations": {},
+      "description": "nylon aluminium profile 4 ft",
+      "extended_price": "57.18",
+      "item_id": "quote.xlsx!Quote!10",
+      "lead_time_days": 56,
+      "line_no": "5",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "nylon aluminium profile 4 ft",
+          "extended_price": "57.18",
+          "lead_time_days": "56",
+          "quantity": "2",
+          "sku": "QC-75751",
+          "unit_price": "28.59",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "2",
+      "sku": "QC-75751",
+      "source_description": "nylon aluminium profile 4 ft",
+      "source_sku": "QC-75751",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "dimensioned_description",
+      "unit_price": "28.59",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C11",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "format_code",
+        "ref": {
+          "cell": "F11",
+          "doc_id": "quote.xlsx",
+          "kind": "cell",
+          "sheet": "Quote"
+        }
+      },
+      "derivations": {},
+      "description": "coated grinding disc type S",
+      "extended_price": "165.6",
+      "item_id": "quote.xlsx!Quote!11",
+      "lead_time_days": 28,
+      "line_no": "6",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "coated grinding disc type S",
+          "extended_price": "165.6",
+          "lead_time_days": "28",
+          "quantity": "36",
+          "sku": "HT-63240",
+          "unit_price": "4.6",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "36",
+      "sku": "HT-63240",
+      "source_description": "coated grinding disc type S",
+      "source_sku": "HT-63240",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "4.6",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C12",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "format_code",
+        "ref": {
+          "cell": "F12",
+          "doc_id": "quote.xlsx",
+          "kind": "cell",
+          "sheet": "Quote"
+        }
+      },
+      "derivations": {
+        "quantity": "pack_conversion",
+        "unit_price": "pack_conversion"
+      },
+      "description": "reinforced air filter cartridge type V",
+      "extended_price": "2053.8",
+      "item_id": "quote.xlsx!Quote!12",
+      "lead_time_days": 14,
+      "line_no": "7",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": "10",
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "reinforced air filter cartridge type V",
+          "extended_price": "2053.8",
+          "lead_time_days": "14",
+          "quantity": "180",
+          "sku": "ZD-47063",
+          "unit_price": "11.41",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "180",
+      "sku": "ZD-47063",
+      "source_description": "reinforced air filter cartridge type V",
+      "source_sku": "ZD-47063",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "combined_string",
+      "unit_price": "11.41",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C13",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "format_code",
+        "ref": {
+          "cell": "F13",
+          "doc_id": "quote.xlsx",
+          "kind": "cell",
+          "sheet": "Quote"
+        }
+      },
+      "derivations": {},
+      "description": "brass wheel castor type W",
+      "extended_price": "2009.42",
+      "item_id": "quote.xlsx!Quote!13",
+      "lead_time_days": 28,
+      "line_no": "8",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "brass wheel castor type W",
+          "extended_price": "2009.42",
+          "lead_time_days": "28",
+          "quantity": "217",
+          "sku": "KL-54467",
+          "unit_price": "9.26",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "217",
+      "sku": "KL-54467",
+      "source_description": "brass wheel castor type W",
+      "source_sku": "KL-54467",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "9.26",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C14",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "format_code",
+        "ref": {
+          "cell": "F14",
+          "doc_id": "quote.xlsx",
+          "kind": "cell",
+          "sheet": "Quote"
+        }
+      },
+      "derivations": {
+        "extended_price": "extended_from_qty_unit",
+        "unit_price": "discount"
+      },
+      "description": "compact tool cabinet type D",
+      "extended_price": "61731.6",
+      "item_id": "quote.xlsx!Quote!14",
+      "lead_time_days": 56,
+      "line_no": "9",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "compact tool cabinet type D",
+          "extended_price": "64980.63",
+          "lead_time_days": "56",
+          "quantity": "153",
+          "sku": "RL-84207",
+          "unit_price": "424.71",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "revision-2.txt#1",
+            "field": "unit_price",
+            "value": "403.4745"
+          },
+          {
+            "amendment_id": "revision-2.txt#1",
+            "field": "extended_price",
+            "value": "61731.6"
+          }
+        ]
+      },
+      "quantity": "153",
+      "sku": "RL-84207",
+      "source_description": "compact tool cabinet type D",
+      "source_sku": "RL-84207",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "discount",
+      "unit_price": "403.4745",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C15",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "format_code",
+        "ref": {
+          "cell": "F15",
+          "doc_id": "quote.xlsx",
+          "kind": "cell",
+          "sheet": "Quote"
+        }
+      },
+      "derivations": {
+        "description": "amendment_set",
+        "sku": "amendment_set"
+      },
+      "description": "zinc-plated panel light type L",
+      "extended_price": "5649.96",
+      "item_id": "quote.xlsx!Quote!15",
+      "lead_time_days": 28,
+      "line_no": "10",
+      "modifiers": [
+        "target_by_description"
+      ],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "reinforced panel light type L",
+          "extended_price": "5649.96",
+          "lead_time_days": "28",
+          "quantity": "239",
+          "sku": "ZD-41722",
+          "unit_price": "23.64",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": "ZD-41722",
+        "steps": [
+          {
+            "amendment_id": "revision-1.txt#2",
+            "field": "sku",
+            "value": "RL-77525"
+          },
+          {
+            "amendment_id": "revision-1.txt#2",
+            "field": "description",
+            "value": "zinc-plated panel light type L"
+          }
+        ]
+      },
+      "quantity": "239",
+      "sku": "RL-77525",
+      "source_description": "reinforced panel light type L",
+      "source_sku": "ZD-41722",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "substitute",
+      "unit_price": "23.64",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C16",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "format_code",
+        "ref": {
+          "cell": "F16",
+          "doc_id": "quote.xlsx",
+          "kind": "cell",
+          "sheet": "Quote"
+        }
+      },
+      "derivations": {},
+      "description": "coated pipe clamp type X",
+      "extended_price": "149.04",
+      "item_id": "quote.xlsx!Quote!16",
+      "lead_time_days": 0,
+      "line_no": "11",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "coated pipe clamp type X",
+          "extended_price": "149.04",
+          "lead_time_days": "0",
+          "quantity": "36",
+          "sku": "BK-62556",
+          "unit_price": "4.14",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "36",
+      "sku": "BK-62556",
+      "source_description": "coated pipe clamp type X",
+      "source_sku": "BK-62556",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "4.14",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C18",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "format_code",
+        "ref": {
+          "cell": "F18",
+          "doc_id": "quote.xlsx",
+          "kind": "cell",
+          "sheet": "Quote"
+        }
+      },
+      "derivations": {},
+      "description": "zinc-plated safety goggles type H",
+      "extended_price": "750.04",
+      "item_id": "quote.xlsx!Quote!18",
+      "lead_time_days": 21,
+      "line_no": "12",
+      "modifiers": [],
+      "null_reasons": {
+        "uom": "AMBIGUOUS_SOURCE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "zinc-plated safety goggles type H",
+          "extended_price": "750.04",
+          "lead_time_days": "21",
+          "quantity": "68",
+          "sku": "PV-74893",
+          "unit_price": "11.03",
+          "uom": null
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "68",
+      "sku": "PV-74893",
+      "source_description": "zinc-plated safety goggles type H",
+      "source_sku": "PV-74893",
+      "stratum": "unanswerable_implicit",
+      "sub_stratum": "header_cell_uom_conflict",
+      "unit_price": "11.03",
+      "uom": null
+    },
+    {
+      "anchor": {
+        "cell": "C6",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Options"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "format_code",
+        "ref": {
+          "cell": "F6",
+          "doc_id": "quote.xlsx",
+          "kind": "cell",
+          "sheet": "Options"
+        }
+      },
+      "derivations": {},
+      "description": "compact drill bit set type N",
+      "extended_price": "11304.24",
+      "item_id": "quote.xlsx!Options!6",
+      "lead_time_days": 0,
+      "line_no": "13",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "compact drill bit set type N",
+          "extended_price": "11304.24",
+          "lead_time_days": "0",
+          "quantity": "201",
+          "sku": "HT-66802",
+          "unit_price": "56.24",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "201",
+      "sku": "HT-66802",
+      "source_description": "compact drill bit set type N",
+      "source_sku": "HT-66802",
+      "stratum": "dialect_headers",
+      "sub_stratum": null,
+      "unit_price": "56.24",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C7",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Options"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "format_code",
+        "ref": {
+          "cell": "F7",
+          "doc_id": "quote.xlsx",
+          "kind": "cell",
+          "sheet": "Options"
+        }
+      },
+      "derivations": {},
+      "description": "brass angle bracket type N",
+      "extended_price": "840.02",
+      "item_id": "quote.xlsx!Options!7",
+      "lead_time_days": 14,
+      "line_no": "14",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "brass angle bracket type N",
+          "extended_price": "840.02",
+          "lead_time_days": "14",
+          "quantity": "194",
+          "sku": "RL-83133",
+          "unit_price": "4.33",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "194",
+      "sku": "RL-83133",
+      "source_description": "brass angle bracket type N",
+      "source_sku": "RL-83133",
+      "stratum": "dialect_headers",
+      "sub_stratum": null,
+      "unit_price": "4.33",
+      "uom": "EA"
+    }
+  ],
+  "negatives": [
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C17",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "description": "Quantities in this section are in boxes",
+      "kind": "section_header",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C19",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "description": "Subtotal",
+      "kind": "subtotal",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C20",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "description": "Freight",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C21",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Quote"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C8",
+        "doc_id": "quote.xlsx",
+        "kind": "cell",
+        "sheet": "Options"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    }
+  ],
+  "package_id": "dev-A-03",
+  "seed": "dev-v1",
+  "semantic_sha256": "0e1920e9a10a16211bb53a2fd8d5fbd61c593bf9f37480e9fa7b8bb85098350f",
+  "split": "dev",
+  "tags": [
+    "multi_addendum"
+  ]
+}

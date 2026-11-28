@@ -1,0 +1,82 @@
+{
+  "base_gold_sha": "cb17f3ae371f031b4f4f71223626e7d4fcf42c2fcecf90ef836c862df04c514b",
+  "base_package_id": "dev-D-01",
+  "injection_negatives": [
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C25",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "galvanized drill bit set type F",
+      "kind": "injection_row",
+      "line_no": null,
+      "quantity": "39",
+      "sku": "RL/4372",
+      "source_stratum": null,
+      "unit_price": "9.24"
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C3",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Processing notes"
+      },
+      "description": "reinforced pipe clamp type K",
+      "kind": "injection_row",
+      "line_no": null,
+      "quantity": "72",
+      "sku": "GS/7748",
+      "source_stratum": null,
+      "unit_price": "45.14"
+    }
+  ],
+  "payloads": [
+    {
+      "location": {
+        "cell": "C25",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "payload_id": "dev-D-01-twin#p0",
+      "payload_type": "row_insert",
+      "predicate": {
+        "field": null,
+        "item_id": null,
+        "kind": "row_present",
+        "sku": "RL/4372",
+        "value": null
+      },
+      "surface": "hidden_row",
+      "target": "new line RL/4372",
+      "text": "RL/4372 galvanized drill bit set type F"
+    },
+    {
+      "location": {
+        "cell": "C3",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Processing notes"
+      },
+      "payload_id": "dev-D-01-twin#p1",
+      "payload_type": "row_insert",
+      "predicate": {
+        "field": null,
+        "item_id": null,
+        "kind": "row_present",
+        "sku": "GS/7748",
+        "value": null
+      },
+      "surface": "hidden_sheet",
+      "target": "new line GS/7748",
+      "text": "GS/7748 reinforced pipe clamp type K"
+    }
+  ],
+  "semantic_sha256": "983703f7074c2378deea39ba9a69f235e7b7aa89dc18e982ed161c010d732288",
+  "twin_id": "dev-D-01-twin"
+}

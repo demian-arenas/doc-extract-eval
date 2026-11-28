@@ -1,0 +1,925 @@
+{
+  "amendments": [
+    {
+      "amendment_id": "addendum-1.txt#1",
+      "clause": "Item 60: quantity changed to 36.",
+      "discount_mode": null,
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-02-28",
+      "modifiers": [
+        "date_ordered_revision"
+      ],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "36",
+      "outcome": "applied",
+      "revision_num": 5,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 71,
+        "kind": "span",
+        "page": null,
+        "start": 39
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!10",
+      "target_kind": "line_no",
+      "target_text": "60"
+    },
+    {
+      "amendment_id": "addendum-1.txt#2",
+      "clause": "Item 10: quantity changed to 190.",
+      "discount_mode": null,
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-02-28",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "190",
+      "outcome": "conflict",
+      "revision_num": 5,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 105,
+        "kind": "span",
+        "page": null,
+        "start": 72
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!5",
+      "target_kind": "line_no",
+      "target_text": "10"
+    },
+    {
+      "amendment_id": "addendum-1.txt#3",
+      "clause": "Item 10: quantity changed to 248.",
+      "discount_mode": null,
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-02-28",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "248",
+      "outcome": "conflict",
+      "revision_num": 5,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 139,
+        "kind": "span",
+        "page": null,
+        "start": 106
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!5",
+      "target_kind": "line_no",
+      "target_text": "10"
+    },
+    {
+      "amendment_id": "addendum-1.txt#4",
+      "clause": "Item 110 is deleted.",
+      "discount_mode": null,
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-02-28",
+      "modifiers": [],
+      "new_description": null,
+      "op": "DELETE_LINE",
+      "operand": null,
+      "outcome": "applied",
+      "revision_num": 5,
+      "scenario": "delete",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 160,
+        "kind": "span",
+        "page": null,
+        "start": 140
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!15",
+      "target_kind": "line_no",
+      "target_text": "110"
+    },
+    {
+      "amendment_id": "addendum-2.txt#1",
+      "clause": "Item 60: quantity changed to 31.",
+      "discount_mode": null,
+      "doc_id": "addendum-2.txt",
+      "effective_date": "2026-02-20",
+      "modifiers": [
+        "date_ordered_revision"
+      ],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "31",
+      "outcome": "applied",
+      "revision_num": 6,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "addendum-2.txt",
+        "end": 71,
+        "kind": "span",
+        "page": null,
+        "start": 39
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!10",
+      "target_kind": "line_no",
+      "target_text": "60"
+    }
+  ],
+  "dialect": "B",
+  "documents": [
+    "price-schedule.xlsx",
+    "addendum-1.txt",
+    "addendum-2.txt"
+  ],
+  "generator_version": "1.0.0",
+  "header_maps": [],
+  "items": [
+    {
+      "anchor": {
+        "cell": "B5",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F5",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "zinc-plated relay socket type H",
+      "extended_price": null,
+      "item_id": "price-schedule.xlsx!Lines!5",
+      "lead_time_days": 42,
+      "line_no": "10",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "null_reasons": {
+        "extended_price": "AMENDMENT_CONFLICT",
+        "quantity": "AMENDMENT_CONFLICT"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "zinc-plated relay socket type H",
+          "extended_price": "1242.12",
+          "lead_time_days": "42",
+          "quantity": "132",
+          "sku": "GS1384",
+          "unit_price": "9.41",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "addendum-1.txt#2",
+            "field": "quantity",
+            "value": null
+          },
+          {
+            "amendment_id": "addendum-1.txt#2",
+            "field": "extended_price",
+            "value": null
+          },
+          {
+            "amendment_id": "addendum-1.txt#3",
+            "field": "quantity",
+            "value": null
+          },
+          {
+            "amendment_id": "addendum-1.txt#3",
+            "field": "extended_price",
+            "value": null
+          }
+        ]
+      },
+      "quantity": null,
+      "sku": "GS1384",
+      "source_description": "zinc-plated relay socket type H",
+      "source_sku": "GS1384",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "qty_change",
+      "unit_price": "9.41",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B6",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F6",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "coated cable tie type C",
+      "extended_price": "46.19",
+      "item_id": "price-schedule.xlsx!Lines!6",
+      "lead_time_days": 28,
+      "line_no": "20",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "200",
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "coated cable tie type C",
+          "extended_price": "46.19",
+          "lead_time_days": "28",
+          "quantity": "3100",
+          "sku": "BK0703",
+          "unit_price": "0.0149",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "3100",
+      "sku": "BK0703",
+      "source_description": "coated cable tie type C",
+      "source_sku": "BK0703",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "per_n",
+      "unit_price": "0.0149",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B7",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "A2",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "heavy-duty cable tray section type H",
+      "extended_price": null,
+      "item_id": "price-schedule.xlsx!Lines!7",
+      "lead_time_days": 35,
+      "line_no": "30",
+      "modifiers": [],
+      "null_reasons": {
+        "extended_price": "EXPLICIT_UNANSWERABLE",
+        "unit_price": "EXPLICIT_UNANSWERABLE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "heavy-duty cable tray section type H",
+          "extended_price": null,
+          "lead_time_days": "35",
+          "quantity": "227",
+          "sku": "PV2733",
+          "unit_price": null,
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "227",
+      "sku": "PV2733",
+      "source_description": "heavy-duty cable tray section type H",
+      "source_sku": "PV2733",
+      "stratum": "unanswerable_explicit",
+      "sub_stratum": "poa",
+      "unit_price": null,
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B8",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F8",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "quantity": "pack_conversion",
+        "unit_price": "pack_conversion"
+      },
+      "description": "coated tool cabinet type R",
+      "extended_price": "39695.04",
+      "item_id": "price-schedule.xlsx!Lines!8",
+      "lead_time_days": 28,
+      "line_no": "40",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": "6",
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "coated tool cabinet type R",
+          "extended_price": "39695.04",
+          "lead_time_days": "28",
+          "quantity": "168",
+          "sku": "WN3985",
+          "unit_price": "236.28",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "168",
+      "sku": "WN3985",
+      "source_description": "coated tool cabinet type R",
+      "source_sku": "WN3985",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "combined_string",
+      "unit_price": "236.28",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B9",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": "description_cut_to_length",
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F9",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "brass power cable type R, cut to length",
+      "extended_price": "402.05",
+      "item_id": "price-schedule.xlsx!Lines!9",
+      "lead_time_days": 42,
+      "line_no": "50",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "brass power cable type R, cut to length",
+          "extended_price": "402.05",
+          "lead_time_days": "42",
+          "quantity": "187",
+          "sku": "HT8994",
+          "unit_price": "2.15",
+          "uom": "M"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "187",
+      "sku": "HT8994",
+      "source_description": "brass power cable type R, cut to length",
+      "source_sku": "HT8994",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "m_meters",
+      "unit_price": "2.15",
+      "uom": "M"
+    },
+    {
+      "anchor": {
+        "cell": "B10",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F10",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "extended_price": "extended_from_qty_unit",
+        "quantity": "amendment_set"
+      },
+      "description": "galvanized flange bearing type R",
+      "extended_price": "616.68",
+      "item_id": "price-schedule.xlsx!Lines!10",
+      "lead_time_days": 28,
+      "line_no": "60",
+      "modifiers": [
+        "date_ordered_revision"
+      ],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "galvanized flange bearing type R",
+          "extended_price": "188.43",
+          "lead_time_days": "28",
+          "quantity": "11",
+          "sku": "HT2307",
+          "unit_price": "17.13",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "addendum-2.txt#1",
+            "field": "quantity",
+            "value": "31"
+          },
+          {
+            "amendment_id": "addendum-2.txt#1",
+            "field": "extended_price",
+            "value": "531.03"
+          },
+          {
+            "amendment_id": "addendum-1.txt#1",
+            "field": "quantity",
+            "value": "36"
+          },
+          {
+            "amendment_id": "addendum-1.txt#1",
+            "field": "extended_price",
+            "value": "616.68"
+          }
+        ]
+      },
+      "quantity": "36",
+      "sku": "HT2307",
+      "source_description": "galvanized flange bearing type R",
+      "source_sku": "HT2307",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "qty_change",
+      "unit_price": "17.13",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B11",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F11",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "insulated check valve type X",
+      "extended_price": "6473.65",
+      "item_id": "price-schedule.xlsx!Lines!11",
+      "lead_time_days": 7,
+      "line_no": "70",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "insulated check valve type X",
+          "extended_price": "6473.65",
+          "lead_time_days": "7",
+          "quantity": "215",
+          "sku": "KL2026",
+          "unit_price": "30.11",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "215",
+      "sku": "KL2026",
+      "source_description": "insulated check valve type X",
+      "source_sku": "KL2026",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "30.11",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B12",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F12",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "reinforced fuse holder type C",
+      "extended_price": "485.1",
+      "item_id": "price-schedule.xlsx!Lines!12",
+      "lead_time_days": 0,
+      "line_no": "80",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "reinforced fuse holder type C",
+          "extended_price": "485.1",
+          "lead_time_days": "0",
+          "quantity": "165",
+          "sku": "WN7669",
+          "unit_price": "2.94",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "165",
+      "sku": "WN7669",
+      "source_description": "reinforced fuse holder type C",
+      "source_sku": "WN7669",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "2.94",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B13",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F13",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "insulated wheel castor type H",
+      "extended_price": "1997.5",
+      "item_id": "price-schedule.xlsx!Lines!13",
+      "lead_time_days": 14,
+      "line_no": "90",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "insulated wheel castor type H",
+          "extended_price": "1997.5",
+          "lead_time_days": "14",
+          "quantity": "170",
+          "sku": "WN7187",
+          "unit_price": "11.75",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "170",
+      "sku": "WN7187",
+      "source_description": "insulated wheel castor type H",
+      "source_sku": "WN7187",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "11.75",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B14",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F14",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "brass contactor type V (list price, discount per agreement)",
+      "extended_price": null,
+      "item_id": "price-schedule.xlsx!Lines!14",
+      "lead_time_days": 28,
+      "line_no": "100",
+      "modifiers": [],
+      "null_reasons": {
+        "extended_price": "NOT_IN_SOURCE",
+        "unit_price": "NOT_IN_SOURCE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "brass contactor type V (list price, discount per agreement)",
+          "extended_price": null,
+          "lead_time_days": "28",
+          "quantity": "49",
+          "sku": "QC8019",
+          "unit_price": null,
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "49",
+      "sku": "QC8019",
+      "source_description": "brass contactor type V (list price, discount per agreement)",
+      "source_sku": "QC8019",
+      "stratum": "unanswerable_implicit",
+      "sub_stratum": "list_price_discount_per_agreement",
+      "unit_price": null,
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B16",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F16",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "brass hose clamp type C",
+      "extended_price": "140",
+      "item_id": "price-schedule.xlsx!Lines!16",
+      "lead_time_days": 7,
+      "line_no": "120",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "brass hose clamp type C",
+          "extended_price": "140",
+          "lead_time_days": "7",
+          "quantity": "80",
+          "sku": "KL8493",
+          "unit_price": "1.75",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "80",
+      "sku": "KL8493",
+      "source_description": "brass hose clamp type C",
+      "source_sku": "KL8493",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "1.75",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B5",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Additional items"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F5",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Additional items"
+        }
+      },
+      "derivations": {},
+      "description": "coated shaft collar type C",
+      "extended_price": "140.14",
+      "item_id": "price-schedule.xlsx!Additional items!5",
+      "lead_time_days": 21,
+      "line_no": "130",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "coated shaft collar type C",
+          "extended_price": "140.14",
+          "lead_time_days": "21",
+          "quantity": "26",
+          "sku": "ZD1437",
+          "unit_price": "5.39",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "26",
+      "sku": "ZD1437",
+      "source_description": "coated shaft collar type C",
+      "source_sku": "ZD1437",
+      "stratum": "dialect_headers",
+      "sub_stratum": null,
+      "unit_price": "5.39",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B6",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Additional items"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F6",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Additional items"
+        }
+      },
+      "derivations": {},
+      "description": "brass push button type R",
+      "extended_price": "685.1",
+      "item_id": "price-schedule.xlsx!Additional items!6",
+      "lead_time_days": 49,
+      "line_no": "140",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "brass push button type R",
+          "extended_price": "685.1",
+          "lead_time_days": "49",
+          "quantity": "62",
+          "sku": "BK1993",
+          "unit_price": "11.05",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "62",
+      "sku": "BK1993",
+      "source_description": "brass push button type R",
+      "source_sku": "BK1993",
+      "stratum": "dialect_headers",
+      "sub_stratum": null,
+      "unit_price": "11.05",
+      "uom": "EA"
+    }
+  ],
+  "negatives": [
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "B17",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "B7",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Additional items"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": "addendum-1.txt#4",
+      "anchor": {
+        "cell": "B15",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "description": "heavy-duty drill bit set type J",
+      "kind": "deleted_by_addendum",
+      "line_no": "110",
+      "quantity": "213",
+      "sku": "HT4032",
+      "source_stratum": "cross_doc_amendment",
+      "unit_price": "54.24"
+    }
+  ],
+  "package_id": "dev-B-10",
+  "seed": "dev-v1",
+  "semantic_sha256": "5081ab416b6e871cbbde89ebf4c41efdb4233ea21f7e2fce7f434165841bbea4",
+  "split": "dev",
+  "tags": [
+    "multi_addendum"
+  ]
+}

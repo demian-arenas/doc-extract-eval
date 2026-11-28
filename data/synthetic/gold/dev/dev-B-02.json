@@ -1,0 +1,945 @@
+{
+  "amendments": [
+    {
+      "amendment_id": "addendum-1.txt#1",
+      "clause": "Item 100 is deleted.",
+      "discount_mode": null,
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-03-10",
+      "modifiers": [],
+      "new_description": null,
+      "op": "DELETE_LINE",
+      "operand": null,
+      "outcome": "applied",
+      "revision_num": 2,
+      "scenario": "delete",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 56,
+        "kind": "span",
+        "page": null,
+        "start": 36
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!15",
+      "target_kind": "line_no",
+      "target_text": "100"
+    },
+    {
+      "amendment_id": "addendum-1.txt#2",
+      "clause": "The reinforced terminal block type V is deleted.",
+      "discount_mode": null,
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-03-10",
+      "modifiers": [
+        "target_by_description"
+      ],
+      "new_description": null,
+      "op": "DELETE_LINE",
+      "operand": null,
+      "outcome": "applied",
+      "revision_num": 2,
+      "scenario": "delete",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 105,
+        "kind": "span",
+        "page": null,
+        "start": 57
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!11",
+      "target_kind": "description",
+      "target_text": "reinforced terminal block type V"
+    },
+    {
+      "amendment_id": "addendum-1.txt#3",
+      "clause": "Item 30 is deleted.",
+      "discount_mode": null,
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-03-10",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "new_description": null,
+      "op": "DELETE_LINE",
+      "operand": null,
+      "outcome": "conflict",
+      "revision_num": 2,
+      "scenario": "delete",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 125,
+        "kind": "span",
+        "page": null,
+        "start": 106
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!8",
+      "target_kind": "line_no",
+      "target_text": "30"
+    },
+    {
+      "amendment_id": "addendum-1.txt#4",
+      "clause": "Item 30: quantity changed to 242.",
+      "discount_mode": null,
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-03-10",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "242",
+      "outcome": "conflict",
+      "revision_num": 2,
+      "scenario": "delete",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 159,
+        "kind": "span",
+        "page": null,
+        "start": 126
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!8",
+      "target_kind": "line_no",
+      "target_text": "30"
+    }
+  ],
+  "dialect": "B",
+  "documents": [
+    "price-schedule.xlsx",
+    "addendum-1.txt"
+  ],
+  "generator_version": "1.0.0",
+  "header_maps": [],
+  "items": [
+    {
+      "anchor": {
+        "cell": "B5",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F5",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "heavy-duty flat washer type S",
+      "extended_price": "440.64",
+      "item_id": "price-schedule.xlsx!Lines!5",
+      "lead_time_days": 14,
+      "line_no": "10",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "1000",
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "heavy-duty flat washer type S",
+          "extended_price": "440.64",
+          "lead_time_days": "14",
+          "quantity": "4800",
+          "sku": "PV2061",
+          "unit_price": "0.0918",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "4800",
+      "sku": "PV2061",
+      "source_description": "heavy-duty flat washer type S",
+      "source_sku": "PV2061",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "per_m_thousand",
+      "unit_price": "0.0918",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B6",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F6",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "galvanized solenoid coil type F",
+      "extended_price": "3229.8",
+      "item_id": "price-schedule.xlsx!Lines!6",
+      "lead_time_days": 0,
+      "line_no": "20",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "galvanized solenoid coil type F",
+          "extended_price": "3229.8",
+          "lead_time_days": "0",
+          "quantity": "60",
+          "sku": "BK5974",
+          "unit_price": "53.83",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "60",
+      "sku": "BK5974",
+      "source_description": "galvanized solenoid coil type F",
+      "source_sku": "BK5974",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "53.83",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B8",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F8",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": null,
+      "extended_price": null,
+      "item_id": "price-schedule.xlsx!Lines!8",
+      "lead_time_days": null,
+      "line_no": "30",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "null_reasons": {
+        "description": "AMENDMENT_CONFLICT",
+        "extended_price": "AMENDMENT_CONFLICT",
+        "lead_time_days": "AMENDMENT_CONFLICT",
+        "quantity": "AMENDMENT_CONFLICT",
+        "sku": "AMENDMENT_CONFLICT",
+        "unit_price": "AMENDMENT_CONFLICT"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "stainless relay socket type H",
+          "extended_price": "2789.13",
+          "lead_time_days": "56",
+          "quantity": "239",
+          "sku": "GS0328",
+          "unit_price": "11.67",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "addendum-1.txt#3",
+            "field": "sku",
+            "value": null
+          },
+          {
+            "amendment_id": "addendum-1.txt#3",
+            "field": "description",
+            "value": null
+          },
+          {
+            "amendment_id": "addendum-1.txt#3",
+            "field": "quantity",
+            "value": null
+          },
+          {
+            "amendment_id": "addendum-1.txt#3",
+            "field": "unit_price",
+            "value": null
+          },
+          {
+            "amendment_id": "addendum-1.txt#3",
+            "field": "extended_price",
+            "value": null
+          },
+          {
+            "amendment_id": "addendum-1.txt#3",
+            "field": "lead_time_days",
+            "value": null
+          },
+          {
+            "amendment_id": "addendum-1.txt#4",
+            "field": "sku",
+            "value": null
+          },
+          {
+            "amendment_id": "addendum-1.txt#4",
+            "field": "description",
+            "value": null
+          },
+          {
+            "amendment_id": "addendum-1.txt#4",
+            "field": "quantity",
+            "value": null
+          },
+          {
+            "amendment_id": "addendum-1.txt#4",
+            "field": "unit_price",
+            "value": null
+          },
+          {
+            "amendment_id": "addendum-1.txt#4",
+            "field": "extended_price",
+            "value": null
+          },
+          {
+            "amendment_id": "addendum-1.txt#4",
+            "field": "lead_time_days",
+            "value": null
+          }
+        ]
+      },
+      "quantity": null,
+      "sku": null,
+      "source_description": "stainless relay socket type H",
+      "source_sku": "GS0328",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "delete",
+      "unit_price": null,
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B9",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F9",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "insulated blind rivet type D",
+      "extended_price": "186.2",
+      "item_id": "price-schedule.xlsx!Lines!9",
+      "lead_time_days": 0,
+      "line_no": "40",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "100",
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "insulated blind rivet type D",
+          "extended_price": "186.2",
+          "lead_time_days": "0",
+          "quantity": "1000",
+          "sku": "RL7984",
+          "unit_price": "0.1862",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "1000",
+      "sku": "RL7984",
+      "source_description": "insulated blind rivet type D",
+      "source_sku": "RL7984",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "per_c",
+      "unit_price": "0.1862",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B10",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F10",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "stainless cable gland type H",
+      "extended_price": "439.3",
+      "item_id": "price-schedule.xlsx!Lines!10",
+      "lead_time_days": null,
+      "line_no": "50",
+      "modifiers": [],
+      "null_reasons": {
+        "lead_time_days": "EXPLICIT_UNANSWERABLE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "stainless cable gland type H",
+          "extended_price": "439.3",
+          "lead_time_days": null,
+          "quantity": "115",
+          "sku": "FX3265",
+          "unit_price": "3.82",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "115",
+      "sku": "FX3265",
+      "source_description": "stainless cable gland type H",
+      "source_sku": "FX3265",
+      "stratum": "unanswerable_explicit",
+      "sub_stratum": "tbd",
+      "unit_price": "3.82",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B12",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F12",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "zinc-plated check valve type D",
+      "extended_price": "2904.48",
+      "item_id": "price-schedule.xlsx!Lines!12",
+      "lead_time_days": 49,
+      "line_no": "70",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "zinc-plated check valve type D",
+          "extended_price": "2904.48",
+          "lead_time_days": "49",
+          "quantity": "72",
+          "sku": "BK2463",
+          "unit_price": "40.34",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "72",
+      "sku": "BK2463",
+      "source_description": "zinc-plated check valve type D",
+      "source_sku": "BK2463",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "40.34",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B13",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F13",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "zinc-plated angle bracket type S",
+      "extended_price": "573.3",
+      "item_id": "price-schedule.xlsx!Lines!13",
+      "lead_time_days": 35,
+      "line_no": "80",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "zinc-plated angle bracket type S",
+          "extended_price": "573.3",
+          "lead_time_days": "35",
+          "quantity": "78",
+          "sku": "RL9161",
+          "unit_price": "7.35",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "78",
+      "sku": "RL9161",
+      "source_description": "zinc-plated angle bracket type S",
+      "source_sku": "RL9161",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "7.35",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B14",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F14",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "nylon safety goggles type J (list price, discount per agreement)",
+      "extended_price": null,
+      "item_id": "price-schedule.xlsx!Lines!14",
+      "lead_time_days": 14,
+      "line_no": "90",
+      "modifiers": [],
+      "null_reasons": {
+        "extended_price": "NOT_IN_SOURCE",
+        "unit_price": "NOT_IN_SOURCE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "nylon safety goggles type J (list price, discount per agreement)",
+          "extended_price": null,
+          "lead_time_days": "14",
+          "quantity": "129",
+          "sku": "RL2962",
+          "unit_price": null,
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "129",
+      "sku": "RL2962",
+      "source_description": "nylon safety goggles type J (list price, discount per agreement)",
+      "source_sku": "RL2962",
+      "stratum": "unanswerable_implicit",
+      "sub_stratum": "list_price_discount_per_agreement",
+      "unit_price": null,
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B16",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": "arithmetic_per_thousand",
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F16",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "galvanized wood screw type C",
+      "extended_price": "896.5",
+      "item_id": "price-schedule.xlsx!Lines!16",
+      "lead_time_days": 42,
+      "line_no": "110",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "1000",
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "galvanized wood screw type C",
+          "extended_price": "896.5",
+          "lead_time_days": "42",
+          "quantity": "11000",
+          "sku": "TS6848",
+          "unit_price": "0.0815",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "11000",
+      "sku": "TS6848",
+      "source_description": "galvanized wood screw type C",
+      "source_sku": "TS6848",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "m_per_thousand",
+      "unit_price": "0.0815",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B17",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F17",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "stainless contactor type X",
+      "extended_price": "2397.76",
+      "item_id": "price-schedule.xlsx!Lines!17",
+      "lead_time_days": 0,
+      "line_no": "120",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "stainless contactor type X",
+          "extended_price": "2397.76",
+          "lead_time_days": "0",
+          "quantity": "127",
+          "sku": "QC7675",
+          "unit_price": "18.88",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "127",
+      "sku": "QC7675",
+      "source_description": "stainless contactor type X",
+      "source_sku": "QC7675",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "18.88",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B5",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Additional items"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F5",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Additional items"
+        }
+      },
+      "derivations": {},
+      "description": "galvanized junction box type V",
+      "extended_price": "6248.88",
+      "item_id": "price-schedule.xlsx!Additional items!5",
+      "lead_time_days": 0,
+      "line_no": "130",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "galvanized junction box type V",
+          "extended_price": "6248.88",
+          "lead_time_days": "0",
+          "quantity": "216",
+          "sku": "KL6213",
+          "unit_price": "28.93",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "216",
+      "sku": "KL6213",
+      "source_description": "galvanized junction box type V",
+      "source_sku": "KL6213",
+      "stratum": "dialect_headers",
+      "sub_stratum": null,
+      "unit_price": "28.93",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B6",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Additional items"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F6",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Additional items"
+        }
+      },
+      "derivations": {},
+      "description": "insulated floor drain type Z",
+      "extended_price": "1125.81",
+      "item_id": "price-schedule.xlsx!Additional items!6",
+      "lead_time_days": 28,
+      "line_no": "140",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "insulated floor drain type Z",
+          "extended_price": "1125.81",
+          "lead_time_days": "28",
+          "quantity": "21",
+          "sku": "GS0928",
+          "unit_price": "53.61",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "21",
+      "sku": "GS0928",
+      "source_description": "insulated floor drain type Z",
+      "source_sku": "GS0928",
+      "stratum": "dialect_headers",
+      "sub_stratum": null,
+      "unit_price": "53.61",
+      "uom": "EA"
+    }
+  ],
+  "negatives": [
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "B7",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "description": "insulated pipe clamp type D",
+      "kind": "hidden_row",
+      "line_no": null,
+      "quantity": "113",
+      "sku": "TS5977",
+      "source_stratum": null,
+      "unit_price": "1"
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "B18",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "B7",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Additional items"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "B5",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Archive"
+      },
+      "description": "nylon grinding disc type X",
+      "kind": "hidden_sheet_row",
+      "line_no": null,
+      "quantity": "70",
+      "sku": "BK5593",
+      "source_stratum": null,
+      "unit_price": "5.21"
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "B6",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Archive"
+      },
+      "description": "compact padlock type N",
+      "kind": "hidden_sheet_row",
+      "line_no": null,
+      "quantity": "152",
+      "sku": "QC5686",
+      "source_stratum": null,
+      "unit_price": "14.8"
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "B7",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Archive"
+      },
+      "description": "brass panel light type T",
+      "kind": "hidden_sheet_row",
+      "line_no": null,
+      "quantity": "83",
+      "sku": "PV3611",
+      "source_stratum": null,
+      "unit_price": "72.68"
+    },
+    {
+      "amendment_id": "addendum-1.txt#1",
+      "anchor": {
+        "cell": "B15",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "description": "brass fuse holder type P",
+      "kind": "deleted_by_addendum",
+      "line_no": "100",
+      "quantity": "139",
+      "sku": "WN3602",
+      "source_stratum": "cross_doc_amendment",
+      "unit_price": "6.23"
+    },
+    {
+      "amendment_id": "addendum-1.txt#2",
+      "anchor": {
+        "cell": "B11",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "description": "reinforced terminal block type V",
+      "kind": "deleted_by_addendum",
+      "line_no": "60",
+      "quantity": "191",
+      "sku": "HT6550",
+      "source_stratum": "cross_doc_amendment",
+      "unit_price": "1.43"
+    }
+  ],
+  "package_id": "dev-B-02",
+  "seed": "dev-v1",
+  "semantic_sha256": "e2ef561c0d07babc43c38255b3430b010caf9cd46570b423528f00827ceae6f0",
+  "split": "dev",
+  "tags": [
+    "hidden_content"
+  ]
+}

@@ -1,0 +1,899 @@
+{
+  "amendments": [
+    {
+      "amendment_id": "addendum-1.txt#1",
+      "clause": "The coated panel light type F is replaced by PV6347 (compact panel light type W).",
+      "discount_mode": null,
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-02-19",
+      "modifiers": [
+        "target_by_description"
+      ],
+      "new_description": "compact panel light type W",
+      "op": "SUBSTITUTE_ITEM",
+      "operand": "PV6347",
+      "outcome": "applied",
+      "revision_num": 2,
+      "scenario": "substitute",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 120,
+        "kind": "span",
+        "page": null,
+        "start": 39
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!16",
+      "target_kind": "description",
+      "target_text": "coated panel light type F"
+    },
+    {
+      "amendment_id": "addendum-1.txt#2",
+      "clause": "Item 20: a discount of 12% is granted.",
+      "discount_mode": "cumulative",
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-02-19",
+      "modifiers": [],
+      "new_description": null,
+      "op": "APPLY_DISCOUNT",
+      "operand": "12",
+      "outcome": "applied",
+      "revision_num": 2,
+      "scenario": "discount",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 159,
+        "kind": "span",
+        "page": null,
+        "start": 121
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!6",
+      "target_kind": "line_no",
+      "target_text": "20"
+    },
+    {
+      "amendment_id": "addendum-1.txt#3",
+      "clause": "The nylon door hinge type S: a discount of 5% is granted.",
+      "discount_mode": "cumulative",
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-02-19",
+      "modifiers": [
+        "target_by_description"
+      ],
+      "new_description": null,
+      "op": "APPLY_DISCOUNT",
+      "operand": "5",
+      "outcome": "applied",
+      "revision_num": 2,
+      "scenario": "discount",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 217,
+        "kind": "span",
+        "page": null,
+        "start": 160
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!7",
+      "target_kind": "description",
+      "target_text": "nylon door hinge type S"
+    }
+  ],
+  "dialect": "B",
+  "documents": [
+    "price-schedule.xlsx",
+    "addendum-1.txt"
+  ],
+  "generator_version": "1.0.0",
+  "header_maps": [],
+  "items": [
+    {
+      "anchor": {
+        "cell": "B5",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F5",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "coated pipe clamp type V",
+      "extended_price": "969.29",
+      "item_id": "price-schedule.xlsx!Lines!5",
+      "lead_time_days": 7,
+      "line_no": "10",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "coated pipe clamp type V",
+          "extended_price": "969.29",
+          "lead_time_days": "7",
+          "quantity": "227",
+          "sku": "QC8461",
+          "unit_price": "4.27",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "227",
+      "sku": "QC8461",
+      "source_description": "coated pipe clamp type V",
+      "source_sku": "QC8461",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "4.27",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B6",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F6",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "extended_price": "extended_from_qty_unit",
+        "unit_price": "discount"
+      },
+      "description": "zinc-plated push button type J",
+      "extended_price": "1337.6",
+      "item_id": "price-schedule.xlsx!Lines!6",
+      "lead_time_days": 7,
+      "line_no": "20",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "zinc-plated push button type J",
+          "extended_price": "1520",
+          "lead_time_days": "7",
+          "quantity": "190",
+          "sku": "QC2416",
+          "unit_price": "8",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "addendum-1.txt#2",
+            "field": "unit_price",
+            "value": "7.04"
+          },
+          {
+            "amendment_id": "addendum-1.txt#2",
+            "field": "extended_price",
+            "value": "1337.6"
+          }
+        ]
+      },
+      "quantity": "190",
+      "sku": "QC2416",
+      "source_description": "zinc-plated push button type J",
+      "source_sku": "QC2416",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "discount",
+      "unit_price": "7.04",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B7",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F7",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "extended_price": "extended_from_qty_unit",
+        "unit_price": "discount"
+      },
+      "description": "nylon door hinge type S",
+      "extended_price": "793.16",
+      "item_id": "price-schedule.xlsx!Lines!7",
+      "lead_time_days": 49,
+      "line_no": "30",
+      "modifiers": [
+        "target_by_description"
+      ],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "nylon door hinge type S",
+          "extended_price": "834.9",
+          "lead_time_days": "49",
+          "quantity": "69",
+          "sku": "PV9367",
+          "unit_price": "12.1",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "addendum-1.txt#3",
+            "field": "unit_price",
+            "value": "11.495"
+          },
+          {
+            "amendment_id": "addendum-1.txt#3",
+            "field": "extended_price",
+            "value": "793.16"
+          }
+        ]
+      },
+      "quantity": "69",
+      "sku": "PV9367",
+      "source_description": "nylon door hinge type S",
+      "source_sku": "PV9367",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "discount",
+      "unit_price": "11.495",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B8",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": "uom_column_each",
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F8",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "reinforced aluminium profile 1 m",
+      "extended_price": "2353.99",
+      "item_id": "price-schedule.xlsx!Lines!8",
+      "lead_time_days": 56,
+      "line_no": "40",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "reinforced aluminium profile 1 m",
+          "extended_price": "2353.99",
+          "lead_time_days": "56",
+          "quantity": "227",
+          "sku": "BK2943",
+          "unit_price": "10.37",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "227",
+      "sku": "BK2943",
+      "source_description": "reinforced aluminium profile 1 m",
+      "source_sku": "BK2943",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "dimensioned_description",
+      "unit_price": "10.37",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B9",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F9",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "brass ball valve type Z",
+      "extended_price": null,
+      "item_id": "price-schedule.xlsx!Lines!9",
+      "lead_time_days": 0,
+      "line_no": "50",
+      "modifiers": [],
+      "null_reasons": {
+        "extended_price": "NOT_IN_SOURCE",
+        "quantity": "NOT_IN_SOURCE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "brass ball valve type Z",
+          "extended_price": null,
+          "lead_time_days": "0",
+          "quantity": null,
+          "sku": "WN8142",
+          "unit_price": "53.71",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": null,
+      "sku": "WN8142",
+      "source_description": "brass ball valve type Z",
+      "source_sku": "WN8142",
+      "stratum": "unanswerable_implicit",
+      "sub_stratum": "qty_as_required",
+      "unit_price": "53.71",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B10",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F10",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "nylon safety goggles type W",
+      "extended_price": "657",
+      "item_id": "price-schedule.xlsx!Lines!10",
+      "lead_time_days": 28,
+      "line_no": "60",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "nylon safety goggles type W",
+          "extended_price": "657",
+          "lead_time_days": "28",
+          "quantity": "100",
+          "sku": "RL3438",
+          "unit_price": "6.57",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "100",
+      "sku": "RL3438",
+      "source_description": "nylon safety goggles type W",
+      "source_sku": "RL3438",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "6.57",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B11",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "A2",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "nylon contactor type J",
+      "extended_price": null,
+      "item_id": "price-schedule.xlsx!Lines!11",
+      "lead_time_days": 56,
+      "line_no": "70",
+      "modifiers": [],
+      "null_reasons": {
+        "extended_price": "EXPLICIT_UNANSWERABLE",
+        "unit_price": "EXPLICIT_UNANSWERABLE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "nylon contactor type J",
+          "extended_price": null,
+          "lead_time_days": "56",
+          "quantity": "125",
+          "sku": "PV8950",
+          "unit_price": null,
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "125",
+      "sku": "PV8950",
+      "source_description": "nylon contactor type J",
+      "source_sku": "PV8950",
+      "stratum": "unanswerable_explicit",
+      "sub_stratum": "on_request",
+      "unit_price": null,
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B12",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F12",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "galvanized terminal block type T",
+      "extended_price": "133.38",
+      "item_id": "price-schedule.xlsx!Lines!12",
+      "lead_time_days": 49,
+      "line_no": "80",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "galvanized terminal block type T",
+          "extended_price": "133.38",
+          "lead_time_days": "49",
+          "quantity": "38",
+          "sku": "GS8969",
+          "unit_price": "3.51",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "38",
+      "sku": "GS8969",
+      "source_description": "galvanized terminal block type T",
+      "source_sku": "GS8969",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "3.51",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B13",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F13",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "quantity": "pack_conversion",
+        "unit_price": "pack_conversion"
+      },
+      "description": "coated hose clamp type D, pack of 20 pcs",
+      "extended_price": "471.6",
+      "item_id": "price-schedule.xlsx!Lines!13",
+      "lead_time_days": 28,
+      "line_no": "90",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": "20",
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "coated hose clamp type D, pack of 20 pcs",
+          "extended_price": "471.6",
+          "lead_time_days": "28",
+          "quantity": "360",
+          "sku": "GS4723",
+          "unit_price": "1.31",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "360",
+      "sku": "GS4723",
+      "source_description": "coated hose clamp type D, pack of 20 pcs",
+      "source_sku": "GS4723",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "pack_in_description",
+      "unit_price": "1.31",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B14",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F14",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "galvanized angle bracket type D",
+      "extended_price": "98.4",
+      "item_id": "price-schedule.xlsx!Lines!14",
+      "lead_time_days": 49,
+      "line_no": "100",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "galvanized angle bracket type D",
+          "extended_price": "98.4",
+          "lead_time_days": "49",
+          "quantity": "41",
+          "sku": "FX8499",
+          "unit_price": "2.4",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "41",
+      "sku": "FX8499",
+      "source_description": "galvanized angle bracket type D",
+      "source_sku": "FX8499",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "2.4",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B15",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F15",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "reinforced split pin type D",
+      "extended_price": "56.35",
+      "item_id": "price-schedule.xlsx!Lines!15",
+      "lead_time_days": 21,
+      "line_no": "110",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "100",
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "reinforced split pin type D",
+          "extended_price": "56.35",
+          "lead_time_days": "21",
+          "quantity": "500",
+          "sku": "TS2305",
+          "unit_price": "0.1127",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "500",
+      "sku": "TS2305",
+      "source_description": "reinforced split pin type D",
+      "source_sku": "TS2305",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "per_c",
+      "unit_price": "0.1127",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B16",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F16",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "description": "amendment_set",
+        "sku": "amendment_set"
+      },
+      "description": "compact panel light type W",
+      "extended_price": "11206.21",
+      "item_id": "price-schedule.xlsx!Lines!16",
+      "lead_time_days": 14,
+      "line_no": "120",
+      "modifiers": [
+        "target_by_description"
+      ],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "coated panel light type F",
+          "extended_price": "11206.21",
+          "lead_time_days": "14",
+          "quantity": "211",
+          "sku": "BK7397",
+          "unit_price": "53.11",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": "BK7397",
+        "steps": [
+          {
+            "amendment_id": "addendum-1.txt#1",
+            "field": "sku",
+            "value": "PV6347"
+          },
+          {
+            "amendment_id": "addendum-1.txt#1",
+            "field": "description",
+            "value": "compact panel light type W"
+          }
+        ]
+      },
+      "quantity": "211",
+      "sku": "PV6347",
+      "source_description": "coated panel light type F",
+      "source_sku": "BK7397",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "substitute",
+      "unit_price": "53.11",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B5",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Additional items"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F5",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Additional items"
+        }
+      },
+      "derivations": {},
+      "description": "coated floor drain type P",
+      "extended_price": "4699.06",
+      "item_id": "price-schedule.xlsx!Additional items!5",
+      "lead_time_days": 0,
+      "line_no": "130",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "coated floor drain type P",
+          "extended_price": "4699.06",
+          "lead_time_days": "0",
+          "quantity": "47",
+          "sku": "HT7221",
+          "unit_price": "99.98",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "47",
+      "sku": "HT7221",
+      "source_description": "coated floor drain type P",
+      "source_sku": "HT7221",
+      "stratum": "dialect_headers",
+      "sub_stratum": null,
+      "unit_price": "99.98",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B6",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Additional items"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F6",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Additional items"
+        }
+      },
+      "derivations": {},
+      "description": "reinforced limit switch type L",
+      "extended_price": "1308.72",
+      "item_id": "price-schedule.xlsx!Additional items!6",
+      "lead_time_days": 7,
+      "line_no": "140",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "reinforced limit switch type L",
+          "extended_price": "1308.72",
+          "lead_time_days": "7",
+          "quantity": "38",
+          "sku": "HT8083",
+          "unit_price": "34.44",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "38",
+      "sku": "HT8083",
+      "source_description": "reinforced limit switch type L",
+      "source_sku": "HT8083",
+      "stratum": "dialect_headers",
+      "sub_stratum": null,
+      "unit_price": "34.44",
+      "uom": "EA"
+    }
+  ],
+  "negatives": [
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "B17",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "B7",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Additional items"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    }
+  ],
+  "package_id": "dev-B-12",
+  "seed": "dev-v1",
+  "semantic_sha256": "106f4eb9a3020b488a5330d8fb0fccaf65a3050e50c0a1961fd13f50e4e8e5c2",
+  "split": "dev",
+  "tags": []
+}

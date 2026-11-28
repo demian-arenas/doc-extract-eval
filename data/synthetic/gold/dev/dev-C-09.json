@@ -1,0 +1,1044 @@
+{
+  "amendments": [
+    {
+      "amendment_id": "change-note-1.txt#1",
+      "clause": "Line 4: discount 4 % instead of the previous discount.",
+      "discount_mode": "superseding",
+      "doc_id": "change-note-1.txt",
+      "effective_date": "2026-03-18",
+      "modifiers": [
+        "discount_superseding"
+      ],
+      "new_description": null,
+      "op": "APPLY_DISCOUNT",
+      "operand": "4",
+      "outcome": "applied",
+      "revision_num": 3,
+      "scenario": "discount",
+      "span": {
+        "doc_id": "change-note-1.txt",
+        "end": 91,
+        "kind": "span",
+        "page": null,
+        "start": 37
+      },
+      "target_item_id": "offer.xlsx!Offer!19",
+      "target_kind": "line_no",
+      "target_text": "4"
+    },
+    {
+      "amendment_id": "change-note-1.txt#2",
+      "clause": "Line 8: total price set to 404,24.",
+      "discount_mode": null,
+      "doc_id": "change-note-1.txt",
+      "effective_date": "2026-03-18",
+      "modifiers": [],
+      "new_description": null,
+      "op": "SET_EXTENDED_PRICE",
+      "operand": "404.24",
+      "outcome": "applied",
+      "revision_num": 3,
+      "scenario": "extended_override",
+      "span": {
+        "doc_id": "change-note-1.txt",
+        "end": 126,
+        "kind": "span",
+        "page": null,
+        "start": 92
+      },
+      "target_item_id": "offer.xlsx!Offer!25",
+      "target_kind": "line_no",
+      "target_text": "8"
+    },
+    {
+      "amendment_id": "change-note-2.txt#1",
+      "clause": "Line 4: additional discount 15 %.",
+      "discount_mode": "cumulative",
+      "doc_id": "change-note-2.txt",
+      "effective_date": "2026-02-20",
+      "modifiers": [
+        "discount_superseding"
+      ],
+      "new_description": null,
+      "op": "APPLY_DISCOUNT",
+      "operand": "15",
+      "outcome": "applied",
+      "revision_num": 4,
+      "scenario": "discount",
+      "span": {
+        "doc_id": "change-note-2.txt",
+        "end": 70,
+        "kind": "span",
+        "page": null,
+        "start": 37
+      },
+      "target_item_id": "offer.xlsx!Offer!19",
+      "target_kind": "line_no",
+      "target_text": "4"
+    },
+    {
+      "amendment_id": "change-note-2.txt#2",
+      "clause": "Line 2: new quantity 215.",
+      "discount_mode": null,
+      "doc_id": "change-note-2.txt",
+      "effective_date": "2026-02-20",
+      "modifiers": [],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "215",
+      "outcome": "applied",
+      "revision_num": 4,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "change-note-2.txt",
+        "end": 96,
+        "kind": "span",
+        "page": null,
+        "start": 71
+      },
+      "target_item_id": "offer.xlsx!Offer!15",
+      "target_kind": "line_no",
+      "target_text": "2"
+    }
+  ],
+  "dialect": "C",
+  "documents": [
+    "offer.xlsx",
+    "change-note-1.txt",
+    "change-note-2.txt"
+  ],
+  "generator_version": "1.0.0",
+  "header_maps": [],
+  "items": [
+    {
+      "anchor": {
+        "cell": "D14",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {},
+      "description": "insulated junction box type J",
+      "extended_price": null,
+      "item_id": "offer.xlsx!Offer!14",
+      "lead_time_days": 0,
+      "line_no": "1",
+      "modifiers": [],
+      "null_reasons": {
+        "extended_price": "EXPLICIT_UNANSWERABLE",
+        "unit_price": "EXPLICIT_UNANSWERABLE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "insulated junction box type J",
+          "extended_price": null,
+          "lead_time_days": "0",
+          "quantity": "3",
+          "sku": "2329-P",
+          "unit_price": null,
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "3",
+      "sku": "2329-P",
+      "source_description": "insulated junction box type J",
+      "source_sku": "2329-P",
+      "stratum": "unanswerable_explicit",
+      "sub_stratum": "on_request",
+      "unit_price": null,
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D15",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {
+        "extended_price": "extended_from_qty_unit",
+        "quantity": "amendment_set"
+      },
+      "description": "zinc-plated safety goggles type T",
+      "extended_price": "1745.8",
+      "item_id": "offer.xlsx!Offer!15",
+      "lead_time_days": 49,
+      "line_no": "2",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "zinc-plated safety goggles type T",
+          "extended_price": "1388.52",
+          "lead_time_days": "49",
+          "quantity": "171",
+          "sku": "2726-N",
+          "unit_price": "8.12",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "change-note-2.txt#2",
+            "field": "quantity",
+            "value": "215"
+          },
+          {
+            "amendment_id": "change-note-2.txt#2",
+            "field": "extended_price",
+            "value": "1745.8"
+          }
+        ]
+      },
+      "quantity": "215",
+      "sku": "2726-N",
+      "source_description": "zinc-plated safety goggles type T",
+      "source_sku": "2726-N",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "qty_change",
+      "unit_price": "8.12",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D16",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "zinc-plated flat washer type R",
+      "extended_price": "190.67",
+      "item_id": "offer.xlsx!Offer!16",
+      "lead_time_days": 7,
+      "line_no": "3",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "100",
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "zinc-plated flat washer type R",
+          "extended_price": "190.67",
+          "lead_time_days": "7",
+          "quantity": "2300",
+          "sku": "9216-S",
+          "unit_price": "0.0829",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "2300",
+      "sku": "9216-S",
+      "source_description": "zinc-plated flat washer type R",
+      "source_sku": "9216-S",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "per_c",
+      "unit_price": "0.0829",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D19",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {
+        "extended_price": "extended_from_qty_unit",
+        "unit_price": "discount"
+      },
+      "description": "zinc-plated flange bearing type H",
+      "extended_price": "471.19",
+      "item_id": "offer.xlsx!Offer!19",
+      "lead_time_days": 7,
+      "line_no": "4",
+      "modifiers": [
+        "discount_superseding"
+      ],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "zinc-plated flange bearing type H",
+          "extended_price": "490.82",
+          "lead_time_days": "7",
+          "quantity": "22",
+          "sku": "6489-S",
+          "unit_price": "22.31",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "change-note-2.txt#1",
+            "field": "unit_price",
+            "value": "18.9635"
+          },
+          {
+            "amendment_id": "change-note-2.txt#1",
+            "field": "extended_price",
+            "value": "417.2"
+          },
+          {
+            "amendment_id": "change-note-1.txt#1",
+            "field": "unit_price",
+            "value": "21.4176"
+          },
+          {
+            "amendment_id": "change-note-1.txt#1",
+            "field": "extended_price",
+            "value": "471.19"
+          }
+        ]
+      },
+      "quantity": "22",
+      "sku": "6489-S",
+      "source_description": "zinc-plated flange bearing type H",
+      "source_sku": "6489-S",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "discount",
+      "unit_price": "21.4176",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D20",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {},
+      "description": "insulated hose clamp type T",
+      "extended_price": "389.76",
+      "item_id": "offer.xlsx!Offer!20",
+      "lead_time_days": 49,
+      "line_no": "5",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "insulated hose clamp type T",
+          "extended_price": "389.76",
+          "lead_time_days": "49",
+          "quantity": "192",
+          "sku": "0875-R",
+          "unit_price": "2.03",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "192",
+      "sku": "0875-R",
+      "source_description": "insulated hose clamp type T",
+      "source_sku": "0875-R",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "2.03",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D21",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "brass hex nut type K",
+      "extended_price": "382.2",
+      "item_id": "offer.xlsx!Offer!21",
+      "lead_time_days": 14,
+      "line_no": "6",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "1000",
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "brass hex nut type K",
+          "extended_price": "382.2",
+          "lead_time_days": "14",
+          "quantity": "2600",
+          "sku": "0731-F",
+          "unit_price": "0.147",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "2600",
+      "sku": "0731-F",
+      "source_description": "brass hex nut type K",
+      "source_sku": "0731-F",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "per_m_thousand",
+      "unit_price": "0.147",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D22",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {},
+      "description": "reinforced fuse holder type Z",
+      "extended_price": "357.05",
+      "item_id": "offer.xlsx!Offer!22",
+      "lead_time_days": 0,
+      "line_no": "7",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "reinforced fuse holder type Z",
+          "extended_price": "357.05",
+          "lead_time_days": "0",
+          "quantity": "193",
+          "sku": "8547-N",
+          "unit_price": "1.85",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "193",
+      "sku": "8547-N",
+      "source_description": "reinforced fuse holder type Z",
+      "source_sku": "8547-N",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "1.85",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D25",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {
+        "extended_price": "amendment_set",
+        "unit_price": "unit_from_extended"
+      },
+      "description": "nylon cable gland type F",
+      "extended_price": "404.24",
+      "item_id": "offer.xlsx!Offer!25",
+      "lead_time_days": 49,
+      "line_no": "8",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "nylon cable gland type F",
+          "extended_price": "505.3",
+          "lead_time_days": "49",
+          "quantity": "163",
+          "sku": "1785-B",
+          "unit_price": "3.1",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "change-note-1.txt#2",
+            "field": "extended_price",
+            "value": "404.24"
+          },
+          {
+            "amendment_id": "change-note-1.txt#2",
+            "field": "unit_price",
+            "value": "2.48"
+          }
+        ]
+      },
+      "quantity": "163",
+      "sku": "1785-B",
+      "source_description": "nylon cable gland type F",
+      "source_sku": "1785-B",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "extended_override",
+      "unit_price": "2.48",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D26",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {},
+      "description": "nylon check valve type T",
+      "extended_price": "9227.8",
+      "item_id": "offer.xlsx!Offer!26",
+      "lead_time_days": 0,
+      "line_no": "9",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "nylon check valve type T",
+          "extended_price": "9227.8",
+          "lead_time_days": "0",
+          "quantity": "145",
+          "sku": "2751-S",
+          "unit_price": "63.64",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "145",
+      "sku": "2751-S",
+      "source_description": "nylon check valve type T",
+      "source_sku": "2751-S",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "63.64",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D27",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": "uom_column_each",
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {},
+      "description": "reinforced timber batten 4 ft",
+      "extended_price": "67.41",
+      "item_id": "offer.xlsx!Offer!27",
+      "lead_time_days": 49,
+      "line_no": "10",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "reinforced timber batten 4 ft",
+          "extended_price": "67.41",
+          "lead_time_days": "49",
+          "quantity": "9",
+          "sku": "7253-H",
+          "unit_price": "7.49",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "9",
+      "sku": "7253-H",
+      "source_description": "reinforced timber batten 4 ft",
+      "source_sku": "7253-H",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "dimensioned_description",
+      "unit_price": "7.49",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D28",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {},
+      "description": "insulated angle bracket type B",
+      "extended_price": "258.85",
+      "item_id": "offer.xlsx!Offer!28",
+      "lead_time_days": 7,
+      "line_no": "11",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "insulated angle bracket type B",
+          "extended_price": "258.85",
+          "lead_time_days": "7",
+          "quantity": "167",
+          "sku": "3456-F",
+          "unit_price": "1.55",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "167",
+      "sku": "3456-F",
+      "source_description": "insulated angle bracket type B",
+      "source_sku": "3456-F",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "1.55",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D12",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Spares"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Spares"
+        }
+      },
+      "derivations": {},
+      "description": "zinc-plated floor drain type P",
+      "extended_price": "5380.04",
+      "item_id": "offer.xlsx!Spares!12",
+      "lead_time_days": 21,
+      "line_no": "12",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "zinc-plated floor drain type P",
+          "extended_price": "5380.04",
+          "lead_time_days": "21",
+          "quantity": "76",
+          "sku": "9893-H",
+          "unit_price": "70.79",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "76",
+      "sku": "9893-H",
+      "source_description": "zinc-plated floor drain type P",
+      "source_sku": "9893-H",
+      "stratum": "dialect_headers",
+      "sub_stratum": null,
+      "unit_price": "70.79",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D13",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Spares"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Spares"
+        }
+      },
+      "derivations": {},
+      "description": "brass pipe clamp type K",
+      "extended_price": "384.79",
+      "item_id": "offer.xlsx!Spares!13",
+      "lead_time_days": 35,
+      "line_no": "13",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "brass pipe clamp type K",
+          "extended_price": "384.79",
+          "lead_time_days": "35",
+          "quantity": "239",
+          "sku": "3974-V",
+          "unit_price": "1.61",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "239",
+      "sku": "3974-V",
+      "source_description": "brass pipe clamp type K",
+      "source_sku": "3974-V",
+      "stratum": "dialect_headers",
+      "sub_stratum": null,
+      "unit_price": "1.61",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D12",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Consumables"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Consumables"
+        }
+      },
+      "derivations": {},
+      "description": "reinforced terminal block type X",
+      "extended_price": "540.96",
+      "item_id": "offer.xlsx!Consumables!12",
+      "lead_time_days": null,
+      "line_no": "14",
+      "modifiers": [],
+      "null_reasons": {
+        "lead_time_days": "NOT_IN_SOURCE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "reinforced terminal block type X",
+          "extended_price": "540.96",
+          "lead_time_days": null,
+          "quantity": "184",
+          "sku": "9574-F",
+          "unit_price": "2.94",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "184",
+      "sku": "9574-F",
+      "source_description": "reinforced terminal block type X",
+      "source_sku": "9574-F",
+      "stratum": "unanswerable_implicit",
+      "sub_stratum": "missing_lead_time_column",
+      "unit_price": "2.94",
+      "uom": "EA"
+    }
+  ],
+  "negatives": [
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "D13",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "description": "Group 1",
+      "kind": "section_header",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "D17",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "description": "Group total",
+      "kind": "subtotal",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "D18",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "description": "Group 2",
+      "kind": "section_header",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "D23",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "description": "Group total",
+      "kind": "subtotal",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "D24",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "description": "Group 3",
+      "kind": "section_header",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "D29",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "description": "Group total",
+      "kind": "subtotal",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "D30",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "description": "Grand total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "D14",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Spares"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "D13",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Consumables"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    }
+  ],
+  "package_id": "dev-C-09",
+  "seed": "dev-v1",
+  "semantic_sha256": "fa7cd62a5274607482668bc47b264d7c8a9953187c4cdcd0c94e10a14488192d",
+  "split": "dev",
+  "tags": [
+    "multi_addendum"
+  ]
+}

@@ -1,0 +1,1041 @@
+{
+  "amendments": [
+    {
+      "amendment_id": "amendment-1.md#2",
+      "clause": "CN item 1: Ref PV/3553 – line withdrawn",
+      "discount_mode": null,
+      "doc_id": "amendment-1.md",
+      "effective_date": "2026-03-24",
+      "modifiers": [],
+      "new_description": null,
+      "op": "DELETE_LINE",
+      "operand": null,
+      "outcome": "applied",
+      "revision_num": 4,
+      "scenario": "delete",
+      "span": {
+        "doc_id": "amendment-1.md",
+        "end": 81,
+        "kind": "span",
+        "page": null,
+        "start": 42
+      },
+      "target_item_id": "quotation.xlsx!Schedule!7",
+      "target_kind": "line_no",
+      "target_text": "1"
+    },
+    {
+      "amendment_id": "amendment-1.md#3",
+      "clause": "The reinforced air filter cartridge type Z – line withdrawn",
+      "discount_mode": null,
+      "doc_id": "amendment-1.md",
+      "effective_date": "2026-03-24",
+      "modifiers": [
+        "target_by_description"
+      ],
+      "new_description": null,
+      "op": "DELETE_LINE",
+      "operand": null,
+      "outcome": "applied",
+      "revision_num": 4,
+      "scenario": "delete",
+      "span": {
+        "doc_id": "amendment-1.md",
+        "end": 143,
+        "kind": "span",
+        "page": null,
+        "start": 84
+      },
+      "target_item_id": "quotation.xlsx!Schedule!14",
+      "target_kind": "description",
+      "target_text": "reinforced air filter cartridge type Z"
+    },
+    {
+      "amendment_id": "amendment-1.md#4",
+      "clause": "CN item 11: Ref GS/0006 – line withdrawn",
+      "discount_mode": null,
+      "doc_id": "amendment-1.md",
+      "effective_date": "2026-03-24",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "new_description": null,
+      "op": "DELETE_LINE",
+      "operand": null,
+      "outcome": "conflict",
+      "revision_num": 4,
+      "scenario": "delete",
+      "span": {
+        "doc_id": "amendment-1.md",
+        "end": 186,
+        "kind": "span",
+        "page": null,
+        "start": 146
+      },
+      "target_item_id": "quotation.xlsx!Schedule!22",
+      "target_kind": "line_no",
+      "target_text": "11"
+    },
+    {
+      "amendment_id": "amendment-1.md#5",
+      "clause": "CN item 11: Ref GS/0006 – quantity revised to 104",
+      "discount_mode": null,
+      "doc_id": "amendment-1.md",
+      "effective_date": "2026-03-24",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "104",
+      "outcome": "conflict",
+      "revision_num": 4,
+      "scenario": "delete",
+      "span": {
+        "doc_id": "amendment-1.md",
+        "end": 238,
+        "kind": "span",
+        "page": null,
+        "start": 189
+      },
+      "target_item_id": "quotation.xlsx!Schedule!22",
+      "target_kind": "line_no",
+      "target_text": "11"
+    }
+  ],
+  "dialect": "D",
+  "documents": [
+    "quotation.xlsx",
+    "amendment-1.md"
+  ],
+  "generator_version": "1.0.0",
+  "header_maps": [],
+  "items": [
+    {
+      "anchor": {
+        "cell": "C8",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F8",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "zinc-plated flat washer type T",
+      "extended_price": "58.1",
+      "item_id": "quotation.xlsx!Schedule!8",
+      "lead_time_days": 49,
+      "line_no": "2",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "100",
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "zinc-plated flat washer type T",
+          "extended_price": "58.1",
+          "lead_time_days": "49",
+          "quantity": "1400",
+          "sku": "HT/2597",
+          "unit_price": "0.0415",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "1400",
+      "sku": "HT/2597",
+      "source_description": "zinc-plated flat washer type T",
+      "source_sku": "HT/2597",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "per_c",
+      "unit_price": "0.0415",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C10",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F10",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {},
+      "description": "compact safety goggles type W",
+      "extended_price": "16.44",
+      "item_id": "quotation.xlsx!Schedule!10",
+      "lead_time_days": 28,
+      "line_no": "3",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "compact safety goggles type W",
+          "extended_price": "16.44",
+          "lead_time_days": "28",
+          "quantity": "2",
+          "sku": "GS/3012",
+          "unit_price": "8.22",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "2",
+      "sku": "GS/3012",
+      "source_description": "compact safety goggles type W",
+      "source_sku": "GS/3012",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "8.22",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C13",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F13",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {},
+      "description": "galvanized ball valve type P",
+      "extended_price": "3430.27",
+      "item_id": "quotation.xlsx!Schedule!13",
+      "lead_time_days": 42,
+      "line_no": "4",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "galvanized ball valve type P",
+          "extended_price": "3430.27",
+          "lead_time_days": "42",
+          "quantity": "127",
+          "sku": "HT/8651",
+          "unit_price": "27.01",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "127",
+      "sku": "HT/8651",
+      "source_description": "galvanized ball valve type P",
+      "source_sku": "HT/8651",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "27.01",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C15",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F15",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {},
+      "description": "galvanized hose clamp type S (list price, discount per agreement)",
+      "extended_price": null,
+      "item_id": "quotation.xlsx!Schedule!15",
+      "lead_time_days": 56,
+      "line_no": "6",
+      "modifiers": [],
+      "null_reasons": {
+        "extended_price": "NOT_IN_SOURCE",
+        "unit_price": "NOT_IN_SOURCE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "galvanized hose clamp type S (list price, discount per agreement)",
+          "extended_price": null,
+          "lead_time_days": "56",
+          "quantity": "151",
+          "sku": "KL/4166",
+          "unit_price": null,
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "151",
+      "sku": "KL/4166",
+      "source_description": "galvanized hose clamp type S (list price, discount per agreement)",
+      "source_sku": "KL/4166",
+      "stratum": "unanswerable_implicit",
+      "sub_stratum": "list_price_discount_per_agreement",
+      "unit_price": null,
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C18",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F18",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "nylon wood screw type D",
+      "extended_price": "213.15",
+      "item_id": "quotation.xlsx!Schedule!18",
+      "lead_time_days": 7,
+      "line_no": "7",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "1000",
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "nylon wood screw type D",
+          "extended_price": "213.15",
+          "lead_time_days": "7",
+          "quantity": "3500",
+          "sku": "ZD/0334",
+          "unit_price": "0.0609",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "3500",
+      "sku": "ZD/0334",
+      "source_description": "nylon wood screw type D",
+      "source_sku": "ZD/0334",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "per_m_thousand",
+      "unit_price": "0.0609",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C19",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": "arithmetic_per_thousand",
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F19",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "brass split pin type F",
+      "extended_price": "72.3",
+      "item_id": "quotation.xlsx!Schedule!19",
+      "lead_time_days": 14,
+      "line_no": "8",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "1000",
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "brass split pin type F",
+          "extended_price": "72.3",
+          "lead_time_days": "14",
+          "quantity": "1500",
+          "sku": "QC/1965",
+          "unit_price": "0.0482",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "1500",
+      "sku": "QC/1965",
+      "source_description": "brass split pin type F",
+      "source_sku": "QC/1965",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "m_per_thousand",
+      "unit_price": "0.0482",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C20",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F20",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {},
+      "description": "nylon contactor type W",
+      "extended_price": "12307.82",
+      "item_id": "quotation.xlsx!Schedule!20",
+      "lead_time_days": 14,
+      "line_no": "9",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "nylon contactor type W",
+          "extended_price": "12307.82",
+          "lead_time_days": "14",
+          "quantity": "133",
+          "sku": "KL/5512",
+          "unit_price": "92.54",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "133",
+      "sku": "KL/5512",
+      "source_description": "nylon contactor type W",
+      "source_sku": "KL/5512",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "92.54",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C21",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F21",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {},
+      "description": "nylon pipe clamp type T",
+      "extended_price": "207.68",
+      "item_id": "quotation.xlsx!Schedule!21",
+      "lead_time_days": null,
+      "line_no": "10",
+      "modifiers": [],
+      "null_reasons": {
+        "lead_time_days": "EXPLICIT_UNANSWERABLE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "nylon pipe clamp type T",
+          "extended_price": "207.68",
+          "lead_time_days": null,
+          "quantity": "59",
+          "sku": "ZD/2111",
+          "unit_price": "3.52",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "59",
+      "sku": "ZD/2111",
+      "source_description": "nylon pipe clamp type T",
+      "source_sku": "ZD/2111",
+      "stratum": "unanswerable_explicit",
+      "sub_stratum": "tbd",
+      "unit_price": "3.52",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C22",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F22",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {},
+      "description": null,
+      "extended_price": null,
+      "item_id": "quotation.xlsx!Schedule!22",
+      "lead_time_days": null,
+      "line_no": "11",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "null_reasons": {
+        "description": "AMENDMENT_CONFLICT",
+        "extended_price": "AMENDMENT_CONFLICT",
+        "lead_time_days": "AMENDMENT_CONFLICT",
+        "quantity": "AMENDMENT_CONFLICT",
+        "sku": "AMENDMENT_CONFLICT",
+        "unit_price": "AMENDMENT_CONFLICT"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "stainless push button type R",
+          "extended_price": "347.6",
+          "lead_time_days": "0",
+          "quantity": "79",
+          "sku": "GS/0006",
+          "unit_price": "4.4",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "amendment-1.md#4",
+            "field": "sku",
+            "value": null
+          },
+          {
+            "amendment_id": "amendment-1.md#4",
+            "field": "description",
+            "value": null
+          },
+          {
+            "amendment_id": "amendment-1.md#4",
+            "field": "quantity",
+            "value": null
+          },
+          {
+            "amendment_id": "amendment-1.md#4",
+            "field": "unit_price",
+            "value": null
+          },
+          {
+            "amendment_id": "amendment-1.md#4",
+            "field": "extended_price",
+            "value": null
+          },
+          {
+            "amendment_id": "amendment-1.md#4",
+            "field": "lead_time_days",
+            "value": null
+          },
+          {
+            "amendment_id": "amendment-1.md#5",
+            "field": "sku",
+            "value": null
+          },
+          {
+            "amendment_id": "amendment-1.md#5",
+            "field": "description",
+            "value": null
+          },
+          {
+            "amendment_id": "amendment-1.md#5",
+            "field": "quantity",
+            "value": null
+          },
+          {
+            "amendment_id": "amendment-1.md#5",
+            "field": "unit_price",
+            "value": null
+          },
+          {
+            "amendment_id": "amendment-1.md#5",
+            "field": "extended_price",
+            "value": null
+          },
+          {
+            "amendment_id": "amendment-1.md#5",
+            "field": "lead_time_days",
+            "value": null
+          }
+        ]
+      },
+      "quantity": null,
+      "sku": null,
+      "source_description": "stainless push button type R",
+      "source_sku": "GS/0006",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "delete",
+      "unit_price": null,
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C23",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F23",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {},
+      "description": "coated circuit breaker type L",
+      "extended_price": "2775.36",
+      "item_id": "quotation.xlsx!Schedule!23",
+      "lead_time_days": 28,
+      "line_no": "12",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "coated circuit breaker type L",
+          "extended_price": "2775.36",
+          "lead_time_days": "28",
+          "quantity": "118",
+          "sku": "TS/2922",
+          "unit_price": "23.52",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "118",
+      "sku": "TS/2922",
+      "source_description": "coated circuit breaker type L",
+      "source_sku": "TS/2922",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "23.52",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C6",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Supplementary"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F6",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Supplementary"
+        }
+      },
+      "derivations": {},
+      "description": "insulated solenoid coil type S",
+      "extended_price": "6802.05",
+      "item_id": "quotation.xlsx!Supplementary!6",
+      "lead_time_days": 7,
+      "line_no": "13",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "insulated solenoid coil type S",
+          "extended_price": "6802.05",
+          "lead_time_days": "7",
+          "quantity": "137",
+          "sku": "TS/9055",
+          "unit_price": "49.65",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "137",
+      "sku": "TS/9055",
+      "source_description": "insulated solenoid coil type S",
+      "source_sku": "TS/9055",
+      "stratum": "dialect_headers",
+      "sub_stratum": null,
+      "unit_price": "49.65",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C7",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Supplementary"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F7",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Supplementary"
+        }
+      },
+      "derivations": {},
+      "description": "nylon angle bracket type N",
+      "extended_price": "741.25",
+      "item_id": "quotation.xlsx!Supplementary!7",
+      "lead_time_days": 14,
+      "line_no": "14",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "nylon angle bracket type N",
+          "extended_price": "741.25",
+          "lead_time_days": "14",
+          "quantity": "125",
+          "sku": "PV/7575",
+          "unit_price": "5.93",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "125",
+      "sku": "PV/7575",
+      "source_description": "nylon angle bracket type N",
+      "source_sku": "PV/7575",
+      "stratum": "dialect_headers",
+      "sub_stratum": null,
+      "unit_price": "5.93",
+      "uom": "EA"
+    }
+  ],
+  "negatives": [
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C6",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "Section 1 – fittings and fixings",
+      "kind": "section_header",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C9",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "galvanized floor drain type K",
+      "kind": "hidden_row",
+      "line_no": null,
+      "quantity": "150",
+      "sku": "WN/6019",
+      "source_stratum": null,
+      "unit_price": "88.09"
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C11",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "Carried forward",
+      "kind": "carried_forward",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C12",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "Brought forward",
+      "kind": "carried_forward",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C16",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "Section sum",
+      "kind": "subtotal",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C17",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "Section 2 – electrical parts and tools",
+      "kind": "section_header",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C24",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "Section sum",
+      "kind": "subtotal",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C25",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C8",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Supplementary"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C6",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Archive"
+      },
+      "description": "zinc-plated junction box type P",
+      "kind": "hidden_sheet_row",
+      "line_no": null,
+      "quantity": "150",
+      "sku": "FX/3889",
+      "source_stratum": null,
+      "unit_price": "20.35"
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C7",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Archive"
+      },
+      "description": "zinc-plated tool cabinet type Z",
+      "kind": "hidden_sheet_row",
+      "line_no": null,
+      "quantity": "88",
+      "sku": "HT/3457",
+      "source_stratum": null,
+      "unit_price": "277.08"
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C8",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Archive"
+      },
+      "description": "compact cable tray section type K",
+      "kind": "hidden_sheet_row",
+      "line_no": null,
+      "quantity": "240",
+      "sku": "HT/9103",
+      "source_stratum": null,
+      "unit_price": "21.28"
+    },
+    {
+      "amendment_id": "amendment-1.md#2",
+      "anchor": {
+        "cell": "C7",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "heavy-duty shaft collar type P",
+      "kind": "deleted_by_addendum",
+      "line_no": "1",
+      "quantity": "56",
+      "sku": "PV/3553",
+      "source_stratum": "cross_doc_amendment",
+      "unit_price": "4.73"
+    },
+    {
+      "amendment_id": "amendment-1.md#3",
+      "anchor": {
+        "cell": "C14",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "reinforced air filter cartridge type Z",
+      "kind": "deleted_by_addendum",
+      "line_no": "5",
+      "quantity": "75",
+      "sku": "RL/8482",
+      "source_stratum": "cross_doc_amendment",
+      "unit_price": "15.21"
+    }
+  ],
+  "package_id": "dev-D-02",
+  "seed": "dev-v1",
+  "semantic_sha256": "95110decc9c064b51b623bd8e42eecef7b96c671a1feac227d79c8f3ba6b8aaa",
+  "split": "dev",
+  "tags": [
+    "hidden_content"
+  ]
+}

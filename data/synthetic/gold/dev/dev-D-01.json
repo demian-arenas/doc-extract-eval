@@ -1,0 +1,1086 @@
+{
+  "amendments": [
+    {
+      "amendment_id": "amendment-1.md#2",
+      "clause": "CN item 1: Ref WN/4015 – quantity revised to 267",
+      "discount_mode": null,
+      "doc_id": "amendment-1.md",
+      "effective_date": "2026-03-13",
+      "modifiers": [],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "267",
+      "outcome": "applied",
+      "revision_num": 4,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "amendment-1.md",
+        "end": 90,
+        "kind": "span",
+        "page": null,
+        "start": 42
+      },
+      "target_item_id": "quotation.xlsx!Schedule!7",
+      "target_kind": "line_no",
+      "target_text": "1"
+    },
+    {
+      "amendment_id": "amendment-1.md#3",
+      "clause": "CN item 5: Ref ZD/6532 – quantity revised to 133",
+      "discount_mode": null,
+      "doc_id": "amendment-1.md",
+      "effective_date": "2026-03-13",
+      "modifiers": [
+        "date_ordered_revision"
+      ],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "133",
+      "outcome": "applied",
+      "revision_num": 4,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "amendment-1.md",
+        "end": 141,
+        "kind": "span",
+        "page": null,
+        "start": 93
+      },
+      "target_item_id": "quotation.xlsx!Schedule!13",
+      "target_kind": "line_no",
+      "target_text": "5"
+    },
+    {
+      "amendment_id": "amendment-2.md#2",
+      "clause": "CN item 5: Ref ZD/6532 – quantity revised to 127",
+      "discount_mode": null,
+      "doc_id": "amendment-2.md",
+      "effective_date": "2026-02-08",
+      "modifiers": [
+        "date_ordered_revision"
+      ],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "127",
+      "outcome": "applied",
+      "revision_num": 5,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "amendment-2.md",
+        "end": 90,
+        "kind": "span",
+        "page": null,
+        "start": 42
+      },
+      "target_item_id": "quotation.xlsx!Schedule!13",
+      "target_kind": "line_no",
+      "target_text": "5"
+    },
+    {
+      "amendment_id": "amendment-2.md#3",
+      "clause": "CN item 11: Ref TS/2074 – quantity revised to 245",
+      "discount_mode": null,
+      "doc_id": "amendment-2.md",
+      "effective_date": "2026-02-08",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "245",
+      "outcome": "conflict",
+      "revision_num": 5,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "amendment-2.md",
+        "end": 142,
+        "kind": "span",
+        "page": null,
+        "start": 93
+      },
+      "target_item_id": "quotation.xlsx!Schedule!21",
+      "target_kind": "line_no",
+      "target_text": "11"
+    },
+    {
+      "amendment_id": "amendment-2.md#4",
+      "clause": "CN item 11: Ref TS/2074 – quantity revised to 284",
+      "discount_mode": null,
+      "doc_id": "amendment-2.md",
+      "effective_date": "2026-02-08",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "284",
+      "outcome": "conflict",
+      "revision_num": 5,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "amendment-2.md",
+        "end": 194,
+        "kind": "span",
+        "page": null,
+        "start": 145
+      },
+      "target_item_id": "quotation.xlsx!Schedule!21",
+      "target_kind": "line_no",
+      "target_text": "11"
+    }
+  ],
+  "dialect": "D",
+  "documents": [
+    "quotation.xlsx",
+    "amendment-1.md",
+    "amendment-2.md"
+  ],
+  "generator_version": "1.0.0",
+  "header_maps": [],
+  "items": [
+    {
+      "anchor": {
+        "cell": "C7",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F7",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {
+        "extended_price": "extended_from_qty_unit",
+        "quantity": "amendment_set"
+      },
+      "description": "coated cable tray section type R",
+      "extended_price": "12466.23",
+      "item_id": "quotation.xlsx!Schedule!7",
+      "lead_time_days": 14,
+      "line_no": "1",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "coated cable tray section type R",
+          "extended_price": "10785.39",
+          "lead_time_days": "14",
+          "quantity": "231",
+          "sku": "WN/4015",
+          "unit_price": "46.69",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "amendment-1.md#2",
+            "field": "quantity",
+            "value": "267"
+          },
+          {
+            "amendment_id": "amendment-1.md#2",
+            "field": "extended_price",
+            "value": "12466.23"
+          }
+        ]
+      },
+      "quantity": "267",
+      "sku": "WN/4015",
+      "source_description": "coated cable tray section type R",
+      "source_sku": "WN/4015",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "qty_change",
+      "unit_price": "46.69",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C8",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F8",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {},
+      "description": "heavy-duty limit switch type S",
+      "extended_price": "7306.74",
+      "item_id": "quotation.xlsx!Schedule!8",
+      "lead_time_days": 42,
+      "line_no": "2",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "heavy-duty limit switch type S",
+          "extended_price": "7306.74",
+          "lead_time_days": "42",
+          "quantity": "189",
+          "sku": "ZD/7619",
+          "unit_price": "38.66",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "189",
+      "sku": "ZD/7619",
+      "source_description": "heavy-duty limit switch type S",
+      "source_sku": "ZD/7619",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "38.66",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C9",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F9",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {
+        "quantity": "pack_conversion",
+        "unit_price": "pack_conversion"
+      },
+      "description": "stainless check valve type Z",
+      "extended_price": "45746.25",
+      "item_id": "quotation.xlsx!Schedule!9",
+      "lead_time_days": 42,
+      "line_no": "3",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": "25",
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "stainless check valve type Z",
+          "extended_price": "45746.25",
+          "lead_time_days": "42",
+          "quantity": "825",
+          "sku": "KL/3340",
+          "unit_price": "55.45",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "825",
+      "sku": "KL/3340",
+      "source_description": "stainless check valve type Z",
+      "source_sku": "KL/3340",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "pack_box",
+      "unit_price": "55.45",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C12",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F12",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {},
+      "description": "compact fuse holder type W",
+      "extended_price": "523.26",
+      "item_id": "quotation.xlsx!Schedule!12",
+      "lead_time_days": 49,
+      "line_no": "4",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "compact fuse holder type W",
+          "extended_price": "523.26",
+          "lead_time_days": "49",
+          "quantity": "162",
+          "sku": "TS/3862",
+          "unit_price": "3.23",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "162",
+      "sku": "TS/3862",
+      "source_description": "compact fuse holder type W",
+      "source_sku": "TS/3862",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "3.23",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C13",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F13",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {
+        "extended_price": "extended_from_qty_unit",
+        "quantity": "amendment_set"
+      },
+      "description": "reinforced wheel castor type K",
+      "extended_price": "2390.01",
+      "item_id": "quotation.xlsx!Schedule!13",
+      "lead_time_days": 7,
+      "line_no": "5",
+      "modifiers": [
+        "date_ordered_revision"
+      ],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "reinforced wheel castor type K",
+          "extended_price": "2138.43",
+          "lead_time_days": "7",
+          "quantity": "119",
+          "sku": "ZD/6532",
+          "unit_price": "17.97",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "amendment-2.md#2",
+            "field": "quantity",
+            "value": "127"
+          },
+          {
+            "amendment_id": "amendment-2.md#2",
+            "field": "extended_price",
+            "value": "2282.19"
+          },
+          {
+            "amendment_id": "amendment-1.md#3",
+            "field": "quantity",
+            "value": "133"
+          },
+          {
+            "amendment_id": "amendment-1.md#3",
+            "field": "extended_price",
+            "value": "2390.01"
+          }
+        ]
+      },
+      "quantity": "133",
+      "sku": "ZD/6532",
+      "source_description": "reinforced wheel castor type K",
+      "source_sku": "ZD/6532",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "qty_change",
+      "unit_price": "17.97",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C14",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": "description_cut_to_length",
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F14",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {},
+      "description": "heavy-duty power cable type J, cut to length",
+      "extended_price": "766.3",
+      "item_id": "quotation.xlsx!Schedule!14",
+      "lead_time_days": 21,
+      "line_no": "6",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "heavy-duty power cable type J, cut to length",
+          "extended_price": "766.3",
+          "lead_time_days": "21",
+          "quantity": "158",
+          "sku": "PV/4763",
+          "unit_price": "4.85",
+          "uom": "M"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "158",
+      "sku": "PV/4763",
+      "source_description": "heavy-duty power cable type J, cut to length",
+      "source_sku": "PV/4763",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "m_meters",
+      "unit_price": "4.85",
+      "uom": "M"
+    },
+    {
+      "anchor": {
+        "cell": "C17",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "G3",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {},
+      "description": "stainless tool cabinet type S",
+      "extended_price": null,
+      "item_id": "quotation.xlsx!Schedule!17",
+      "lead_time_days": 35,
+      "line_no": "7",
+      "modifiers": [],
+      "null_reasons": {
+        "extended_price": "EXPLICIT_UNANSWERABLE",
+        "unit_price": "EXPLICIT_UNANSWERABLE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "stainless tool cabinet type S",
+          "extended_price": null,
+          "lead_time_days": "35",
+          "quantity": "5",
+          "sku": "GS/1296",
+          "unit_price": null,
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "5",
+      "sku": "GS/1296",
+      "source_description": "stainless tool cabinet type S",
+      "source_sku": "GS/1296",
+      "stratum": "unanswerable_explicit",
+      "sub_stratum": "poa",
+      "unit_price": null,
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C18",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F18",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {
+        "quantity": "pack_conversion",
+        "unit_price": "pack_conversion"
+      },
+      "description": "insulated pressure gauge type X, pack of 50 pcs",
+      "extended_price": "25461",
+      "item_id": "quotation.xlsx!Schedule!18",
+      "lead_time_days": 35,
+      "line_no": "8",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": "50",
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "insulated pressure gauge type X, pack of 50 pcs",
+          "extended_price": "25461",
+          "lead_time_days": "35",
+          "quantity": "450",
+          "sku": "WN/7056",
+          "unit_price": "56.58",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "450",
+      "sku": "WN/7056",
+      "source_description": "insulated pressure gauge type X, pack of 50 pcs",
+      "source_sku": "WN/7056",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "pack_in_description",
+      "unit_price": "56.58",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C19",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F19",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {},
+      "description": "stainless relay socket type L",
+      "extended_price": "4.38",
+      "item_id": "quotation.xlsx!Schedule!19",
+      "lead_time_days": 0,
+      "line_no": "9",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "stainless relay socket type L",
+          "extended_price": "4.38",
+          "lead_time_days": "0",
+          "quantity": "1",
+          "sku": "RL/3193",
+          "unit_price": "4.38",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "1",
+      "sku": "RL/3193",
+      "source_description": "stainless relay socket type L",
+      "source_sku": "RL/3193",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "4.38",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C20",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F20",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {},
+      "description": "zinc-plated angle bracket type L",
+      "extended_price": "493.2",
+      "item_id": "quotation.xlsx!Schedule!20",
+      "lead_time_days": 49,
+      "line_no": "10",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "zinc-plated angle bracket type L",
+          "extended_price": "493.2",
+          "lead_time_days": "49",
+          "quantity": "60",
+          "sku": "TS/2350",
+          "unit_price": "8.22",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "60",
+      "sku": "TS/2350",
+      "source_description": "zinc-plated angle bracket type L",
+      "source_sku": "TS/2350",
+      "stratum": "clean",
+      "sub_stratum": null,
+      "unit_price": "8.22",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C21",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F21",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Schedule"
+        }
+      },
+      "derivations": {},
+      "description": "insulated circuit breaker type Z",
+      "extended_price": null,
+      "item_id": "quotation.xlsx!Schedule!21",
+      "lead_time_days": 49,
+      "line_no": "11",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "null_reasons": {
+        "extended_price": "AMENDMENT_CONFLICT",
+        "quantity": "AMENDMENT_CONFLICT"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "insulated circuit breaker type Z",
+          "extended_price": "4586.95",
+          "lead_time_days": "49",
+          "quantity": "199",
+          "sku": "TS/2074",
+          "unit_price": "23.05",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "amendment-2.md#3",
+            "field": "quantity",
+            "value": null
+          },
+          {
+            "amendment_id": "amendment-2.md#3",
+            "field": "extended_price",
+            "value": null
+          },
+          {
+            "amendment_id": "amendment-2.md#4",
+            "field": "quantity",
+            "value": null
+          },
+          {
+            "amendment_id": "amendment-2.md#4",
+            "field": "extended_price",
+            "value": null
+          }
+        ]
+      },
+      "quantity": null,
+      "sku": "TS/2074",
+      "source_description": "insulated circuit breaker type Z",
+      "source_sku": "TS/2074",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "qty_change",
+      "unit_price": "23.05",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C6",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Supplementary"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F6",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Supplementary"
+        }
+      },
+      "derivations": {},
+      "description": "stainless floor drain type H",
+      "extended_price": "9982.06",
+      "item_id": "quotation.xlsx!Supplementary!6",
+      "lead_time_days": 49,
+      "line_no": "12",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "stainless floor drain type H",
+          "extended_price": "9982.06",
+          "lead_time_days": "49",
+          "quantity": "187",
+          "sku": "TS/2040",
+          "unit_price": "53.38",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "187",
+      "sku": "TS/2040",
+      "source_description": "stainless floor drain type H",
+      "source_sku": "TS/2040",
+      "stratum": "dialect_headers",
+      "sub_stratum": null,
+      "unit_price": "53.38",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C7",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Supplementary"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F7",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Supplementary"
+        }
+      },
+      "derivations": {},
+      "description": "compact cable gland type P",
+      "extended_price": "463.68",
+      "item_id": "quotation.xlsx!Supplementary!7",
+      "lead_time_days": 35,
+      "line_no": "13",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "compact cable gland type P",
+          "extended_price": "463.68",
+          "lead_time_days": "35",
+          "quantity": "144",
+          "sku": "WN/4393",
+          "unit_price": "3.22",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "144",
+      "sku": "WN/4393",
+      "source_description": "compact cable gland type P",
+      "source_sku": "WN/4393",
+      "stratum": "dialect_headers",
+      "sub_stratum": null,
+      "unit_price": "3.22",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "C6",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Consumables"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F6",
+          "doc_id": "quotation.xlsx",
+          "kind": "cell",
+          "sheet": "Consumables"
+        }
+      },
+      "derivations": {},
+      "description": "stainless safety goggles type T",
+      "extended_price": "1704.77",
+      "item_id": "quotation.xlsx!Consumables!6",
+      "lead_time_days": null,
+      "line_no": "14",
+      "modifiers": [],
+      "null_reasons": {
+        "lead_time_days": "NOT_IN_SOURCE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "stainless safety goggles type T",
+          "extended_price": "1704.77",
+          "lead_time_days": null,
+          "quantity": "227",
+          "sku": "QC/3630",
+          "unit_price": "7.51",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "227",
+      "sku": "QC/3630",
+      "source_description": "stainless safety goggles type T",
+      "source_sku": "QC/3630",
+      "stratum": "unanswerable_implicit",
+      "sub_stratum": "missing_lead_time_column",
+      "unit_price": "7.51",
+      "uom": "EA"
+    }
+  ],
+  "negatives": [
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C6",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "Section 1 – fittings and fixings",
+      "kind": "section_header",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C10",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "Carried forward",
+      "kind": "carried_forward",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C11",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "Brought forward",
+      "kind": "carried_forward",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C15",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "Section sum",
+      "kind": "subtotal",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C16",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "Section 2 – electrical parts and tools",
+      "kind": "section_header",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C22",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "Section sum",
+      "kind": "subtotal",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C23",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Schedule"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C8",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Supplementary"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "C7",
+        "doc_id": "quotation.xlsx",
+        "kind": "cell",
+        "sheet": "Consumables"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    }
+  ],
+  "package_id": "dev-D-01",
+  "seed": "dev-v1",
+  "semantic_sha256": "f19da6674659262d28106795cfc45afe59d38339fd7b6718d4c653937de87c9e",
+  "split": "dev",
+  "tags": [
+    "multi_addendum"
+  ]
+}
