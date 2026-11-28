@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Fast pre-commit subset (SPEC §9). Installed by `make setup` via core.hooksPath.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+exec make --no-print-directory precommit

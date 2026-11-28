@@ -1,0 +1,74 @@
+# Every check runs alone and offline, and prints the command that fixes or explains a failure.
+SHELL := /bin/bash
+.SHELLFLAGS := -eu -o pipefail -c
+.DEFAULT_GOAL := help
+
+RUN := uv run --frozen --offline
+
+# run-check NAME, COMMAND, FIX-HINT
+define run-check
+	@echo "==> $(1)"; $(2) || { echo "FAILED $(1). $(3)"; exit 1; }
+endef
+
+.PHONY: help setup check precommit lock lint format types test boundaries confidentiality secrets \
+	demo data eval bench eval-live external
+
+help:
+	@echo "make setup   install the locked dev environment and the git pre-commit hook"
+	@echo "make check   every offline gate (what CI runs)"
+	@echo "make precommit  the fast subset the pre-commit hook runs"
+	@echo "Not available yet: demo data eval bench eval-live external (each says what is missing)"
+
+setup:
+	uv sync --frozen
+	git config core.hooksPath tools/git-hooks
+	@echo "setup: environment synced; pre-commit hook active (core.hooksPath=tools/git-hooks)"
+
+check: lock lint format types test boundaries confidentiality secrets
+	@echo "check: all gates passed"
+
+precommit: lint format boundaries confidentiality secrets
+	@echo "precommit: fast checks passed"
+
+lock:
+	$(call run-check,uv lock --check,uv lock --check --offline,Fix: run \`uv lock\` and commit uv.lock.)
+
+lint:
+	$(call run-check,ruff check,$(RUN) ruff check .,Fix: run \`uv run ruff check --fix .\` and fix what remains.)
+
+format:
+	$(call run-check,ruff format --check,$(RUN) ruff format --check .,Fix: run \`uv run ruff format .\`.)
+
+types:
+	$(call run-check,mypy,$(RUN) mypy,Explain: run \`uv run mypy\`; each error names file:line.)
+
+test:
+	$(call run-check,pytest,$(RUN) pytest -q --hypothesis-profile=ci,Explain: run \`uv run pytest -x --hypothesis-profile=ci\` to stop at the first failure.)
+
+boundaries:
+	$(call run-check,import boundaries,$(RUN) python -m tools.check_boundaries,See the fix line above.)
+
+confidentiality:
+	$(call run-check,confidentiality scan,$(RUN) python -m tools.scan_confidentiality,See the fix line above.)
+
+secrets:
+	$(call run-check,PII and secret scan,$(RUN) python -m tools.scan_secrets,See the fix line above.)
+
+# Targets whose behavior lands with later build phases fail loudly instead of passing silently.
+demo:
+	$(error make demo: not available yet; it needs the deterministic and replayed LLM arms (docs/BUILD_PLAN.md Phase 3))
+
+data:
+	$(error make data: not available yet; it needs the synthetic generator (docs/BUILD_PLAN.md Phase 1a))
+
+eval:
+	$(error make eval: not available yet; it needs the scorer and eval runner (docs/BUILD_PLAN.md Phase 1b-1c))
+
+bench:
+	$(error make bench: not available yet; it needs the OOXML scanner and its benchmark (docs/BUILD_PLAN.md Phase 2))
+
+eval-live:
+	$(error make eval-live: not available yet; it needs the provider adapter, M1 pricing, and an approved spend cap (docs/BUILD_PLAN.md Phase 1d-1e))
+
+external:
+	$(error make external: not available yet; it needs the ExtractBench track (docs/BUILD_PLAN.md Phase 5))

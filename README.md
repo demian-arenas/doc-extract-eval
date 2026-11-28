@@ -24,6 +24,15 @@ flowchart LR
 - **Zero-friction reproducibility:** default CI and `make demo` run offline in the `deterministic` and `replay` modes with zero API keys; `live` model runs are recorded once, and every committed result is regenerated from those recordings.
 - **Synthetic-only scope:** all fixtures are generated from fixed seeds using synthetic procurement/BOM scenarios.
 
+## Development
+
+Requires [`uv`](https://docs.astral.sh/uv/); Python 3.12 is pinned in `.python-version`.
+
+```bash
+make setup   # locked environment + git pre-commit hook (core.hooksPath=tools/git-hooks)
+make check   # every offline gate: lock, ruff, mypy, pytest, import boundaries, confidentiality and secret scans
+```
+
 ## License
 
 MIT — see [`LICENSE`](LICENSE).

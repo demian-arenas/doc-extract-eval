@@ -1,0 +1,72 @@
+[project]
+name = "doc-extract-eval"
+version = "0.1.0"
+description = "Bounded-memory procurement document extraction with an auditable, pre-registered evaluation harness."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "pydantic>=2.11,<3",
+    "fastapi>=0.115",
+    "python-multipart>=0.0.20",
+    "uvicorn>=0.34",
+    "httpx>=0.28",
+    "opentelemetry-api>=1.30",
+    "opentelemetry-sdk>=1.30",
+]
+
+[project.optional-dependencies]
+otlp = ["opentelemetry-exporter-otlp-proto-http>=1.30"]
+external = ["pypdf==7.2.0"]
+
+[dependency-groups]
+dev = ["pytest>=8.3", "hypothesis>=6.130", "ruff>=0.11", "mypy>=1.15"]
+eval = ["scipy>=1.15", "numpy>=2.2"]
+bench = ["python-calamine>=0.3", "openpyxl>=3.1", "psutil>=7.0"]
+external-score = ["llama-extract-bench==1.0.0"]
+
+[build-system]
+requires = ["uv_build>=0.8,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "."]
+# Markdown docs are contracts; ruff must never rewrite their code blocks.
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT", "S", "TID"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S603", "S607"]
+"tools/**" = ["S603", "S607"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src", "evals", "tools", "tests"]
+strict = true
+warn_unreachable = true
+explicit_package_bases = true
+mypy_path = ["src", "."]
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_decorators = false
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ["-ra", "--strict-markers", "--strict-config", "-m", "not bench and not live"]
+markers = [
+    "bench: opt-in ingestion benchmark and large-scale memory tests (run with `uv run pytest -m bench`)",
+    "live: opt-in tests that call a real provider API; never run in CI",
+]
+xfail_strict = true
