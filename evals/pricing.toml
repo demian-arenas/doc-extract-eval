@@ -1,0 +1,14 @@
+# Evaluation prices, the only price source for `python -m evals` (SPEC §6.6).
+#
+# One table per public model ID, prices in USD per 1M tokens as Decimal strings:
+#
+#   ["model-id"]
+#   input_per_1m = "0.00"
+#   cached_input_per_1m = "0.00"
+#   output_per_1m = "0.00"
+#   reasoning_effort = "low"   # optional; pinned when the model bills thinking tokens
+#   source = "provider pricing page"
+#   verified_on = "YYYY-MM-DD"
+#
+# Entries are added when a model is selected and approved (ADR-003); without an
+# entry, both `replay` and `live` runs refuse to start.

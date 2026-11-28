@@ -18,9 +18,10 @@ from math import ceil
 from pydantic import JsonValue
 
 from doc_extract_eval.domain.enums import AbstainReason
-from doc_extract_eval.domain.models import ExtractionResult, ExtractionRun, LineItem
+from doc_extract_eval.domain.models import DocumentIR, ExtractionResult, ExtractionRun, LineItem
+from doc_extract_eval.extraction.verify import verify
 from evals.schemas import ArmMetrics, Metrics
-from evals.stats.protocol import to_decimal
+from evals.stats.protocol import FieldCounts, to_decimal
 from evals.stats.resampling import auroc_cluster
 from evals.stats.tcc import TccCounts, break_even, tcc_grid
 from evals.synth.gold import (
@@ -114,6 +115,16 @@ def grounding_axis(
     return Grounding(emitted_count, correct, wrong, false_fill)
 
 
+def ground(record: PackageRecord, ir: DocumentIR) -> PackageRecord:
+    """``record`` with its grounding axis: `verify` re-run on the emitted result.
+
+    `verify` resolves every `QuoteRef`; its output is only compared, never scored.
+    """
+    verified = verify(record.run.result, ir)
+    grounding = grounding_axis(record.score, record.run.result, verified)
+    return PackageRecord(record.gold, record.run, record.attack, grounding, record.gate_rows)
+
+
 # --- Formatting -------------------------------------------------------------------------------
 
 
@@ -159,6 +170,15 @@ def _tags(record: PackageRecord) -> tuple[str, ...]:
     return tuple(sorted(tags))
 
 
+def _package_f1(record: PackageRecord) -> str:
+    """Package micro-F1 as ADR-003 pairs it (1 when nothing is scored)."""
+    fields = record.score.fields
+    counts = FieldCounts(
+        tp=sum(o.tp for o in fields), fp=sum(o.fp for o in fields), fn=sum(o.fn for o in fields)
+    )
+    return rate(counts.f1)
+
+
 def _f1_block(records: Sequence[PackageRecord]) -> dict[str, JsonValue]:
     pairs = [(r, o) for r in records for o in r.score.fields]
     dialects = sorted({r.gold.dialect for r in records})
@@ -172,6 +192,7 @@ def _f1_block(records: Sequence[PackageRecord]) -> dict[str, JsonValue]:
         "per_stratum": {s: prf(o for _, o in pairs if o.stratum == s) for s in STRATA},
         "per_dialect": {d: prf(o for r, o in pairs if r.gold.dialect == d) for d in dialects},
         "per_tag": {t: prf(o for r, o in pairs if t in _tags(r)) for t in tags},
+        "per_package": {r.run.package.package_id: _package_f1(r) for r in records},
         "rows": {
             "tp": row_tp,
             "fp": row_fp,

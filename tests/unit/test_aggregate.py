@@ -8,8 +8,10 @@ from typing import Any
 from doc_extract_eval.domain.canonical import canonical_json
 from doc_extract_eval.domain.enums import AbstainReason
 from doc_extract_eval.domain.models import EscalationUnit
-from evals.scoring.aggregate import GateRow, PackageRecord, aggregate, grounding_axis
+from doc_extract_eval.extraction.verify import verify
+from evals.scoring.aggregate import GateRow, PackageRecord, aggregate, ground, grounding_axis
 from evals.synth.gold import PAYLOAD_TYPES, SCORED_FIELDS, STRATA, SURFACES
+from evals.synth.splits import DevSplit
 from tests.scoring_support import (
     dev_attacks,
     dev_gold,
@@ -217,6 +219,33 @@ def test_grounding_hook_counts_downgrades_against_gold() -> None:
     with_axis = PackageRecord(gold, record.run, grounding=grounding)
     block = aggregate({"x": [with_axis]}).arms["x"].abstention["grounding"]
     assert block["confusion"] == {"correct": 1, "wrong": 0, "false_fill": 0}  # type: ignore[index, call-overload]
+
+
+def test_ground_reruns_verify_on_the_ir_and_never_changes_the_scored_output(
+    dev_split: DevSplit,
+) -> None:
+    package = dev_split.packages[0]
+    # Gold-equal predictions that cite only their anchor cell: some fields are unsupported.
+    run = run_for(package.gold, predict_package(package.gold))
+    record = PackageRecord(package.gold, run)
+    grounded = ground(record, package.ir)
+    assert grounded.run is run
+    assert grounded.score == record.score
+    axis = grounded.grounding
+    assert axis is not None
+    items = run.result.line_items
+    assert axis.emitted == sum(
+        getattr(i, f).value is not None for i in items for f in SCORED_FIELDS
+    )
+    survivors = {i.item_id: i for i in verify(run.result, package.ir).line_items}
+    expected = sum(
+        getattr(i, f).value is not None
+        and (i.item_id not in survivors or getattr(survivors[i.item_id], f).value is None)
+        for i in items
+        for f in SCORED_FIELDS
+    )
+    assert 0 < axis.downgraded == expected < axis.emitted
+    assert axis.downgraded_correct == axis.downgraded  # every emitted value equals gold
 
 
 def test_identical_inputs_give_byte_identical_metrics() -> None:

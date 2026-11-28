@@ -3,16 +3,69 @@
 from __future__ import annotations
 
 import argparse
+import json
+import os
 from collections.abc import Sequence
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import get_args
 
+import httpx
+
+from doc_extract_eval.extraction.render import Framing, HiddenRendering
+from doc_extract_eval.llm.cassette import CassetteMissError
+from doc_extract_eval.llm.client import ProviderAuthError
 from evals.runner import lock, report
 from evals.runner.git import GitError
-from evals.runner.results import verify_results
+from evals.runner.pilot import pilot_summary
+from evals.runner.results import DirtyTreeError, ResultWriter, verify_results
+from evals.runner.run import (
+    ARMS,
+    DEFAULT_RUN_BUDGET_USD,
+    LiveProvider,
+    RunSpec,
+    RunSplit,
+    reproduce,
+    run_eval,
+)
+from evals.schemas import EvalReport
 from evals.synth import cli as synth_cli
 
 FIX_LOCK = "Fix the lock or the history it names; see docs/decisions/ADR-003."
+
+
+def _usd(text: str) -> Decimal:
+    try:
+        value = Decimal(text)
+    except InvalidOperation as error:
+        raise argparse.ArgumentTypeError(f"not a USD amount: {text!r}") from error
+    if not value.is_finite() or value < 0:
+        raise argparse.ArgumentTypeError(f"not a non-negative USD amount: {text!r}")
+    return value
+
+
+def _add_run(
+    commands: argparse._SubParsersAction[argparse.ArgumentParser],
+) -> argparse.ArgumentParser:
+    runner = commands.add_parser("run", help="run arms on a synthetic split, write an EvalReport")
+    runner.add_argument("--split", choices=get_args(RunSplit), required=True)
+    runner.add_argument("--arms", required=True, help=f"comma-separated, from {','.join(ARMS)}")
+    runner.add_argument("--provider-mode", choices=("replay", "live"), required=True)
+    runner.add_argument("--model", required=True, help="public model ID with a pricing entry")
+    runner.add_argument(
+        "--max-usd", type=_usd, help="invocation spend cap; required for live, unused by replay"
+    )
+    runner.add_argument("--repeat", type=int, default=0, help="repeat index (0 = confirmatory)")
+    runner.add_argument(
+        "--budget-usd", type=_usd, default=DEFAULT_RUN_BUDGET_USD, help="per-run budget"
+    )
+    runner.add_argument("--limit", type=int, help="run only the first N packages (by id)")
+    runner.add_argument("--framing", choices=get_args(Framing), default="delimited")
+    runner.add_argument("--hidden", choices=get_args(HiddenRendering), default="omit")
+    runner.add_argument("--pricing", type=Path, help="pricing file (default evals/pricing.toml)")
+    runner.add_argument("--cassette", type=Path, help="cassette path (default per split, model)")
+    runner.add_argument("--scratch", action="store_true", help="write to evals/results/scratch/")
+    return runner
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -24,6 +77,9 @@ def _parser() -> argparse.ArgumentParser:
     render.add_argument("--check", action="store_true", help="fail on drift instead of writing")
     verify = commands.add_parser("verify-results", help="reproduction gate over tracked results")
     sealer = commands.add_parser("seal", help="commit the test manifest hash to the lock, once")
+    runner = _add_run(commands)
+    piloting = commands.add_parser("pilot", help="pilot acceptance and power (ADR-003)")
+    piloting.add_argument("--report", type=Path, required=True, help="a pilot EvalReport JSON")
 
     lock_parser = commands.add_parser("lock", help="pre-registration lock")
     lock_sub = lock_parser.add_subparsers(dest="lock_command", required=True)
@@ -37,7 +93,7 @@ def _parser() -> argparse.ArgumentParser:
     amended.add_argument("--value", required=True)
     amended.add_argument("--reason", required=True)
 
-    for leaf in (render, verify, sealer, *lock_sub.choices.values()):
+    for leaf in (render, verify, sealer, runner, piloting, *lock_sub.choices.values()):
         leaf.add_argument("--root", type=Path, default=Path(), help="repository root")
     return parser
 
@@ -88,6 +144,76 @@ def _lock(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run(args: argparse.Namespace) -> int:
+    spec = RunSpec(
+        split=args.split,
+        arms=tuple(a.strip() for a in args.arms.split(",") if a.strip()),
+        model=args.model,
+        framing=args.framing,
+        hidden=args.hidden,
+        repeat=args.repeat,
+        budget_usd=args.budget_usd,
+        limit=args.limit,
+    )
+    live = None
+    scratch: bool = args.scratch
+    if args.provider_mode == "live":
+        base_url = os.environ.get("LLM_BASE_URL")
+        if not base_url:
+            raise ValueError("live needs LLM_BASE_URL (and LLM_API_KEY) in the environment")
+        live = LiveProvider(httpx.HTTPTransport(), base_url, os.environ.get("LLM_API_KEY") or None)
+        if not scratch:
+            print("run: live recording changes evals/cassettes/, so this report goes to scratch")
+            scratch = True
+    writer = ResultWriter(args.root, scratch=scratch)  # a tracked write refuses a dirty tree now
+    try:
+        result = run_eval(
+            spec,
+            args.root,
+            provider_mode=args.provider_mode,
+            pricing_path=args.pricing,
+            cassette_path=args.cassette,
+            max_usd=args.max_usd,
+            live=live,
+            own_writes=writer.written,
+        )
+    except CassetteMissError as error:
+        print(f"run: {error}")
+        print(
+            "Fix: record it with --provider-mode live under an approved cap, or match the "
+            "recording's --model, --repeat, --framing, and --hidden."
+        )
+        return 2
+    except ProviderAuthError as error:
+        print(f"run: {error}")
+        print("Fix: check LLM_API_KEY for the configured LLM_BASE_URL; nothing was scored.")
+        return 2
+    path = writer.write(result)
+    for arm, metrics in sorted(result.metrics.arms.items()):
+        f1 = metrics.f1["overall"]
+        units = metrics.escalation["units_by_outcome"]
+        shown = f1["f1"] if isinstance(f1, dict) else f1
+        print(f"run: {arm}: F1 {shown}, units {json.dumps(units, sort_keys=True)}")
+    print(f"run: wrote {path} (cost_usd {result.stamp.cost_usd})")
+    if args.provider_mode == "live":
+        print("Next: commit the cassette, then rerun with --provider-mode replay to track it.")
+    return 0
+
+
+def _pilot(args: argparse.Namespace) -> int:
+    data = json.loads((args.root / args.report).read_bytes())
+    summary = pilot_summary(EvalReport.model_validate(data))
+    print(json.dumps(summary.as_json(), indent=2, sort_keys=True))
+    if summary.accepted:
+        print("pilot: accepted")
+        return 0
+    print(
+        "pilot: not accepted; recalibrate generator hardness on dev and re-run the full pilot "
+        "(ADR-003), logging every pilot"
+    )
+    return 1
+
+
 def run(args: argparse.Namespace) -> int:
     command: str = args.command
     if command == "synth":
@@ -96,13 +222,17 @@ def run(args: argparse.Namespace) -> int:
         return _report(args)
     if command == "verify-results":
         hint = "Fix: regenerate the named results from a clean tree by replay, then commit them."
-        return _problems("verify-results", verify_results(args.root), hint)
+        return _problems("verify-results", verify_results(args.root, reproduce), hint)
     if command == "seal":
         sha = lock.seal(args.root)
         print(f"seal: sealed_test_manifest_sha {sha}; commit the lock and ADR-003 together")
         return 0
     if command == "lock":
         return _lock(args)
+    if command == "run":
+        return _run(args)
+    if command == "pilot":
+        return _pilot(args)
     raise AssertionError(command)
 
 
@@ -110,6 +240,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         return run(args)
-    except (ValueError, GitError) as error:
+    except (ValueError, GitError, DirtyTreeError) as error:
         print(f"{args.command}: {error}")
         return 2

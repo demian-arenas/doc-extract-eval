@@ -4,6 +4,8 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 RUN := uv run --frozen --offline
+SPLIT ?= pilot
+ARMS ?= llm_only,llm_only_verified
 
 # run-check NAME, COMMAND, FIX-HINT
 define run-check
@@ -19,7 +21,8 @@ help:
 	@echo "make precommit  the fast subset the pre-commit hook runs"
 	@echo "make data    regenerate the dev split (manifest, gold, and gitignored binaries)"
 	@echo "make report  re-render the README generated blocks from evals/results"
-	@echo "Not available yet: demo eval bench eval-live external (each says what is missing)"
+	@echo "make eval MODEL=ID [SPLIT=pilot] [ARMS=...] [SCRATCH=1]  replay the arms offline"
+	@echo "Not available yet: demo bench eval-live external (each says what is missing)"
 
 setup:
 	uv sync --frozen
@@ -79,14 +82,16 @@ data:
 demo:
 	$(error make demo: not available yet; it needs the deterministic and replayed LLM arms (docs/BUILD_PLAN.md Phase 3))
 
+# Offline and free: replays recorded cassettes; MODEL needs an evals/pricing.toml entry.
 eval:
-	$(error make eval: not available yet; it needs the llm_only arms and the run command (docs/BUILD_PLAN.md Phase 1c-1d))
+	@test -n "$(MODEL)" || { echo "make eval: set MODEL=<model ID with an evals/pricing.toml entry and a recorded cassette>"; exit 2; }
+	$(RUN) python -m evals run --split $(SPLIT) --arms $(ARMS) --provider-mode replay --model $(MODEL) $(if $(SCRATCH),--scratch,)
 
 bench:
 	$(error make bench: not available yet; it needs the OOXML scanner and its benchmark (docs/BUILD_PLAN.md Phase 2))
 
 eval-live:
-	$(error make eval-live: not available yet; it needs the provider adapter, M1 pricing, and an approved spend cap (docs/BUILD_PLAN.md Phase 1d-1e))
+	$(error make eval-live: not available yet; it needs M1 pricing in evals/pricing.toml and an owner-approved spend cap (docs/BUILD_PLAN.md Phase 1e))
 
 external:
 	$(error make external: not available yet; it needs the ExtractBench track (docs/BUILD_PLAN.md Phase 5))
