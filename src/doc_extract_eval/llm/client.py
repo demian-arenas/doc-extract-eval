@@ -81,10 +81,16 @@ class CallRecord:
 
 @dataclass(frozen=True)
 class LlmResponse:
+    """A call's outcome; ``invalid_outputs`` keeps every reply text that failed validation.
+
+    The caller can salvage the individually valid parts of those replies (SPEC §5.5).
+    """
+
     outcome: Outcome
     payload: BaseModel | None
     calls: tuple[CallRecord, ...]
     detail: str | None = None
+    invalid_outputs: tuple[str, ...] = ()
 
 
 class LlmClient(Protocol):

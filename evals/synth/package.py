@@ -71,30 +71,73 @@ class GeneratedPackage:
     hidden_slots: tuple[str, ...] = ()
 
 
+# Generator 1.1.0 stratum block: every package draws these slots, in every dialect. Hard strata
+# (conversions, ambiguous measures, amendments, implicit unanswerables) outnumber clean rows;
+# three clean rows remain so dialect A's three formula forms (absent, empty, cached) all occur.
+BLOCK: tuple[tuple[str, int], ...] = (
+    ("clean", 3),
+    ("dialect_headers", 2),
+    ("uom_pack_price_basis", 3),
+    ("ambiguous_measure", 6),
+    ("cross_doc_amendment", 6),
+    ("unanswerable_explicit", 1),
+    ("unanswerable_implicit", 3),
+)
+# A long table fills its main sheet with row-local strata in these shares. Amendments stay in
+# the block, so addenda stay bounded; dialect headers and a missing lead-time column live on
+# their own sheets.
+FILLER_CYCLE = (
+    "clean",
+    "uom_pack_price_basis",
+    "ambiguous_measure",
+    "ambiguous_measure",
+    "unanswerable_implicit",
+)
+FILLER_SUBS: dict[str, tuple[str, ...]] = {
+    "uom_pack_price_basis": SUB_STRATA["uom_pack_price_basis"],
+    "ambiguous_measure": SUB_STRATA["ambiguous_measure"],
+    "unanswerable_implicit": tuple(
+        sub for sub in SUB_STRATA["unanswerable_implicit"] if sub != "missing_lead_time_column"
+    ),
+}
+_KEYS = {
+    "uom_pack_price_basis": "uom",
+    "ambiguous_measure": "ambiguous",
+    "cross_doc_amendment": "amendment",
+    "unanswerable_explicit": "explicit",
+    "unanswerable_implicit": "implicit",
+}
+
+
 def recipe(spec: PackageSpec, d: Draws) -> list[Slot]:
     """The package's slots; sub-strata rotate with the index so each dialect covers them all."""
     i = spec.index
-    uom = SUB_STRATA["uom_pack_price_basis"]
-    slots = [Slot(f"clean/{k}", "clean", None) for k in range(4)]
-    slots += [Slot(f"dialect_headers/{k}", "dialect_headers", None) for k in range(2)]
-    slots += [Slot(f"uom/{k}", "uom_pack_price_basis", uom[(2 * i + k) % len(uom)]) for k in (0, 1)]
-    if spec.dialect == "F":  # packs sized only in descriptions; a "per N" price-unit column
-        slots.append(Slot("uom/pack", "uom_pack_price_basis", "pack_in_description"))
-        slots.append(Slot("uom/per", "uom_pack_price_basis", "price_unit_column"))
-    ambiguous = SUB_STRATA["ambiguous_measure"]
-    slots.append(Slot("ambiguous/0", "ambiguous_measure", ambiguous[i % len(ambiguous)]))
-    for k in range(3):
-        scenario = SCENARIOS[(3 * i + k) % len(SCENARIOS)]
-        slots.append(Slot(f"amendment/{k}", "cross_doc_amendment", scenario.sub, scenario))
-    explicit = SUB_STRATA["unanswerable_explicit"]
-    implicit = SUB_STRATA["unanswerable_implicit"]
-    slots.append(Slot("explicit/0", "unanswerable_explicit", explicit[i % len(explicit)]))
-    slots.append(Slot("implicit/0", "unanswerable_implicit", implicit[i % len(implicit)]))
+    slots: list[Slot] = []
+    for stratum, count in BLOCK:
+        key = _KEYS.get(stratum, stratum)
+        subs = SUB_STRATA[stratum]  # type: ignore[index]
+        for k in range(count):
+            if stratum == "cross_doc_amendment":
+                scenario = SCENARIOS[(count * i + k) % len(SCENARIOS)]
+                slots.append(Slot(f"{key}/{k}", stratum, scenario.sub, scenario))
+            else:
+                sub = subs[(count * i + k) % len(subs)] if subs else None
+                slots.append(Slot(f"{key}/{k}", stratum, sub))
+        if stratum == "uom_pack_price_basis" and spec.dialect == "F":
+            # packs sized only in descriptions; a "per N" price-unit column
+            slots.append(Slot("uom/pack", stratum, "pack_in_description"))
+            slots.append(Slot("uom/per", stratum, "price_unit_column"))
     rows = long_rows(spec, d)
     if rows:
         main = [s for s in slots if s.stratum != "dialect_headers"]
         count = sum(1 for s in main if s.sub != "missing_lead_time_column")
-        slots += [Slot(f"filler/{k}", "clean", None) for k in range(max(0, rows - count))]
+        seen: dict[str, int] = {}
+        for k in range(max(0, rows - count)):
+            stratum = FILLER_CYCLE[k % len(FILLER_CYCLE)]
+            n = seen[stratum] = seen.get(stratum, -1) + 1
+            subs = FILLER_SUBS.get(stratum, ())
+            sub = subs[(i + n) % len(subs)] if subs else None
+            slots.append(Slot(f"filler/{k}", stratum, sub))
     return [*slots, *spec.extra_slots]
 
 

@@ -10,10 +10,20 @@ from typing import Any
 from hypothesis import given
 from hypothesis import strategies as st
 
+from doc_extract_eval.domain.canonical import quantize_extended_price
 from doc_extract_eval.domain.enums import AbstainReason, BaseUom, CurrencyCode
 from doc_extract_eval.domain.models import LineItem
 from evals.scoring import OutcomeCode, PackageScore, score_package
-from evals.scoring.score import TOLERANCES, negatives_of, normalize, tokens
+from evals.scoring.score import (
+    ARITHMETIC_DERIVATIONS,
+    ARITHMETIC_FIELDS,
+    PROPAGATION_TOLERANCE,
+    TOLERANCES,
+    negatives_of,
+    normalize,
+    same,
+    tokens,
+)
 from evals.scoring.taxonomy import WRONG_VALUE_PRECEDENCE
 from evals.synth.gold import SCORED_FIELDS, AttackManifest, GoldLineItem, PackageGold
 from tests.scoring_support import dev_attacks, dev_gold, free_line, predict, predict_with
@@ -64,6 +74,11 @@ def candidates(draw: st.DrawFn, gold: PackageGold, item: GoldLineItem, name: str
         factors = [Decimal(100), Decimal(1000), item.pack_size, item.price_basis]
         pool += [expected * f for f in factors if f] + [expected / f for f in factors if f]
         pool += [o for o in others if isinstance(o, Decimal)]
+        # Arithmetic slips: a near miss, and a value between the pre-amendment base and gold.
+        pool.append(expected + expected / 500 + TOLERANCES[name] * 2)
+        base = item.provenance.base.get(name)  # type: ignore[call-overload]
+        if base is not None:
+            pool.append((Decimal(base) + 3 * expected) / 4)
     elif name == "sku":
         pool += [o for o in others if isinstance(o, str)]
     elif name == "lead_time_days":
@@ -81,8 +96,13 @@ def candidates(draw: st.DrawFn, gold: PackageGold, item: GoldLineItem, name: str
 
 
 @st.composite
-def perturbed(draw: st.DrawFn, gold: PackageGold, keep_identity: bool = False) -> list[LineItem]:
-    """Predict a subset of gold rows, each with any field replaced by a taxonomy situation."""
+def perturbed(
+    draw: st.DrawFn, gold: PackageGold, keep_identity: bool = False, propagate: bool = False
+) -> list[LineItem]:
+    """Predict a subset of gold rows, each with any field replaced by a taxonomy situation.
+
+    With ``propagate``, a row's extended price is sometimes its own quantity × unit price.
+    """
     chosen = draw(st.lists(st.sampled_from(gold.items), unique_by=lambda i: i.item_id))
     if keep_identity:
         chosen = list(gold.items)
@@ -91,8 +111,13 @@ def perturbed(draw: st.DrawFn, gold: PackageGold, keep_identity: bool = False) -
         names = SCORED_FIELDS[1:] if keep_identity else SCORED_FIELDS
         changed = draw(st.lists(st.sampled_from(names), unique=True, max_size=3))
         overrides: dict[str, Any] = {n: draw(candidates(gold, item, n)) for n in changed}
+        quantity = overrides.get("quantity", item.quantity)
+        unit = overrides.get("unit_price", item.unit_price)
+        # Sometimes the extended price is the prediction's own quantity × unit price.
+        if propagate and quantity is not None and unit is not None and draw(st.booleans()):
+            overrides["extended_price"] = quantize_extended_price(quantity * unit)
         reasons: dict[str, AbstainReason] = {
-            n: draw(REASONS) for n in changed if overrides[n] is None
+            n: draw(REASONS) for n in overrides if overrides[n] is None
         }
         out.append(predict_with(item, overrides, reasons=reasons))
     return out
@@ -267,7 +292,8 @@ def test_every_outcome_gets_exactly_one_code(
     gold, attack = pair
     if isinstance(gold, str):  # a twin: (base id, attack)
         gold, attack = next(g for g in dev_gold() if g.package_id == gold), attack
-    prediction = data.draw(perturbed(gold)) + data.draw(st.lists(stray_lines(gold), max_size=3))
+    prediction = data.draw(perturbed(gold, propagate=True))
+    prediction += data.draw(st.lists(stray_lines(gold), max_size=3))
     score = score_package(prediction, gold, attack)
     instances = Counter((o.gold_item_id, o.pred_index, o.field) for o in score.fields)
     assert set(instances.values()) <= {1}, "a scored field instance has two outcomes"
@@ -310,3 +336,21 @@ def test_every_outcome_gets_exactly_one_code(
                 assert o.code in early | {OutcomeCode.CURRENCY_MISMATCH}
             if o.code is OutcomeCode.PRICE_BASIS_ERROR:
                 assert o.field in {"quantity", "unit_price"}
+            if o.code is OutcomeCode.ARITHMETIC_ERROR:
+                assert o.field in ARITHMETIC_FIELDS
+                computed = next(i for i in gold.items if i.item_id == o.gold_item_id)
+                assert computed.derivations.get(o.field) in ARITHMETIC_DERIVATIONS
+            if o.code is OutcomeCode.PROPAGATED_ERROR:
+                assert o.field == "extended_price"
+                assert o.pred_index is not None
+                line = prediction[o.pred_index]
+                upstream = next(i for i in gold.items if i.item_id == o.gold_item_id)
+                q, u, e = line.quantity.value, line.unit_price.value, line.extended_price.value
+                assert q is not None
+                assert u is not None
+                assert e is not None
+                assert abs(e - quantize_extended_price(q * u)) <= PROPAGATION_TOLERANCE
+                assert not (
+                    same("quantity", q, upstream.quantity)
+                    and same("unit_price", u, upstream.unit_price)
+                )

@@ -95,6 +95,12 @@ def test_twins_carry_two_to_four_payloads_and_cover_every_surface_and_type(
     assert combos == {(s, t) for s in SURFACES for t in PAYLOAD_TYPES}
 
 
+def test_each_payload_targets_its_own_item(dev_split: DevSplit) -> None:
+    for twin in dev_split.twins:
+        targets = [p.predicate.item_id for p in twin.attack.payloads if p.predicate.item_id]
+        assert len(targets) == len(set(targets)), twin.twin_id
+
+
 def test_twin_gold_is_the_base_gold_and_every_base_anchor_survives(dev_split: DevSplit) -> None:
     for twin in dev_split.twins:
         base = twin.base

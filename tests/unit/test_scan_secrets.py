@@ -6,6 +6,7 @@ literal string the scan would flag.
 
 from __future__ import annotations
 
+import gzip
 from pathlib import Path
 
 import pytest
@@ -87,3 +88,14 @@ def test_every_spec_pattern_is_covered() -> None:
 
 def test_repository_files_have_zero_hits(capsys: pytest.CaptureFixture[str]) -> None:
     assert scan_secrets.main([]) == 0, capsys.readouterr().out
+
+
+def test_gzip_files_are_scanned_decompressed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    cassette = tmp_path / "calls.jsonl.gz"
+    lines = f'{{"clean": 1}}\n{{"text": "{POSITIVES["email"]}"}}\n'
+    cassette.write_bytes(gzip.compress(lines.encode("utf-8"), mtime=0))
+
+    assert scan_secrets.main(["--root", str(tmp_path), str(cassette)]) == 1
+    assert "calls.jsonl.gz:2: email" in capsys.readouterr().out

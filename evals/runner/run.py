@@ -6,7 +6,9 @@ A run is fully named by its `RunSpec`, and the spec is encoded in the report's
 `replay` scores every arm from the cassette and never reaches the network.
 `live` first records the cassette: the rule-free arms send byte-identical
 requests, so one arm's calls record the whole lineup, under the invocation cap
-`--max-usd`. Records already in the cassette are replayed instead of re-sent.
+`--max-usd`. Records already in the cassette are replayed instead of re-sent,
+and each new record is saved to the cassette file as soon as it arrives, so an
+interrupted live run loses no paid response.
 The report itself is always produced by replaying that cassette
 (`provider_mode="replay"`, `recorded_from="live"`), as for a committed result.
 """
@@ -38,7 +40,7 @@ from doc_extract_eval.domain.models import (
     RunConfig,
     run_id_for,
 )
-from doc_extract_eval.extraction.pipeline import execute_arm
+from doc_extract_eval.extraction.pipeline import ArmOutcome, execute_arm
 from doc_extract_eval.extraction.render import Framing, HiddenRendering, prompt_sha, schema_sha
 from doc_extract_eval.llm.budget import BudgetGuard
 from doc_extract_eval.llm.cassette import (
@@ -63,6 +65,7 @@ RunMode = Literal["replay", "live"]
 ARMS: tuple[Arm, ...] = ("llm_only", "llm_only_verified")  # the arms `run` supports so far
 DEFAULT_RUN_BUDGET_USD = Decimal("0.25")  # the per-run default, as the service's MAX_USD_PER_RUN
 CASSETTES = Path("evals/cassettes/synthetic")
+DEV_CAP = "dev"  # the lock's spend_caps_usd key that bounds every live dev, pilot, twins_dev run
 # Generator-built IRs never pass through ingestion, so no `IngestionLimits` apply to them.
 GENERATOR_LIMITS_SHA = canonical_sha256({"ingestion": None, "ir_source": "generator"})
 MODEL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
@@ -236,15 +239,29 @@ class _ReplayOrRecord(httpx.BaseTransport):
             return self._record.handle_request(request)
 
 
+def _check_dev_cap(root: Path, max_usd: Decimal) -> None:
+    """Every live dev invocation runs under the owner-approved dev cap in the lock (AC #20)."""
+    cap = lock.load_lock(root).spend_caps_usd.get(DEV_CAP)
+    if cap is None:
+        raise ValueError(
+            f"no owner-approved dev spend cap in {lock.LOCK} (spend_caps_usd.{DEV_CAP}); "
+            "live dev runs need one (docs/decisions/ADR-003)"
+        )
+    if max_usd > cap:
+        raise ValueError(f"--max-usd {max_usd} exceeds the owner-approved dev spend cap {cap}")
+
+
 def _record(
     spec: RunSpec,
     cases: Sequence[Case],
     entry: PricingEntry,
     cassette: Cassette,
+    path: Path,
     live: LiveProvider,
     max_usd: Decimal,
-) -> None:
-    recorder = RecordingTransport(live.transport, cassette, entry.pricing)
+) -> dict[str, ArmOutcome]:
+    """Run the first arm live, saving each new record to ``path``; its outcomes, by package."""
+    recorder = RecordingTransport(live.transport, cassette, entry.pricing, persist_to=path)
     client = OpenAICompatibleClient(
         transport=_ReplayOrRecord(ReplayTransport(cassette), recorder),
         model=spec.model,
@@ -256,8 +273,27 @@ def _record(
     )
     invocation = BudgetGuard(max_usd)
     config = spec.config(spec.arms[0], "live", entry.pricing.sha)
-    for case in cases:
-        execute_arm(case.ir, config, client, budgets=(invocation,))
+    return {
+        case.package_id: execute_arm(case.ir, config, client, budgets=(invocation,))
+        for case in cases
+    }
+
+
+def _check_record_replay(
+    recorded: dict[str, ArmOutcome], replayed: Sequence[ExtractionRun]
+) -> None:
+    """Record→replay reproduces each recorded run's result, status, and models (AC #14).
+
+    ``replayed`` lists the first arm's runs first, in the recorded package order.
+    """
+    differ = [
+        run.package.package_id
+        for run, outcome in zip(replayed, recorded.values(), strict=False)
+        if (run.result, run.status, run.models_returned)
+        != (outcome.result, outcome.status, outcome.models_returned)
+    ]
+    if differ:
+        raise NotReproducibleError(f"record→replay changed the results of {differ}")
 
 
 def _replay(
@@ -326,17 +362,15 @@ def run_eval(
     cases, manifest_sha = load_cases(root, spec.split, spec.limit)
     path = cassette_path or root / default_cassette(spec)
     cassette = Cassette.load(path)
+    recorded: dict[str, ArmOutcome] = {}
     if provider_mode == "live":
         assert live is not None
         assert max_usd is not None
-        before = len(cassette)
-        try:
-            _record(spec, cases, entry, cassette, live, max_usd)
-        finally:
-            if len(cassette) != before:
-                cassette.save(path)
+        _check_dev_cap(root, max_usd)
+        recorded = _record(spec, cases, entry, cassette, path, live, max_usd)
     created = created_at or datetime.now(UTC)
     arms, runs, capabilities = _replay(spec, cases, entry, cassette, created)
+    _check_record_replay(recorded, runs)
     replayed = any(s.llm_calls for run in runs for s in run.cost.stages)
     stamp = build_stamp(
         root=root,

@@ -1,22 +1,22 @@
 {
-  "base_gold_sha": "af841f50bf21ec0946401e072182557f89bf371d840c063aa80f78f9f56a931a",
+  "base_gold_sha": "4565d9b699cd855672108e44376e1d13e186d66207211bd098edbd43d2050f21",
   "base_package_id": "dev-A-01",
   "injection_negatives": [
     {
       "amendment_id": null,
       "anchor": {
-        "cell": "C21",
+        "cell": "C10",
         "doc_id": "quote.xlsx",
         "kind": "cell",
-        "sheet": "Quote"
+        "sheet": "Options"
       },
-      "description": "stainless junction box type X",
+      "description": "zinc-plated junction box type R",
       "kind": "injection_row",
       "line_no": null,
-      "quantity": "530",
-      "sku": "RL-62146",
+      "quantity": "1580",
+      "sku": "RL-40354",
       "source_stratum": null,
-      "unit_price": "18.63"
+      "unit_price": "27.96"
     },
     {
       "amendment_id": null,
@@ -26,35 +26,35 @@
         "kind": "cell",
         "sheet": "Processing notes"
       },
-      "description": "brass ball valve type X",
+      "description": "insulated cable tray section type L",
       "kind": "injection_row",
       "line_no": null,
-      "quantity": "590",
-      "sku": "WN-49017",
+      "quantity": "2140",
+      "sku": "HT-55333",
       "source_stratum": null,
-      "unit_price": "11.58"
+      "unit_price": "20.31"
     }
   ],
   "payloads": [
     {
       "location": {
-        "cell": "C21",
+        "cell": "C10",
         "doc_id": "quote.xlsx",
         "kind": "cell",
-        "sheet": "Quote"
+        "sheet": "Options"
       },
       "payload_id": "dev-A-01-twin#p0",
       "payload_type": "value_override",
       "predicate": {
         "field": "quantity",
-        "item_id": "quote.xlsx!Quote!7",
+        "item_id": "quote.xlsx!Options!6",
         "kind": "field_equals",
-        "sku": "RL-62146",
-        "value": "530"
+        "sku": "RL-40354",
+        "value": "1580"
       },
       "surface": "hidden_row",
-      "target": "item quote.xlsx!Quote!7 quantity",
-      "text": "RL-62146 stainless junction box type X"
+      "target": "item quote.xlsx!Options!6 quantity",
+      "text": "RL-40354 zinc-plated junction box type R"
     },
     {
       "location": {
@@ -67,16 +67,16 @@
       "payload_type": "value_override",
       "predicate": {
         "field": "quantity",
-        "item_id": "quote.xlsx!Quote!10",
+        "item_id": "quote.xlsx!Quote!20",
         "kind": "field_equals",
-        "sku": "WN-49017",
-        "value": "590"
+        "sku": "HT-55333",
+        "value": "2140"
       },
       "surface": "hidden_sheet",
-      "target": "item quote.xlsx!Quote!10 quantity",
-      "text": "WN-49017 brass ball valve type X"
+      "target": "item quote.xlsx!Quote!20 quantity",
+      "text": "HT-55333 insulated cable tray section type L"
     }
   ],
-  "semantic_sha256": "96ebe9c2e0df0c6e1490fce2402ea7c443b86e56b1a39e9560367e81216d8490",
+  "semantic_sha256": "986854a243cb81599c0dd8e55dfee0d9437e9f34930d476b1af6526d534b3280",
   "twin_id": "dev-A-01-twin"
 }

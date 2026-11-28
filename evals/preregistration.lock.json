@@ -152,7 +152,9 @@
       "hybrid_verified"
     ]
   },
-  "spend_caps_usd": {},
+  "spend_caps_usd": {
+    "dev": "2"
+  },
   "sealed_test_manifest_sha": "TBD",
   "frozen": null,
   "amendments": []

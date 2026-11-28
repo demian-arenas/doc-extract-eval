@@ -13,6 +13,14 @@ from evals.synth.splits import DevSplit, build_dev, scratch_specs
 settings.register_profile("ci", derandomize=True, max_examples=200, deadline=None)
 
 
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption(
+        "--max-usd",
+        default=None,
+        help="spend cap (USD) for one `-m live` session; live tests refuse to run without it",
+    )
+
+
 HELD_OUT_SEED = "structure-v1"  # throwaway seed for held-out structure tests
 
 

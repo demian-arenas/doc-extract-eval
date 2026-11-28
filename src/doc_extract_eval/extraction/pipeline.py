@@ -1,10 +1,16 @@
 """`run_arm` for the rule-free arms `llm_only` and `llm_only_verified` (SPEC §5.1).
 
-`llm_only` issues one `package` call over the whole package and keeps the final
-values it returns. On ``finish_reason=length`` the call's units are halved in
-canonical order (by sheet, then by row range) and re-issued, to a depth of 3.
-`llm_only_verified` sends byte-identical requests and returns
-``verify(llm_only result, ir)``: the verifier never changes what is sent.
+`llm_only` extracts the final values of the whole package. Before any call, the
+package is partitioned deterministically into `package` calls of at most
+`MAX_ROWS_PER_CALL` rendered rows (`render.package_calls`), so a long table never
+goes out as one call. On ``finish_reason=length`` a call's units are still halved
+in canonical order (by sheet, then by row range) and re-issued, to a depth of 3.
+Each item is kept only inside its call's scope, once per (sheet, row), in
+canonical order. A reply that fails validation is salvaged item by item
+(`salvage.salvage_line_items`), and a call whose output still fails after the
+single repair records its units `schema_invalid`. `llm_only_verified` sends
+byte-identical requests and returns ``verify(llm_only result, ir)``: the
+verifier never changes what is sent.
 """
 
 from __future__ import annotations
@@ -28,31 +34,35 @@ from doc_extract_eval.llm.client import (
     CallRecord,
     LlmClient,
     LlmRequest,
+    LlmResponse,
     Outcome,
 )
 
 from .render import (
     MAX_SPLIT_DEPTH,
     PackageUnit,
+    package_calls,
     package_messages,
-    package_units,
     split_units,
     unit_rows,
 )
+from .salvage import salvage_line_items
 from .schemas import SCHEMA_NAMES, LlmLineItems, response_schema, to_line_item
 from .verify import verify
 
 RULE_FREE = frozenset({"llm_only", "llm_only_verified"})
-UnitOutcome = Literal["sent", "budget_exceeded", "provider_error", "output_truncated"]
+UnitOutcome = Literal[
+    "sent", "budget_exceeded", "provider_error", "output_truncated", "schema_invalid"
+]
 _UNIT_OUTCOME: dict[Outcome, UnitOutcome] = {
     "ok": "sent",
-    "schema_invalid": "sent",
+    "schema_invalid": "schema_invalid",
     "refused": "sent",
     "budget_exceeded": "budget_exceeded",
     "provider_error": "provider_error",
     "truncated": "output_truncated",
 }
-_PARTIAL = frozenset({"budget_exceeded", "provider_error"})
+_PARTIAL = frozenset({"budget_exceeded", "provider_error", "schema_invalid"})
 
 
 @dataclass(frozen=True)
@@ -124,21 +134,45 @@ def _package_call(
             for half in halves:
                 _package_call(ir, config, client, half, depth + 1, guards, max_output_tokens, calls)
             return
+    assert ir.workbook is not None
+    items, failed = _reply_items(response, ir.workbook.doc_id)
     outcome = _UNIT_OUTCOME[response.outcome]
+    if failed and outcome == "sent":
+        outcome = "schema_invalid"
     for unit in units:
         calls.units.append(
             _unit_record(ir, unit, unit_rows(ir, unit, config.hidden_rendering), outcome)
         )
-    payload = response.payload
-    if response.outcome != "ok" or not isinstance(payload, LlmLineItems):
-        return
-    assert ir.workbook is not None
-    for llm_item in payload.line_items:
-        item = to_line_item(llm_item, ir.workbook.doc_id)
+    for item in items:
         if _inside(item, units):
             calls.items.append(item)
         else:
             calls.dropped += 1
+
+
+def _reply_items(response: LlmResponse, workbook_id: str) -> tuple[tuple[LineItem, ...], bool]:
+    """The call's items, and whether part of its output still failed validation."""
+    payload = response.payload if isinstance(response.payload, LlmLineItems) else None
+    if response.invalid_outputs:
+        salvaged = salvage_line_items(response.invalid_outputs, payload, workbook_id)
+        return salvaged.items, salvaged.failed
+    if response.outcome == "ok" and payload is not None:
+        return tuple(to_line_item(item, workbook_id) for item in payload.line_items), False
+    return (), False
+
+
+def _canonical(ir: DocumentIR, calls: _Calls) -> tuple[LineItem, ...]:
+    """One item per (sheet, row), the first in call order, sorted by (sheet position, row)."""
+    kept: dict[str, LineItem] = {}
+    for item in calls.items:
+        if item.item_id in kept:  # item_id names the anchor's (workbook, sheet, row)
+            calls.dropped += 1
+        else:
+            kept[item.item_id] = item
+    if ir.workbook is None:
+        return tuple(kept.values())
+    position = {sheet.name: sheet.position for sheet in ir.workbook.sheets}
+    return tuple(sorted(kept.values(), key=lambda i: (position[i.anchor.sheet], i.anchor.row)))
 
 
 def _llm_stage(records: Sequence[CallRecord]) -> StageCost:
@@ -181,19 +215,10 @@ def execute_arm(
         raise ValueError(f"run_arm supports {sorted(RULE_FREE)} so far, not {config.arm!r}")
     guards = (BudgetGuard(config.budget_usd), *budgets)
     calls = _Calls()
-    units = package_units(ir, config.hidden_rendering)
-    if units:
+    for units in package_calls(ir, config.hidden_rendering):
         _package_call(ir, config, client, units, 0, guards, max_output_tokens, calls)
-    kept: list[LineItem] = []
-    seen: set[str] = set()
-    for item in calls.items:
-        if item.item_id in seen:
-            calls.dropped += 1
-            continue
-        seen.add(item.item_id)
-        kept.append(item)
     result = ExtractionResult(
-        line_items=tuple(kept),
+        line_items=_canonical(ir, calls),
         amendments=(),
         unconsumed_clauses=(),
         hidden_content=tuple(f for f in ir.findings if f.kind in {"hidden_sheet", "hidden_rows"}),

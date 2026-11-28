@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import re
@@ -198,3 +199,17 @@ def test_committed_denylist_holds_only_salted_hashes() -> None:
 
 def test_repository_files_have_zero_hits(capsys: pytest.CaptureFixture[str]) -> None:
     assert scan.main([]) == 0, capsys.readouterr().out
+
+
+def test_decompressed_cassettes_are_scanned(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    denylist = write_denylist(tmp_path / "deny.json", {TERM: "test_category"}, [])
+    cassette = tmp_path / "dev__model.jsonl.gz"
+    cassette.write_bytes(gzip.compress(b'{"a": 1}\n{"content": "Zorblax quantum"}\n', mtime=0))
+
+    code, output = run_cli(capsys, tmp_path, denylist, cassette)
+
+    assert code == 1
+    assert "dev__model.jsonl.gz:2: category test_category" in output
+    assert_term_not_echoed(output)

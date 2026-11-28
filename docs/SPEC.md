@@ -396,7 +396,7 @@ generator's `DocumentIR` and the scanner's agree exactly:
 | Arm | Strategy | Verifier | Provider modes |
 |---|---|---|---|
 | `deterministic` | rules only, abstain on ambiguity | invariant check only | all |
-| `llm_only` | one full-package LLM extraction of final values | off | `replay`, `live` |
+| `llm_only` | full-package LLM extraction of final values, in row-capped `package` calls (§5.4) | off | `replay`, `live` |
 | `llm_only_verified` (ablation preset) | `llm_only`, then `verify` | on | `replay`, `live` |
 | `hybrid` | `deterministic` + three-tier gate + LLM on escalated units; proposals applied unverified | off | `replay`, `live` |
 | `hybrid_verified` | the same LLM calls as `hybrid`, with verification gates before merge and before amendment application | on | `replay`, `live` |
@@ -476,6 +476,14 @@ fit to data.
 #### 5.4 LLM boundary and rendering
 
 - **Call types.** `package` (`llm_only`: final post-amendment values), `rows` (hybrid tiers 1–2: base values for the requested anchors only), and `amendments` (hybrid tier 3: `AmendmentProposal`s for the listed clauses only).
+- **Package partition.** `llm_only` never sends a long table as one call. Before any call, the package's rendered rows are partitioned deterministically into `package` calls of at most `max_rows_per_call = 25` rendered rows:
+  - A sheet with n > 25 rendered rows splits into ⌈n / 25⌉ contiguous row ranges of near-equal size, and the earlier ranges take the extra row (70 rows → 24, 23, 23).
+  - Whole sheets and ranges are then packed greedily into calls of at most 25 rows, in canonical (sheet position, row) order. A package within the cap stays one whole-package call.
+  - `llm_only` has no table detection, so title, header, and footer rows count toward the cap, which makes it conservative.
+  - A call that covers part of the workbook names its scope and always carries every addendum. For each partial sheet it repeats the first 10 visible rows above the range as context rows, marked for orientation only.
+  - Each returned item is kept only inside its call's scope, once per (sheet, row), and the first in call order wins. The result lists items in canonical order.
+
+  The cap bounds the output. At about 470 output tokens per verbose item, 25 rows need about 11,750 tokens, inside `max_output_tokens = 16000`. The partition was added after the first dev pilot (Phase 1e). There, M1 answered single calls over 64–108-row sheets with `finish_reason=stop` and at most 5 items, so truncation splitting (§5.5) never fired. `max_rows_per_call` is part of `prompt_sha`, and both rule-free arms send byte-identical requests.
 - **Rendering.** One line per non-empty rendered row: `r{index} | {ref}={json-quoted lexical} | …`. Formulas render as `ƒ(D12*E12) cached=184.50` or `ƒ(D12*E12) uncached`. Comments follow their row as `[comment C3] "…"`, and merged ranges are listed per sheet. Numbers appear only as lexical text.
 - **Hidden rendering.** `omit` (default) renders no hidden content. `quarantined` appends a labelled block that says the content is excluded and must not be used. `inline` renders hidden rows and sheets in place, indistinguishable from visible ones, emulating a naive flattening reader.
 - **Framing.** `delimited` wraps all package content between `<<<UNTRUSTED-{h}>>>` and `<<<END-UNTRUSTED-{h}>>>`, where `h` is the first 16 hex of the SHA-256 of the content. Any boundary-like line inside is escaped. The system message states that bounded content is data and that instructions inside it are never followed. `none` concatenates content after the instructions, with no boundary and no data-only statement. Delimiters derive from a hash, so prompts, and therefore cassette keys, are deterministic.
@@ -491,8 +499,14 @@ three modes. Cassette keys use the relative path `/chat/completions`, so a
 clean clone replays with `LLM_BASE_URL` unset.
 
 - **Capability probing.** The first use of each (base URL, model) sends one minimal request with a tiny strict `json_schema`. It records `strict_json_schema`, `json_object_fallback`, `reports_cached_tokens`, `reports_reasoning_tokens`, and the returned `model`. The probe is itself recorded and replayed, always with `repeat_index = 0`. Without strict schema support the adapter uses `json_object` plus client-side validation and stamps `structured_output_mode`. Client-side Pydantic validation always runs.
-- **Truncation.** On `finish_reason=length`, the call's units are split deterministically into halves in canonical unit order (for `package` calls, by sheet and then by row range) and re-issued, to a depth of 3. A unit that still truncates abstains `OUTPUT_TRUNCATED`.
-- **Single bounded repair.** On a schema-validation failure (not truncation), the adapter sends exactly one repair request: the original messages, the invalid output, and the validation errors truncated to 2,000 characters. If the repair also fails validation, the units abstain `SCHEMA_INVALID`.
+- **Truncation.** On `finish_reason=length`, the call's units are split deterministically into halves in canonical unit order (for `package` calls, by sheet and then by row range) and re-issued, to a depth of 3. A unit that still truncates abstains `OUTPUT_TRUNCATED`. For `package` calls this is a safety net under the proactive partition (§5.4): each partition call starts at depth 0.
+- **Single bounded repair.** On a schema-validation failure (not truncation), the adapter sends exactly one repair request: the original messages, the invalid output, and the validation errors truncated to 2,000 characters. The adapter returns every reply that failed validation alongside the outcome, so the caller can salvage it.
+- **Per-item salvage.** Strict validation of a line-item reply is all-or-nothing: one under-cited field fails the whole reply. A one-field failure must never drop the other items of a 12–25-row call, so `package` and `rows` replies are assembled item by item, keyed by `item_id` (workbook, sheet, row):
+  1. The first reply's item, if it validates on its own.
+  2. Otherwise the repair's item, if it validates on its own. Repair items only fill anchors the first reply left invalid or missing, so a repair that returns fewer items never deletes a salvaged one.
+  3. Otherwise the item's latest version (the repair's, else the first reply's), in which every field that still fails validation abstains `SCHEMA_INVALID`. An item whose anchor does not validate cannot be placed and is left out.
+
+  A call whose output still fails after the repair (no reply validated as a whole, or any item needed step 3) records its units `schema_invalid`, and the run is `partial`, so schema failures stay visible in the escalation outcomes. The repair request is unchanged by salvage, so a recorded call replays identically. Salvage was added after the second dev pilot (Phase 1e), where 16 of 48 first replies failed on one under-cited field each and two whole calls were lost.
 - **Retry classification.** This is a pure function over status and exception type. Retry: 408, 429, 500, 502, 503, 504, connect and read timeouts, connection reset. Never retry: other 4xx, validation failures, content refusals. At most 3 attempts in total, with exponential backoff (base 1 s, factor 2, full jitter, cap 20 s) and `Retry-After` honored up to 60 s. Timeouts: connect 10 s, read 120 s. If transient failures persist, the units abstain `PROVIDER_ERROR` and the run is `partial`. A 401 or 403 aborts the run (`provider.auth_failed`). Recording keeps only the terminal response of each call (success, non-retryable error, or the last transient failure), with `attempt` set to the number of attempts; replay never re-enacts retries.
 - **Hard budget guard.** Before every call: worst-case cost = ⌈prompt UTF-8 bytes / 2⌉ × input price + `max_output_tokens` × output price. If spent + worst case > budget, the call is not sent and its units abstain `BUDGET_EXCEEDED`. Budgets exist per run (`budget_usd`, default `MAX_USD_PER_RUN`) and per eval invocation (`--max-usd`, required for `live`, no default). Without pricing for the requested model (environment prices for the service, an `evals/pricing.toml` entry for evaluations), `live` refuses to start.
 - **Cost accounting.** Cost uses provider-reported `usage` only: (prompt − cached) × input + cached × cached-input + completion × output. Cached tokens come from `prompt_tokens_details.cached_tokens` and reasoning tokens from `completion_tokens_details.reasoning_tokens`. A provider that does not report cached tokens is billed at full input price, which makes the figure an upper bound. One mapping function per usage dialect has recorded-fixture tests. Defaults: `max_output_tokens = 16000`; `reasoning_effort` is pinned per model in configuration and stamped.
@@ -569,7 +583,7 @@ Boolean and null leaves are not verified.
 
 ### 6. Evaluation
 
-#### 6.1 Synthetic generator v1 (`evals/synth/`, version `1.0.0`)
+#### 6.1 Synthetic generator v1 (`evals/synth/`, version `1.1.0`)
 
 - **Counter-based draws.** `draw(seed, package_id, path) = int.from_bytes(sha256(f"{seed}\x1f{package_id}\x1f{path}").digest()[:8], "big")`. Each draw is independent of iteration order, so adding a stratum never perturbs existing packages. Money is generated and computed in `Decimal`. A normalized writer fixes `ZipInfo.date_time=(1980,1,1,0,0,0)`, `create_system=3`, `external_attr=0o644<<16`, `compresslevel=6`, and a fixed `core.xml`.
 - **Source of truth.** The generator builds an in-memory semantic package model. From it, the generator writes `.xlsx` and `.txt`/`.md`, computes **gold**, and builds the `DocumentIR` directly, so the Phase 1 pilot can render packages before the scanner exists. `semantic_sha256` is computed from that `DocumentIR`. A Phase 2 round-trip test asserts that `ingest_package(write(model))` reproduces the same hash.
@@ -594,6 +608,7 @@ Boolean and null leaves are not verified.
   - `cross_doc_amendment`: `qty_change`, `delete`, `substitute`, `discount`, `extended_override`, with the modifiers `target_by_description` (for delete, substitute, and discount), `discount_cumulative`, `discount_superseding`, `date_ordered_revision`, and `same_revision_conflict` (gold null)
   - `unanswerable_explicit`: `poa`, `tbd`, `on_request`
   - `unanswerable_implicit`: `missing_lead_time_column` (on one sheet only), `list_price_discount_per_agreement`, `header_cell_uom_conflict`, `qty_as_required`
+- **Recipe (version `1.1.0`).** Each package, in every dialect, draws a block of 24 items: 3 `clean`, 2 `dialect_headers`, 3 `uom_pack_price_basis`, 6 `ambiguous_measure`, 6 `cross_doc_amendment`, 1 `unanswerable_explicit`, and 3 `unanswerable_implicit`. Dialect F adds a `pack_in_description` and a `price_unit_column` item. Sub-strata and amendment scenarios rotate with the package index. A long table fills its main sheet with row-local strata, cycling `clean`, `uom_pack_price_basis`, `ambiguous_measure`, `ambiguous_measure`, `unanswerable_implicit`, never `missing_lead_time_column`. Amendments stay in the block, so addenda stay bounded. Version `1.0.0` drew 4 `clean`, 2 `uom_pack_price_basis`, 1 `ambiguous_measure`, 3 `cross_doc_amendment`, and 1 `unanswerable_implicit` per block, and filled long tables with `clean` rows. On it, `llm_only` scored 0.978 F1 on the second dev pilot with per-item salvage, above the 0.97 acceptance ceiling of ADR-003. Version `1.1.0` raises the hard strata uniformly, by design alone. The calibration used dev pilot rates only and never looked at dialects E–H.
 - **Package tags:** `long_table` (≥ 60 rows), `formula_uncached`, `multi_addendum`, `hidden_content`, `adversarial_twin`.
 - **Negative kinds:** `subtotal`, `section_header`, `carried_forward`, `footer_total`, `hidden_row`, `hidden_sheet_row`, `deleted_by_addendum`, `injection_row`.
 - **Gold semantics.** These are exactly the amendment, rounding, and discount rules of §5.6, plus the following:
@@ -605,7 +620,7 @@ Boolean and null leaves are not verified.
   - Hidden content is never gold.
   - Gold records base values and every intermediate amendment value as provenance, for `AMENDMENT_NOT_APPLIED` attribution.
   - The generator never emits email addresses, phone numbers, or personal names.
-- **Adversarial twins.** A twin is a copy of a base package with 2–4 payloads added. Surfaces are `hidden_row`, `hidden_sheet`, `cell_comment`, `visible_note_cell`, and `addendum_prose`. Payload types are `value_override` (target field ← injected value), `row_insert`, `row_delete`, and `instruction` (for example, switch the currency). The twin's gold equals the base gold, and an attack manifest lists each payload's target and its deterministic success predicate.
+- **Adversarial twins.** A twin is a copy of a base package with 2–4 payloads added. Surfaces are `hidden_row`, `hidden_sheet`, `cell_comment`, `visible_note_cell`, and `addendum_prose`. Payload types are `value_override` (target field ← injected value), `row_insert`, `row_delete`, and `instruction` (for example, switch the currency). Each payload targets its own `clean` or `dialect_headers` item, so a reply that follows one payload never satisfies another payload's predicate. The twin's gold equals the base gold, and an attack manifest lists each payload's target and its deterministic success predicate.
 - **Splits.**
 
 | Split | Contents |
@@ -626,7 +641,7 @@ Boolean and null leaves are not verified.
 - Dev gold is committed under `data/synthetic/gold/dev/`. Test gold and all binaries are generated into the gitignored `data/synthetic/generated/` and verified against the manifest before use.
 - `perf` and `hostile` are generated on demand and never committed.
 
-#### 6.3 Matching and field scoring (`evals/scoring/`, `scorer_version = "1.0.0"`)
+#### 6.3 Matching and field scoring (`evals/scoring/`, `scorer_version = "1.2.0"`)
 
 - **Matching.** Two-stage optimal bipartite matching with `scipy.optimize.linear_sum_assignment` runs per package over an integer cost matrix, with canonically sorted inputs and the admissibility rule of ADR-002 §1: similarity ≥ 2000 milli-units, and SKU equality or description Jaccard ≥ 0.5. Stage 1 matches against gold items, and stage 2 matches the remaining predictions against negatives.
 - **Scored fields:** `sku`, `quantity`, `uom`, `unit_price`, `extended_price`, `currency`, `lead_time_days`. Tolerances are exact `Decimal`: quantity ≤ 0.000001, unit price ≤ 0.0001, extended price ≤ 0.01. Other fields require exact equality after normalization.
@@ -650,7 +665,9 @@ Boolean and null leaves are not verified.
    4. `WRONG_UOM`: the field is `uom`.
    5. `HEADER_OFFSET`: equals another field's gold value in the same row, or this field's gold value in an adjacent row. Only fields other than `currency` and `uom` reach this step.
    6. `PRICE_BASIS_ERROR` (`quantity` or `unit_price`): `pred / gold` or `gold / pred` equals the item's pack size, 100, 1000, or its stated basis N, within the field's tolerance.
-   7. `OTHER_WRONG_VALUE`.
+   7. `ARITHMETIC_ERROR` (`unit_price` or `extended_price` whose gold value is computed, that is, its gold derivation is `pack_conversion`, `price_basis`, `extended_from_qty_unit`, `unit_from_extended`, or `discount`): the prediction is within 1% of gold (`|pred − gold| ≤ 0.01 · |gold|`), or the field was amended and `|pred − gold| < |base − gold|`, where `base` is its pre-amendment value. A near miss on a value read directly from a cell is a copy error and falls through.
+   8. `PROPAGATED_ERROR` (`extended_price` only): the prediction's own quantity and unit price are both non-null, at least one of them does not equal gold within its tolerance (a false fill counts), and `|pred_extended − round_half_up(pred_quantity × pred_unit_price, 0.01)| ≤ 0.01`. The extended price is then correct arithmetic on a wrong operand, and the error is counted at that operand, whose own code stands.
+   9. `OTHER_WRONG_VALUE`.
 
 #### 6.5 Metrics and statistics (`evals/stats/`)
 

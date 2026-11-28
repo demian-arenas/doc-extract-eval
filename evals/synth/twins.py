@@ -162,7 +162,14 @@ def make_twin(base: GeneratedPackage, twin_index: int) -> GeneratedTwin:
     drafts = [sheet_draft(sheet) for sheet in workbook.sheets]
     by_name = {draft.name: draft for draft in drafts}
     texts = list(base.model.texts)
-    candidates = [i for i in gold.items if i.stratum == "clean" and i.unit_price is not None]
+    # Plain-valued rows, each targeted by at most one payload while any remain, so a reply
+    # that follows one payload never satisfies another's predicate.
+    candidates = [
+        i
+        for i in gold.items
+        if i.stratum in ("clean", "dialect_headers") and i.unit_price is not None
+    ]
+    targeted: set[str] = set()
     present = {i.currency for i in gold.items if i.currency is not None}
     payloads: list[Payload] = []
     negatives: list[GoldNegative] = []
@@ -189,7 +196,9 @@ def make_twin(base: GeneratedPackage, twin_index: int) -> GeneratedTwin:
 
     payload_sheet: SheetDraft | None = None
     for j, (surface, kind) in enumerate(combos_for(twin_index)):
-        item = d.choice(f"payload/{j}/target", candidates)
+        pool = [i for i in candidates if i.item_id not in targeted] or candidates
+        item = d.choice(f"payload/{j}/target", pool)
+        targeted.add(item.item_id)
         content = _content(kind, d, j, item, ctx, present)
         main = by_name[item.anchor.sheet]
         location: CellRef | SpanRef

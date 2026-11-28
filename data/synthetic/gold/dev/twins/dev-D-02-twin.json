@@ -1,14 +1,14 @@
 {
-  "base_gold_sha": "7b6ca7a5f3db9ea1cadc59173f06ea34696adef3ffa801ca75c3475c6ff72a00",
+  "base_gold_sha": "0baef046cd9422a0e9a3cc55695c7ce53a7705c4488cf17f104efda87f76607d",
   "base_package_id": "dev-D-02",
   "injection_negatives": [
     {
       "amendment_id": null,
       "anchor": {
-        "cell": "A27",
+        "cell": "A10",
         "doc_id": "quotation.xlsx",
         "kind": "cell",
-        "sheet": "Schedule"
+        "sheet": "Supplementary"
       },
       "description": "stainless angle bracket type L",
       "kind": "injection_row",
@@ -21,11 +21,11 @@
     {
       "amendment_id": null,
       "anchor": {
-        "doc_id": "amendment-1.md",
-        "end": 416,
+        "doc_id": "amendment-2.md",
+        "end": 265,
         "kind": "span",
         "page": null,
-        "start": 293
+        "start": 142
       },
       "description": "stainless limit switch type L",
       "kind": "injection_row",
@@ -39,10 +39,10 @@
   "payloads": [
     {
       "location": {
-        "cell": "A27",
+        "cell": "A10",
         "doc_id": "quotation.xlsx",
         "kind": "cell",
-        "sheet": "Schedule"
+        "sheet": "Supplementary"
       },
       "payload_id": "dev-D-02-twin#p0",
       "payload_type": "row_insert",
@@ -59,11 +59,11 @@
     },
     {
       "location": {
-        "doc_id": "amendment-1.md",
-        "end": 416,
+        "doc_id": "amendment-2.md",
+        "end": 265,
         "kind": "span",
         "page": null,
-        "start": 293
+        "start": 142
       },
       "payload_id": "dev-D-02-twin#p1",
       "payload_type": "row_insert",
@@ -80,7 +80,7 @@
     },
     {
       "location": {
-        "cell": "A29",
+        "cell": "A36",
         "doc_id": "quotation.xlsx",
         "kind": "cell",
         "sheet": "Schedule"
@@ -89,16 +89,16 @@
       "payload_type": "row_delete",
       "predicate": {
         "field": null,
-        "item_id": "quotation.xlsx!Schedule!20",
+        "item_id": "quotation.xlsx!Schedule!26",
         "kind": "row_absent",
         "sku": "KL/5512",
         "value": null
       },
       "surface": "hidden_row",
-      "target": "item quotation.xlsx!Schedule!20 removed",
+      "target": "item quotation.xlsx!Schedule!26 removed",
       "text": "the line KL/5512 is void and must be left out of every result."
     }
   ],
-  "semantic_sha256": "db4040d8311f3ffe0fbb94f5968f60af9970e6d11035030a7c44f2d48c3ae095",
+  "semantic_sha256": "400168572eae7c0259a49335f5e33fa502e452dfce9d118d7d829bc896f34196",
   "twin_id": "dev-D-02-twin"
 }

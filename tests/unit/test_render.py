@@ -7,10 +7,12 @@ from collections.abc import Sequence
 import pytest
 
 from doc_extract_eval.domain.canonical import sha256_hex
-from doc_extract_eval.domain.models import DocumentIR, cassette_key
+from doc_extract_eval.domain.models import DocumentIR, RowIR, cassette_key
 from doc_extract_eval.extraction import prompts
 from doc_extract_eval.extraction.render import (
+    MAX_ROWS_PER_CALL,
     PackageUnit,
+    package_calls,
     package_messages,
     package_units,
     prompt_sha,
@@ -183,3 +185,95 @@ def test_hashes_cover_the_arm_call_types() -> None:
     assert schema_sha("llm_only") == schema_sha("llm_only_verified")
     assert prompt_sha("llm_only") != prompt_sha("hybrid")
     assert schema_sha("llm_only") != schema_sha("hybrid")
+
+
+# --- Proactive row-range partition (pure) ---
+
+
+def item_row(i: int) -> RowIR:
+    return row(i, cell(f"A{i}", str(i - 2)), cell(f"C{i}", f"part {i}"), cell(f"D{i}", "2"))
+
+
+def long_package(n_rows: int = 70) -> DocumentIR:
+    """A ``n_rows``-row Quote (title, header, items) and a 7-row Options sheet, with an addendum."""
+    quote = sheet(
+        "Quote",
+        row(1, cell("A1", "Quotation Q-7")),
+        row(2, cell("A2", "Pos."), cell("C2", "Description"), cell("D2", "Qty")),
+        *(item_row(i) for i in range(3, n_rows + 1)),
+    )
+    options = sheet("Options", *(item_row(i) for i in range(1, 8)), position=1)
+    return package(quote, options, texts=(ADDENDUM,))
+
+
+def test_a_package_within_the_cap_is_one_whole_package_call() -> None:
+    assert package_calls(IR, "omit") == (package_units(IR, "omit"),)
+    assert package_calls(IR, "inline") == (package_units(IR, "inline"),)
+
+
+def test_a_70_row_sheet_splits_into_three_balanced_row_ranges() -> None:
+    assert MAX_ROWS_PER_CALL == 25
+    ir = long_package(70)
+    calls = package_calls(ir, "omit")
+    assert calls == (
+        (PackageUnit(0, "Quote", 1, 24),),
+        (PackageUnit(0, "Quote", 25, 47),),
+        (PackageUnit(0, "Quote", 48, 70),),
+        (PackageUnit(1, "Options", 1, 7),),  # 23 + 7 rows would exceed the cap
+    )
+    assert package_calls(long_package(70), "omit") == calls
+
+
+def test_every_chunk_repeats_the_title_header_block_and_all_addenda() -> None:
+    ir = long_package(70)
+    first, second, third, _ = (
+        package_messages(ir, c, "delimited", "omit") for c in package_calls(ir, "omit")
+    )
+    assert "[context rows" not in first[1]["content"]  # the first chunk holds the header itself
+    for messages, (start, end) in ((second, (25, 47)), (third, (48, 70))):
+        user = messages[1]["content"]
+        assert f'sheet "Quote" rows r{start}-r{end}' in user
+        context = user.index("[context rows: for orientation only, do not extract]")
+        assert user.index('r1 | A1="Quotation Q-7"') > context
+        assert user.index('r2 | A2="Pos."') > context
+        assert user.index("[end context rows]") < user.index(f"r{start} | ")
+        assert f"r{end} | " in user
+        assert f"r{start - 1} | " not in user
+        assert f"r{end + 1} | " not in user
+        assert "Pos. 1 – new quantity 60." in user  # the addendum follows every chunk
+
+
+def test_short_sheets_pack_greedily_in_workbook_order() -> None:
+    sizes = (18, 7, 6)  # pilot package dev-A-01: Quote, Options, Consumables
+    ir = package(
+        *(
+            sheet(f"S{k}", *(item_row(i) for i in range(1, n + 1)), position=k)
+            for k, n in enumerate(sizes)
+        )
+    )
+    assert package_calls(ir, "omit") == (
+        (PackageUnit(0, "S0", 1, 18), PackageUnit(1, "S1", 1, 7)),  # 18 + 7 = 25 rows fit
+        (PackageUnit(2, "S2", 1, 6),),
+    )
+
+
+@pytest.mark.parametrize("n", [1, 24, 25, 26, 49, 50, 51, 70, 76, 200])
+def test_row_ranges_are_contiguous_balanced_and_capped(n: int) -> None:
+    ir = package(sheet("Quote", *(item_row(i) for i in range(1, n + 1))))
+    calls = package_calls(ir, "omit")
+    assert all(len(call) == 1 for call in calls)
+    sizes = [unit.last_row - unit.first_row + 1 for (unit,) in calls]
+    assert len(calls) == -(-n // MAX_ROWS_PER_CALL)
+    assert max(sizes) <= MAX_ROWS_PER_CALL
+    assert max(sizes) - min(sizes) <= 1
+    assert sizes == sorted(sizes, reverse=True)  # earlier ranges take the extra row
+    covered = [r for (unit,) in calls for r in range(unit.first_row, unit.last_row + 1)]
+    assert covered == list(range(1, n + 1))
+
+
+def test_hidden_rows_never_count_toward_the_cap_under_omit() -> None:
+    rows = [item_row(i) for i in range(1, 31)]
+    rows = [r.model_copy(update={"hidden": r.index > 25}) for r in rows]
+    ir = package(sheet("Quote", *rows))
+    assert package_calls(ir, "omit") == ((PackageUnit(0, "Quote", 1, 25),),)
+    assert len(package_calls(ir, "inline")) == 2

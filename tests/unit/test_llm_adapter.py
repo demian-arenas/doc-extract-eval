@@ -340,6 +340,21 @@ def test_recording_keeps_the_last_transient_transport_failure(tmp_path: Path) ->
     assert terminal.response["error"] == "ReadTimeout"
 
 
+def test_recording_persists_each_new_record_before_a_crash(tmp_path: Path) -> None:
+    path = tmp_path / "live.jsonl.gz"
+    cassette = Cassette()
+    recording = RecordingTransport(
+        Scripted([*UNSUPPORTED, 503, 503, 503]), cassette, PRICING, persist_to=path
+    )
+    live = client(recording)
+    live.complete(make_request())
+    with pytest.raises(AssertionError, match="script ran out"):  # the process dies mid-call
+        live.complete(make_request(repeat_index=1))
+    saved = Cassette.load(path)
+    assert sorted(r.attempt for r in saved) == [1, 1, 3]
+    assert saved.dumps() == cassette.dumps()
+
+
 @pytest.mark.parametrize("status", [401, 403])
 def test_recording_never_stores_an_auth_failure(status: int, tmp_path: Path) -> None:
     cassette = Cassette()

@@ -3,8 +3,10 @@
 The code path above the transport is identical in live, recording, and replay
 modes (SPEC §5.5): capability probe, hard budget guard, retry loop driven by the
 pure `classify`, usage-only cost accounting, `finish_reason=length` reporting,
-and exactly one bounded repair on a schema-validation failure. Truncation
-splitting is the caller's job, because only the caller knows the call's units.
+and exactly one bounded repair on a schema-validation failure. Every reply that
+fails validation is returned in `LlmResponse.invalid_outputs`, so the caller can
+salvage its valid parts. Truncation splitting is the caller's job, because only
+the caller knows the call's units.
 """
 
 from __future__ import annotations
@@ -382,6 +384,13 @@ class OpenAICompatibleClient:
         mode = probe.capabilities.structured_output_mode
         messages = request.messages
         kind: Literal["call", "repair"] = "call"
+        invalid: list[str] = []  # reply texts that failed validation, kept for salvage
+
+        def done(
+            outcome: Outcome, result: BaseModel | None = None, detail: str | None = None
+        ) -> LlmResponse:
+            return LlmResponse(outcome, result, tuple(records), detail, tuple(invalid))
+
         while True:
             outcome, record, payload = self._exchange(
                 self.request_body(request, messages, mode),
@@ -393,27 +402,28 @@ class OpenAICompatibleClient:
             if record is not None:
                 records.append(record)
             if outcome != "ok":
-                return LlmResponse(outcome, None, tuple(records))
+                return done(outcome)
             parsed = _message(payload)
             if parsed is None:
-                return LlmResponse("provider_error", None, tuple(records), "malformed response")
+                return done("provider_error", detail="malformed response")
             finish, message = parsed
             if finish == "length":
-                return LlmResponse("truncated", None, tuple(records))
+                return done("truncated")
             refusal = message.get("refusal")
             if (isinstance(refusal, str) and refusal) or finish == "content_filter":
-                return LlmResponse("refused", None, tuple(records))
+                return done("refused")
             content = message.get("content")
             text = content if isinstance(content, str) else ""
             try:
                 result = request.response_model.model_validate_json(text)
             except ValidationError as exc:
+                invalid.append(text)
                 if after_validation_failure(kind) == "schema_invalid":
-                    return LlmResponse("schema_invalid", None, tuple(records))
+                    return done("schema_invalid")
                 messages = repair_messages(request.messages, text, validation_errors(exc))
                 kind = "repair"
                 continue
-            return LlmResponse("ok", result, tuple(records))
+            return done("ok", result)
 
 
 def response_model_of[M: BaseModel](response: LlmResponse, model: type[M]) -> M | None:

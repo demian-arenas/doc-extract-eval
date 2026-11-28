@@ -568,7 +568,9 @@ class EscalationUnit(DomainModel):
     rows: tuple[int, ...]
     clause: SpanRef | None
     rule_f2: Dec
-    outcome: Literal["sent", "budget_exceeded", "provider_error", "output_truncated"]
+    outcome: Literal[
+        "sent", "budget_exceeded", "provider_error", "output_truncated", "schema_invalid"
+    ]
 
 
 class ReconciliationEntry(DomainModel):

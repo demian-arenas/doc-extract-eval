@@ -12,3 +12,14 @@
 #
 # Entries are added when a model is selected and approved (ADR-003); without an
 # entry, both `replay` and `live` runs refuse to start.
+
+# M1 (ADR-003): the only SPEC §6.6 M1-role candidate; strict json_schema probe passed, and
+# the model page documents a 1,050,000-token context window. `low` effort is pinned so
+# reasoning tokens (billed as output) stay small and every run sends the same effort.
+["gpt-6-luna"]
+input_per_1m = "0.10"
+cached_input_per_1m = "0.01"
+output_per_1m = "0.50"
+reasoning_effort = "low"
+source = "https://developers.openai.com/api/docs/pricing (standard tier) and https://developers.openai.com/api/docs/models/gpt-6-luna"
+verified_on = "2026-11-28"

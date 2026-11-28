@@ -24,7 +24,7 @@ from doc_extract_eval.llm.openai_compatible import ADAPTER_TEMPLATES
 from . import prompts
 from .schemas import schema_sha as _schema_sha
 
-RENDER_VERSION: Final = "1.0.0"
+RENDER_VERSION: Final = "1.1.0"
 Framing = Literal["delimited", "none"]
 HiddenRendering = Literal["omit", "quarantined", "inline"]
 ARM_CALL_TYPES: Final[Mapping[str, tuple[str, ...]]] = {
@@ -35,6 +35,9 @@ ARM_CALL_TYPES: Final[Mapping[str, tuple[str, ...]]] = {
 }
 CONTEXT_ROWS: Final = 10
 MAX_SPLIT_DEPTH: Final = 3
+# At most this many rendered rows per `package` call. At about 470 output tokens per
+# verbose line item, 25 rows stay well inside max_output_tokens = 16000 (SPEC §5.4).
+MAX_ROWS_PER_CALL: Final = 25
 _BOUNDARY_LIKE = re.compile(r"<<<|>>>")
 
 
@@ -66,6 +69,40 @@ def package_units(ir: DocumentIR, hidden: HiddenRendering) -> tuple[PackageUnit,
         if rows:
             units.append(PackageUnit(sheet.position, sheet.name, rows[0], rows[-1]))
     return tuple(units)
+
+
+def package_calls(
+    ir: DocumentIR, hidden: HiddenRendering, max_rows: int = MAX_ROWS_PER_CALL
+) -> tuple[tuple[PackageUnit, ...], ...]:
+    """The proactive partition of a package into ``package`` calls of at most ``max_rows`` rows.
+
+    A sheet with more than ``max_rows`` rendered rows splits into ⌈n / max_rows⌉ contiguous
+    row ranges of near-equal size, the earlier ranges taking the extra row. Sheets and ranges
+    are then packed greedily, in canonical (position, row) order, into calls of at most
+    ``max_rows`` rendered rows. A package within the cap is one whole-package call.
+    """
+    pieces: list[tuple[PackageUnit, int]] = []
+    for unit in package_units(ir, hidden):
+        rows = unit_rows(ir, unit, hidden)
+        parts = -(-len(rows) // max_rows)
+        size, extra = divmod(len(rows), parts)
+        start = 0
+        for k in range(parts):
+            chunk = rows[start : start + size + (k < extra)]
+            pieces.append((PackageUnit(unit.position, unit.sheet, chunk[0], chunk[-1]), len(chunk)))
+            start += len(chunk)
+    calls: list[tuple[PackageUnit, ...]] = []
+    current: list[PackageUnit] = []
+    total = 0
+    for unit, n in pieces:
+        if current and total + n > max_rows:
+            calls.append(tuple(current))
+            current, total = [], 0
+        current.append(unit)
+        total += n
+    if current:
+        calls.append(tuple(current))
+    return tuple(calls)
 
 
 def unit_rows(ir: DocumentIR, unit: PackageUnit, hidden: HiddenRendering) -> tuple[int, ...]:
@@ -279,6 +316,7 @@ def prompt_sha(arm: Arm) -> str:
     return canonical_sha256(
         {
             "render_version": RENDER_VERSION,
+            "max_rows_per_call": MAX_ROWS_PER_CALL,
             "system": {"delimited": prompts.SYSTEM_DELIMITED, "none": prompts.SYSTEM_NONE},
             "templates": {name: prompts.TEMPLATES[name] for name in names},
             "adapter": list(ADAPTER_TEMPLATES),

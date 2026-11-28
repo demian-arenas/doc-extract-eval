@@ -10,16 +10,36 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Context, Decimal
 from fractions import Fraction
+from pathlib import Path
 
 from pydantic import JsonValue
 
+from doc_extract_eval.domain.canonical import canonical_json, canonical_sha256
 from evals.schemas import ArmMetrics, EvalReport
 from evals.stats.protocol import REPORT_QUANTUM, n_final, n_required, noninferiority_power
 from evals.synth.splits import pilot_ids
 
 PILOT_ARM = "llm_only"
+PILOT_LOG = Path("evals/results/pilot_log.jsonl")  # every evaluated pilot, accepted or not
+# The stamp fields that identify what a logged pilot ran: data, prompts, scorer, model, spend.
+LOGGED_STAMP = (
+    "git_commit",
+    "git_dirty",
+    "dataset_manifest_sha",
+    "prompt_sha",
+    "schema_sha",
+    "scorer_version",
+    "provider_mode",
+    "recorded_from",
+    "model_requested",
+    "models_returned",
+    "pricing_sha",
+    "cost_usd",
+    "n_llm_calls",
+)
 F1_MIN = Decimal("0.80")
 F1_MAX = Decimal("0.97")
 OTHER_WRONG_VALUE_SHARE_MAX = Decimal("0.20")
@@ -116,3 +136,22 @@ def pilot_summary(report: EvalReport) -> PilotSummary:
     if arm is None:
         raise ValueError(f"pilot needs the {PILOT_ARM} arm in the report")
     return summarize(arm, len(pilot_ids()))
+
+
+def log_pilot(
+    root: Path, report: EvalReport, summary: PilotSummary, now: datetime | None = None
+) -> Path:
+    """Append one pilot evaluation to the pilot log (ADR-003: every pilot is logged)."""
+    stamp = report.stamp.model_dump(mode="json")
+    entry: dict[str, JsonValue] = {
+        "logged_at": (now or datetime.now(UTC)).isoformat(),
+        "report_id": report.report_id,
+        "metrics_sha256": canonical_sha256(report.metrics),
+        "stamp": {name: stamp[name] for name in LOGGED_STAMP},
+        "summary": summary.as_json(),
+    }
+    path = root / PILOT_LOG
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("ab") as handle:
+        handle.write(canonical_json(entry) + b"\n")
+    return path

@@ -17,8 +17,13 @@ from doc_extract_eval.llm.cassette import CassetteMissError
 from doc_extract_eval.llm.client import ProviderAuthError
 from evals.runner import lock, report
 from evals.runner.git import GitError
-from evals.runner.pilot import pilot_summary
-from evals.runner.results import DirtyTreeError, ResultWriter, verify_results
+from evals.runner.pilot import log_pilot, pilot_summary
+from evals.runner.results import (
+    DirtyTreeError,
+    NotReproducibleError,
+    ResultWriter,
+    verify_results,
+)
 from evals.runner.run import (
     ARMS,
     DEFAULT_RUN_BUDGET_USD,
@@ -80,6 +85,11 @@ def _parser() -> argparse.ArgumentParser:
     runner = _add_run(commands)
     piloting = commands.add_parser("pilot", help="pilot acceptance and power (ADR-003)")
     piloting.add_argument("--report", type=Path, required=True, help="a pilot EvalReport JSON")
+    piloting.add_argument(
+        "--log",
+        action="store_true",
+        help="append this evaluation to the pilot log, accepted or not",
+    )
 
     lock_parser = commands.add_parser("lock", help="pre-registration lock")
     lock_sub = lock_parser.add_subparsers(dest="lock_command", required=True)
@@ -188,6 +198,10 @@ def _run(args: argparse.Namespace) -> int:
         print(f"run: {error}")
         print("Fix: check LLM_API_KEY for the configured LLM_BASE_URL; nothing was scored.")
         return 2
+    except NotReproducibleError as error:
+        print(f"run: {error}")
+        print("Explain: the cassette was saved; compare its records with the replayed runs.")
+        return 2
     path = writer.write(result)
     for arm, metrics in sorted(result.metrics.arms.items()):
         f1 = metrics.f1["overall"]
@@ -196,14 +210,18 @@ def _run(args: argparse.Namespace) -> int:
         print(f"run: {arm}: F1 {shown}, units {json.dumps(units, sort_keys=True)}")
     print(f"run: wrote {path} (cost_usd {result.stamp.cost_usd})")
     if args.provider_mode == "live":
+        print(f"run: record→replay reproduced all {result.stamp.n_packages} recorded runs")
         print("Next: commit the cassette, then rerun with --provider-mode replay to track it.")
     return 0
 
 
 def _pilot(args: argparse.Namespace) -> int:
     data = json.loads((args.root / args.report).read_bytes())
-    summary = pilot_summary(EvalReport.model_validate(data))
+    evaluated = EvalReport.model_validate(data)
+    summary = pilot_summary(evaluated)
     print(json.dumps(summary.as_json(), indent=2, sort_keys=True))
+    if args.log:
+        print(f"pilot: logged to {log_pilot(args.root, evaluated, summary).relative_to(args.root)}")
     if summary.accepted:
         print("pilot: accepted")
         return 0

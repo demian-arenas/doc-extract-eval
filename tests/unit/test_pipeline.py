@@ -90,9 +90,23 @@ def test_hidden_content_is_reported_but_never_rendered_under_omit() -> None:
     assert 12 not in quote_unit.rows
 
 
-def _sent_keys(arm: str) -> list[str]:
-    transport = Scripted([*UNSUPPORTED, *FAILING])
-    run_arm(IR, config(arm), client(transport))
+def build_long() -> DocumentIR:
+    """A 70-row Quote: the proactive partition sends it as three row-range calls."""
+    quote = sheet(
+        "Quote",
+        row(1, cell("A1", "Quotation")),
+        row(4, cell("A4", "Pos."), cell("C4", "Description"), cell("D4", "Qty")),
+        *(line(i) for i in range(5, 73)),
+    )
+    return package(quote)
+
+
+LONG = build_long()
+
+
+def _sent_keys(arm: str, ir: DocumentIR = IR, calls: int = 1) -> list[str]:
+    transport = Scripted([*UNSUPPORTED, *(FAILING * calls)])
+    run_arm(ir, config(arm), client(transport))
     keys = []
     for request in transport.requests:
         body = httpx.Response(200, content=request.content).json()
@@ -102,6 +116,12 @@ def _sent_keys(arm: str) -> list[str]:
 
 def test_verified_arm_sends_byte_identical_requests() -> None:
     assert _sent_keys("llm_only") == _sent_keys("llm_only_verified")
+
+
+def test_verified_arm_sends_byte_identical_chunked_requests() -> None:
+    plain = _sent_keys("llm_only", LONG, calls=3)
+    assert len(plain) == 2 + 3 * 3  # two probe exchanges, then three attempts per chunk
+    assert plain == _sent_keys("llm_only_verified", LONG, calls=3)
 
 
 def test_verified_result_is_verify_of_the_llm_only_result() -> None:
@@ -168,3 +188,19 @@ def test_truncation_splits_by_sheet_then_rows_to_depth_three() -> None:
         PackageUnit(0, "Quote", 4, 11),
         PackageUnit(2, "Notes", 1, 1),
     )
+
+
+def test_long_sheet_is_pre_split_before_any_call_and_halving_still_applies() -> None:
+    adapter = AlwaysTruncated()
+    outcome = execute_arm(LONG, config(), adapter)
+    # The 70 rendered rows go out as three proactive row ranges (24, 23, 23), never as one call.
+    chunks = [f'sheet "Quote" rows r{a}-r{b}' for a, b in ((1, 26), (27, 49), (50, 72))]
+    assert "all" not in adapter.scopes
+    assert adapter.scopes[0] == chunks[0]
+    assert [scope for scope in adapter.scopes if scope in chunks] == chunks
+    # Reactive halving is the safety net inside each range: depth 3 leaves of 2-4 rows.
+    units = outcome.result.escalation_units
+    assert {u.outcome for u in units} == {"output_truncated"}
+    assert len(units) == 3 * 8
+    assert max(len(u.rows) for u in units) <= 4
+    assert [r for u in units for r in u.rows] == [1, *range(4, 73)]

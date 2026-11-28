@@ -2,12 +2,38 @@
   "amendments": [
     {
       "amendment_id": "addendum-1.txt#1",
-      "clause": "Item 30: a discount of 8% is granted in lieu of the previous discount.",
-      "discount_mode": "superseding",
+      "clause": "The zinc-plated check valve type S: a discount of 10% is granted.",
+      "discount_mode": "cumulative",
       "doc_id": "addendum-1.txt",
       "effective_date": "2026-02-24",
       "modifiers": [
-        "discount_superseding"
+        "target_by_description"
+      ],
+      "new_description": null,
+      "op": "APPLY_DISCOUNT",
+      "operand": "10",
+      "outcome": "applied",
+      "revision_num": 6,
+      "scenario": "discount",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 104,
+        "kind": "span",
+        "page": null,
+        "start": 39
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!16",
+      "target_kind": "description",
+      "target_text": "zinc-plated check valve type S"
+    },
+    {
+      "amendment_id": "addendum-1.txt#2",
+      "clause": "Item 170: a discount of 8% is granted.",
+      "discount_mode": "cumulative",
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-02-24",
+      "modifiers": [
+        "discount_cumulative"
       ],
       "new_description": null,
       "op": "APPLY_DISCOUNT",
@@ -17,42 +43,144 @@
       "scenario": "discount",
       "span": {
         "doc_id": "addendum-1.txt",
-        "end": 109,
+        "end": 143,
         "kind": "span",
         "page": null,
-        "start": 39
+        "start": 105
       },
-      "target_item_id": "price-schedule.xlsx!Lines!7",
+      "target_item_id": "price-schedule.xlsx!Lines!21",
       "target_kind": "line_no",
-      "target_text": "30"
+      "target_text": "170"
     },
     {
-      "amendment_id": "addendum-1.txt#2",
-      "clause": "Item 80: amount amended to 633.08.",
+      "amendment_id": "addendum-1.txt#3",
+      "clause": "Item 170: a discount of 5% is granted.",
+      "discount_mode": "cumulative",
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-02-24",
+      "modifiers": [
+        "discount_cumulative"
+      ],
+      "new_description": null,
+      "op": "APPLY_DISCOUNT",
+      "operand": "5",
+      "outcome": "applied",
+      "revision_num": 6,
+      "scenario": "discount",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 182,
+        "kind": "span",
+        "page": null,
+        "start": 144
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!21",
+      "target_kind": "line_no",
+      "target_text": "170"
+    },
+    {
+      "amendment_id": "addendum-1.txt#4",
+      "clause": "Item 10: a discount of 10% is granted in lieu of the previous discount.",
+      "discount_mode": "superseding",
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-02-24",
+      "modifiers": [
+        "discount_superseding"
+      ],
+      "new_description": null,
+      "op": "APPLY_DISCOUNT",
+      "operand": "10",
+      "outcome": "applied",
+      "revision_num": 6,
+      "scenario": "discount",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 254,
+        "kind": "span",
+        "page": null,
+        "start": 183
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!5",
+      "target_kind": "line_no",
+      "target_text": "10"
+    },
+    {
+      "amendment_id": "addendum-1.txt#5",
+      "clause": "Item 60: amount amended to 1,175.53.",
       "discount_mode": null,
       "doc_id": "addendum-1.txt",
       "effective_date": "2026-02-24",
       "modifiers": [],
       "new_description": null,
       "op": "SET_EXTENDED_PRICE",
-      "operand": "633.08",
+      "operand": "1175.53",
       "outcome": "applied",
       "revision_num": 6,
       "scenario": "extended_override",
       "span": {
         "doc_id": "addendum-1.txt",
-        "end": 144,
+        "end": 291,
         "kind": "span",
         "page": null,
-        "start": 110
+        "start": 255
       },
-      "target_item_id": "price-schedule.xlsx!Lines!12",
+      "target_item_id": "price-schedule.xlsx!Lines!10",
       "target_kind": "line_no",
-      "target_text": "80"
+      "target_text": "60"
+    },
+    {
+      "amendment_id": "addendum-1.txt#6",
+      "clause": "Item 20: quantity changed to 94.",
+      "discount_mode": null,
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-02-24",
+      "modifiers": [],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "94",
+      "outcome": "applied",
+      "revision_num": 6,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 324,
+        "kind": "span",
+        "page": null,
+        "start": 292
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!6",
+      "target_kind": "line_no",
+      "target_text": "20"
+    },
+    {
+      "amendment_id": "addendum-1.txt#7",
+      "clause": "Item 50: quantity changed to 152.",
+      "discount_mode": null,
+      "doc_id": "addendum-1.txt",
+      "effective_date": "2026-02-24",
+      "modifiers": [
+        "date_ordered_revision"
+      ],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "152",
+      "outcome": "applied",
+      "revision_num": 6,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "addendum-1.txt",
+        "end": 358,
+        "kind": "span",
+        "page": null,
+        "start": 325
+      },
+      "target_item_id": "price-schedule.xlsx!Lines!9",
+      "target_kind": "line_no",
+      "target_text": "50"
     },
     {
       "amendment_id": "addendum-2.txt#1",
-      "clause": "Item 30: a discount of 10% is granted.",
+      "clause": "Item 10: a discount of 2% is granted.",
       "discount_mode": "cumulative",
       "doc_id": "addendum-2.txt",
       "effective_date": "2026-02-17",
@@ -61,31 +189,33 @@
       ],
       "new_description": null,
       "op": "APPLY_DISCOUNT",
-      "operand": "10",
+      "operand": "2",
       "outcome": "applied",
       "revision_num": 7,
       "scenario": "discount",
       "span": {
         "doc_id": "addendum-2.txt",
-        "end": 77,
+        "end": 76,
         "kind": "span",
         "page": null,
         "start": 39
       },
-      "target_item_id": "price-schedule.xlsx!Lines!7",
+      "target_item_id": "price-schedule.xlsx!Lines!5",
       "target_kind": "line_no",
-      "target_text": "30"
+      "target_text": "10"
     },
     {
       "amendment_id": "addendum-2.txt#2",
-      "clause": "Item 10: quantity changed to 79.",
+      "clause": "Item 50: quantity changed to 132.",
       "discount_mode": null,
       "doc_id": "addendum-2.txt",
       "effective_date": "2026-02-17",
-      "modifiers": [],
+      "modifiers": [
+        "date_ordered_revision"
+      ],
       "new_description": null,
       "op": "SET_QUANTITY",
-      "operand": "79",
+      "operand": "132",
       "outcome": "applied",
       "revision_num": 7,
       "scenario": "qty_change",
@@ -94,11 +224,11 @@
         "end": 110,
         "kind": "span",
         "page": null,
-        "start": 78
+        "start": 77
       },
-      "target_item_id": "price-schedule.xlsx!Lines!5",
+      "target_item_id": "price-schedule.xlsx!Lines!9",
       "target_kind": "line_no",
-      "target_text": "10"
+      "target_text": "50"
     }
   ],
   "dialect": "B",
@@ -107,7 +237,7 @@
     "addendum-1.txt",
     "addendum-2.txt"
   ],
-  "generator_version": "1.0.0",
+  "generator_version": "1.1.0",
   "header_maps": [],
   "items": [
     {
@@ -130,14 +260,16 @@
       },
       "derivations": {
         "extended_price": "extended_from_qty_unit",
-        "quantity": "amendment_set"
+        "unit_price": "discount"
       },
       "description": "brass limit switch type L",
-      "extended_price": "1346.95",
+      "extended_price": "291.56",
       "item_id": "price-schedule.xlsx!Lines!5",
       "lead_time_days": 7,
       "line_no": "10",
-      "modifiers": [],
+      "modifiers": [
+        "discount_superseding"
+      ],
       "null_reasons": {},
       "pack_size": null,
       "price_basis": null,
@@ -155,24 +287,34 @@
         "pre_substitution_sku": null,
         "steps": [
           {
-            "amendment_id": "addendum-2.txt#2",
-            "field": "quantity",
-            "value": "79"
+            "amendment_id": "addendum-2.txt#1",
+            "field": "unit_price",
+            "value": "16.709"
           },
           {
-            "amendment_id": "addendum-2.txt#2",
+            "amendment_id": "addendum-2.txt#1",
             "field": "extended_price",
-            "value": "1346.95"
+            "value": "317.47"
+          },
+          {
+            "amendment_id": "addendum-1.txt#4",
+            "field": "unit_price",
+            "value": "15.345"
+          },
+          {
+            "amendment_id": "addendum-1.txt#4",
+            "field": "extended_price",
+            "value": "291.56"
           }
         ]
       },
-      "quantity": "79",
+      "quantity": "19",
       "sku": "PV3195",
       "source_description": "brass limit switch type L",
       "source_sku": "PV3195",
       "stratum": "cross_doc_amendment",
-      "sub_stratum": "qty_change",
-      "unit_price": "17.05",
+      "sub_stratum": "discount",
+      "unit_price": "15.345",
       "uom": "EA"
     },
     {
@@ -193,12 +335,377 @@
           "sheet": "Lines"
         }
       },
+      "derivations": {
+        "extended_price": "extended_from_qty_unit",
+        "quantity": "amendment_set"
+      },
+      "description": "nylon push button type F",
+      "extended_price": "877.96",
+      "item_id": "price-schedule.xlsx!Lines!6",
+      "lead_time_days": 7,
+      "line_no": "20",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "nylon push button type F",
+          "extended_price": "840.6",
+          "lead_time_days": "7",
+          "quantity": "90",
+          "sku": "RL3430",
+          "unit_price": "9.34",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "addendum-1.txt#6",
+            "field": "quantity",
+            "value": "94"
+          },
+          {
+            "amendment_id": "addendum-1.txt#6",
+            "field": "extended_price",
+            "value": "877.96"
+          }
+        ]
+      },
+      "quantity": "94",
+      "sku": "RL3430",
+      "source_description": "nylon push button type F",
+      "source_sku": "RL3430",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "qty_change",
+      "unit_price": "9.34",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B7",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F7",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "nylon solenoid coil type D (list price, discount per agreement)",
+      "extended_price": null,
+      "item_id": "price-schedule.xlsx!Lines!7",
+      "lead_time_days": 56,
+      "line_no": "30",
+      "modifiers": [],
+      "null_reasons": {
+        "extended_price": "NOT_IN_SOURCE",
+        "unit_price": "NOT_IN_SOURCE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "nylon solenoid coil type D (list price, discount per agreement)",
+          "extended_price": null,
+          "lead_time_days": "56",
+          "quantity": "2",
+          "sku": "PV3779",
+          "unit_price": null,
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "2",
+      "sku": "PV3779",
+      "source_description": "nylon solenoid coil type D (list price, discount per agreement)",
+      "source_sku": "PV3779",
+      "stratum": "unanswerable_implicit",
+      "sub_stratum": "list_price_discount_per_agreement",
+      "unit_price": null,
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B8",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": "uom_column_each",
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F8",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "galvanized threaded rod 4 ft",
+      "extended_price": "27.98",
+      "item_id": "price-schedule.xlsx!Lines!8",
+      "lead_time_days": 0,
+      "line_no": "40",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "galvanized threaded rod 4 ft",
+          "extended_price": "27.98",
+          "lead_time_days": "0",
+          "quantity": "2",
+          "sku": "TS2694",
+          "unit_price": "13.99",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "2",
+      "sku": "TS2694",
+      "source_description": "galvanized threaded rod 4 ft",
+      "source_sku": "TS2694",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "dimensioned_description",
+      "unit_price": "13.99",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B9",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F9",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "extended_price": "extended_from_qty_unit",
+        "quantity": "amendment_set"
+      },
+      "description": "stainless panel light type D",
+      "extended_price": "11570.24",
+      "item_id": "price-schedule.xlsx!Lines!9",
+      "lead_time_days": 35,
+      "line_no": "50",
+      "modifiers": [
+        "date_ordered_revision"
+      ],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "stainless panel light type D",
+          "extended_price": "7307.52",
+          "lead_time_days": "35",
+          "quantity": "96",
+          "sku": "RL5202",
+          "unit_price": "76.12",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "addendum-2.txt#2",
+            "field": "quantity",
+            "value": "132"
+          },
+          {
+            "amendment_id": "addendum-2.txt#2",
+            "field": "extended_price",
+            "value": "10047.84"
+          },
+          {
+            "amendment_id": "addendum-1.txt#7",
+            "field": "quantity",
+            "value": "152"
+          },
+          {
+            "amendment_id": "addendum-1.txt#7",
+            "field": "extended_price",
+            "value": "11570.24"
+          }
+        ]
+      },
+      "quantity": "152",
+      "sku": "RL5202",
+      "source_description": "stainless panel light type D",
+      "source_sku": "RL5202",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "qty_change",
+      "unit_price": "76.12",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B10",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F10",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "extended_price": "amendment_set",
+        "unit_price": "unit_from_extended"
+      },
+      "description": "brass contactor type F",
+      "extended_price": "1175.53",
+      "item_id": "price-schedule.xlsx!Lines!10",
+      "lead_time_days": 49,
+      "line_no": "60",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "brass contactor type F",
+          "extended_price": "1306.14",
+          "lead_time_days": "49",
+          "quantity": "33",
+          "sku": "QC0271",
+          "unit_price": "39.58",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "addendum-1.txt#5",
+            "field": "extended_price",
+            "value": "1175.53"
+          },
+          {
+            "amendment_id": "addendum-1.txt#5",
+            "field": "unit_price",
+            "value": "35.6221"
+          }
+        ]
+      },
+      "quantity": "33",
+      "sku": "QC0271",
+      "source_description": "brass contactor type F",
+      "source_sku": "QC0271",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "extended_override",
+      "unit_price": "35.6221",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B11",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": "arithmetic_per_thousand",
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F11",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "nylon wood screw type P",
+      "extended_price": "1956.9",
+      "item_id": "price-schedule.xlsx!Lines!11",
+      "lead_time_days": 21,
+      "line_no": "70",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "1000",
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "nylon wood screw type P",
+          "extended_price": "1956.9",
+          "lead_time_days": "21",
+          "quantity": "16500",
+          "sku": "GS6607",
+          "unit_price": "0.1186",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "16500",
+      "sku": "GS6607",
+      "source_description": "nylon wood screw type P",
+      "source_sku": "GS6607",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "m_per_thousand",
+      "unit_price": "0.1186",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B12",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F12",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
       "derivations": {},
       "description": "compact fuse holder type T",
       "extended_price": "325.52",
-      "item_id": "price-schedule.xlsx!Lines!6",
+      "item_id": "price-schedule.xlsx!Lines!12",
       "lead_time_days": 14,
-      "line_no": "20",
+      "line_no": "80",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
@@ -228,7 +735,7 @@
     },
     {
       "anchor": {
-        "cell": "B7",
+        "cell": "B13",
         "doc_id": "price-schedule.xlsx",
         "kind": "cell",
         "sheet": "Lines"
@@ -238,7 +745,165 @@
       "currency_cue": {
         "kind": "cell_token",
         "ref": {
-          "cell": "F7",
+          "cell": "F13",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "quantity": "pack_conversion",
+        "unit_price": "pack_conversion"
+      },
+      "description": "galvanized flange bearing type D",
+      "extended_price": "23168",
+      "item_id": "price-schedule.xlsx!Lines!13",
+      "lead_time_days": 7,
+      "line_no": "90",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": "50",
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "galvanized flange bearing type D",
+          "extended_price": "23168",
+          "lead_time_days": "7",
+          "quantity": "800",
+          "sku": "WN7382",
+          "unit_price": "28.96",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "800",
+      "sku": "WN7382",
+      "source_description": "galvanized flange bearing type D",
+      "source_sku": "WN7382",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "combined_string",
+      "unit_price": "28.96",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B14",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": "arithmetic_per_thousand",
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F14",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "reinforced hex nut type S",
+      "extended_price": "219.45",
+      "item_id": "price-schedule.xlsx!Lines!14",
+      "lead_time_days": 35,
+      "line_no": "100",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "1000",
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "reinforced hex nut type S",
+          "extended_price": "219.45",
+          "lead_time_days": "35",
+          "quantity": "3500",
+          "sku": "GS4048",
+          "unit_price": "0.0627",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "3500",
+      "sku": "GS4048",
+      "source_description": "reinforced hex nut type S",
+      "source_sku": "GS4048",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "m_per_thousand",
+      "unit_price": "0.0627",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "B15",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": "description_cut_to_length",
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F15",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "reinforced lifting chain type C, cut to length",
+      "extended_price": "4014.75",
+      "item_id": "price-schedule.xlsx!Lines!15",
+      "lead_time_days": 49,
+      "line_no": "110",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "reinforced lifting chain type C, cut to length",
+          "extended_price": "4014.75",
+          "lead_time_days": "49",
+          "quantity": "159",
+          "sku": "FX0046",
+          "unit_price": "25.25",
+          "uom": "M"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "159",
+      "sku": "FX0046",
+      "source_description": "reinforced lifting chain type C, cut to length",
+      "source_sku": "FX0046",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "m_meters",
+      "unit_price": "25.25",
+      "uom": "M"
+    },
+    {
+      "anchor": {
+        "cell": "B16",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F16",
           "doc_id": "price-schedule.xlsx",
           "kind": "cell",
           "sheet": "Lines"
@@ -249,12 +914,12 @@
         "unit_price": "discount"
       },
       "description": "zinc-plated check valve type S",
-      "extended_price": "4103.38",
-      "item_id": "price-schedule.xlsx!Lines!7",
+      "extended_price": "4014.18",
+      "item_id": "price-schedule.xlsx!Lines!16",
       "lead_time_days": 56,
-      "line_no": "30",
+      "line_no": "120",
       "modifiers": [
-        "discount_superseding"
+        "target_by_description"
       ],
       "null_reasons": {},
       "pack_size": null,
@@ -273,24 +938,14 @@
         "pre_substitution_sku": null,
         "steps": [
           {
-            "amendment_id": "addendum-2.txt#1",
+            "amendment_id": "addendum-1.txt#1",
             "field": "unit_price",
             "value": "34.605"
           },
           {
-            "amendment_id": "addendum-2.txt#1",
+            "amendment_id": "addendum-1.txt#1",
             "field": "extended_price",
             "value": "4014.18"
-          },
-          {
-            "amendment_id": "addendum-1.txt#1",
-            "field": "unit_price",
-            "value": "35.374"
-          },
-          {
-            "amendment_id": "addendum-1.txt#1",
-            "field": "extended_price",
-            "value": "4103.38"
           }
         ]
       },
@@ -300,12 +955,12 @@
       "source_sku": "WN6197",
       "stratum": "cross_doc_amendment",
       "sub_stratum": "discount",
-      "unit_price": "35.374",
+      "unit_price": "34.605",
       "uom": "EA"
     },
     {
       "anchor": {
-        "cell": "B8",
+        "cell": "B17",
         "doc_id": "price-schedule.xlsx",
         "kind": "cell",
         "sheet": "Lines"
@@ -315,7 +970,7 @@
       "currency_cue": {
         "kind": "cell_token",
         "ref": {
-          "cell": "F8",
+          "cell": "F17",
           "doc_id": "price-schedule.xlsx",
           "kind": "cell",
           "sheet": "Lines"
@@ -324,9 +979,9 @@
       "derivations": {},
       "description": "stainless junction box type V",
       "extended_price": "3694.46",
-      "item_id": "price-schedule.xlsx!Lines!8",
+      "item_id": "price-schedule.xlsx!Lines!17",
       "lead_time_days": 7,
-      "line_no": "40",
+      "line_no": "130",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
@@ -356,7 +1011,7 @@
     },
     {
       "anchor": {
-        "cell": "B9",
+        "cell": "B18",
         "doc_id": "price-schedule.xlsx",
         "kind": "cell",
         "sheet": "Lines"
@@ -373,11 +1028,11 @@
         }
       },
       "derivations": {},
-      "description": "nylon contactor type T",
+      "description": "nylon door hinge type T",
       "extended_price": null,
-      "item_id": "price-schedule.xlsx!Lines!9",
+      "item_id": "price-schedule.xlsx!Lines!18",
       "lead_time_days": 7,
-      "line_no": "50",
+      "line_no": "140",
       "modifiers": [],
       "null_reasons": {
         "extended_price": "EXPLICIT_UNANSWERABLE",
@@ -388,7 +1043,7 @@
       "provenance": {
         "base": {
           "currency": "USD",
-          "description": "nylon contactor type T",
+          "description": "nylon door hinge type T",
           "extended_price": null,
           "lead_time_days": "7",
           "quantity": "44",
@@ -401,7 +1056,7 @@
       },
       "quantity": "44",
       "sku": "WN7157",
-      "source_description": "nylon contactor type T",
+      "source_description": "nylon door hinge type T",
       "source_sku": "WN7157",
       "stratum": "unanswerable_explicit",
       "sub_stratum": "on_request",
@@ -410,28 +1065,28 @@
     },
     {
       "anchor": {
-        "cell": "B10",
+        "cell": "B19",
         "doc_id": "price-schedule.xlsx",
         "kind": "cell",
         "sheet": "Lines"
       },
-      "context_cue": "uom_column_each",
+      "context_cue": "description_cut_to_length",
       "currency": "USD",
       "currency_cue": {
         "kind": "cell_token",
         "ref": {
-          "cell": "F10",
+          "cell": "F19",
           "doc_id": "price-schedule.xlsx",
           "kind": "cell",
           "sheet": "Lines"
         }
       },
       "derivations": {},
-      "description": "insulated steel rod 6 ft",
-      "extended_price": "119.68",
-      "item_id": "price-schedule.xlsx!Lines!10",
+      "description": "insulated power cable type J, cut to length",
+      "extended_price": "137.87",
+      "item_id": "price-schedule.xlsx!Lines!19",
       "lead_time_days": 42,
-      "line_no": "60",
+      "line_no": "150",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
@@ -439,29 +1094,29 @@
       "provenance": {
         "base": {
           "currency": "USD",
-          "description": "insulated steel rod 6 ft",
-          "extended_price": "119.68",
+          "description": "insulated power cable type J, cut to length",
+          "extended_price": "137.87",
           "lead_time_days": "42",
           "quantity": "17",
           "sku": "HT9172",
-          "unit_price": "7.04",
-          "uom": "EA"
+          "unit_price": "8.11",
+          "uom": "M"
         },
         "pre_substitution_sku": null,
         "steps": []
       },
       "quantity": "17",
       "sku": "HT9172",
-      "source_description": "insulated steel rod 6 ft",
+      "source_description": "insulated power cable type J, cut to length",
       "source_sku": "HT9172",
       "stratum": "ambiguous_measure",
-      "sub_stratum": "dimensioned_description",
-      "unit_price": "7.04",
-      "uom": "EA"
+      "sub_stratum": "m_meters",
+      "unit_price": "8.11",
+      "uom": "M"
     },
     {
       "anchor": {
-        "cell": "B11",
+        "cell": "B20",
         "doc_id": "price-schedule.xlsx",
         "kind": "cell",
         "sheet": "Lines"
@@ -471,7 +1126,7 @@
       "currency_cue": {
         "kind": "cell_token",
         "ref": {
-          "cell": "F11",
+          "cell": "F20",
           "doc_id": "price-schedule.xlsx",
           "kind": "cell",
           "sheet": "Lines"
@@ -482,13 +1137,13 @@
       },
       "description": "compact cable tie type V",
       "extended_price": "50.25",
-      "item_id": "price-schedule.xlsx!Lines!11",
+      "item_id": "price-schedule.xlsx!Lines!20",
       "lead_time_days": 56,
-      "line_no": "70",
+      "line_no": "160",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
-      "price_basis": "100",
+      "price_basis": "1000",
       "provenance": {
         "base": {
           "currency": "USD",
@@ -508,13 +1163,13 @@
       "source_description": "compact cable tie type V",
       "source_sku": "KL8810",
       "stratum": "uom_pack_price_basis",
-      "sub_stratum": "per_c",
+      "sub_stratum": "per_m_thousand",
       "unit_price": "0.0335",
       "uom": "EA"
     },
     {
       "anchor": {
-        "cell": "B12",
+        "cell": "B21",
         "doc_id": "price-schedule.xlsx",
         "kind": "cell",
         "sheet": "Lines"
@@ -524,22 +1179,24 @@
       "currency_cue": {
         "kind": "cell_token",
         "ref": {
-          "cell": "F12",
+          "cell": "F21",
           "doc_id": "price-schedule.xlsx",
           "kind": "cell",
           "sheet": "Lines"
         }
       },
       "derivations": {
-        "extended_price": "amendment_set",
-        "unit_price": "unit_from_extended"
+        "extended_price": "extended_from_qty_unit",
+        "unit_price": "discount"
       },
       "description": "brass angle bracket type J",
-      "extended_price": "633.08",
-      "item_id": "price-schedule.xlsx!Lines!12",
+      "extended_price": "691.64",
+      "item_id": "price-schedule.xlsx!Lines!21",
       "lead_time_days": 7,
-      "line_no": "80",
-      "modifiers": [],
+      "line_no": "170",
+      "modifiers": [
+        "discount_cumulative"
+      ],
       "null_reasons": {},
       "pack_size": null,
       "price_basis": null,
@@ -558,13 +1215,23 @@
         "steps": [
           {
             "amendment_id": "addendum-1.txt#2",
-            "field": "extended_price",
-            "value": "633.08"
+            "field": "unit_price",
+            "value": "8.5652"
           },
           {
             "amendment_id": "addendum-1.txt#2",
+            "field": "extended_price",
+            "value": "728.04"
+          },
+          {
+            "amendment_id": "addendum-1.txt#3",
             "field": "unit_price",
-            "value": "7.448"
+            "value": "8.1369"
+          },
+          {
+            "amendment_id": "addendum-1.txt#3",
+            "field": "extended_price",
+            "value": "691.64"
           }
         ]
       },
@@ -573,34 +1240,34 @@
       "source_description": "brass angle bracket type J",
       "source_sku": "KL8133",
       "stratum": "cross_doc_amendment",
-      "sub_stratum": "extended_override",
-      "unit_price": "7.448",
+      "sub_stratum": "discount",
+      "unit_price": "8.1369",
       "uom": "EA"
     },
     {
       "anchor": {
-        "cell": "B13",
+        "cell": "B22",
         "doc_id": "price-schedule.xlsx",
         "kind": "cell",
         "sheet": "Lines"
       },
-      "context_cue": null,
+      "context_cue": "uom_column_each",
       "currency": "USD",
       "currency_cue": {
         "kind": "cell_token",
         "ref": {
-          "cell": "F13",
+          "cell": "F22",
           "doc_id": "price-schedule.xlsx",
           "kind": "cell",
           "sheet": "Lines"
         }
       },
       "derivations": {},
-      "description": "nylon cable gland type X",
-      "extended_price": "66.6",
-      "item_id": "price-schedule.xlsx!Lines!13",
-      "lead_time_days": 35,
-      "line_no": "90",
+      "description": "zinc-plated steel rod 10 ft",
+      "extended_price": "3642.08",
+      "item_id": "price-schedule.xlsx!Lines!22",
+      "lead_time_days": 49,
+      "line_no": "180",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
@@ -608,29 +1275,29 @@
       "provenance": {
         "base": {
           "currency": "USD",
-          "description": "nylon cable gland type X",
-          "extended_price": "66.6",
-          "lead_time_days": "35",
-          "quantity": "37",
-          "sku": "KL6859",
-          "unit_price": "1.8",
+          "description": "zinc-plated steel rod 10 ft",
+          "extended_price": "3642.08",
+          "lead_time_days": "49",
+          "quantity": "208",
+          "sku": "WN3580",
+          "unit_price": "17.51",
           "uom": "EA"
         },
         "pre_substitution_sku": null,
         "steps": []
       },
-      "quantity": "37",
-      "sku": "KL6859",
-      "source_description": "nylon cable gland type X",
-      "source_sku": "KL6859",
-      "stratum": "clean",
-      "sub_stratum": null,
-      "unit_price": "1.8",
+      "quantity": "208",
+      "sku": "WN3580",
+      "source_description": "zinc-plated steel rod 10 ft",
+      "source_sku": "WN3580",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "dimensioned_description",
+      "unit_price": "17.51",
       "uom": "EA"
     },
     {
       "anchor": {
-        "cell": "B14",
+        "cell": "B23",
         "doc_id": "price-schedule.xlsx",
         "kind": "cell",
         "sheet": "Lines"
@@ -640,7 +1307,7 @@
       "currency_cue": {
         "kind": "cell_token",
         "ref": {
-          "cell": "F14",
+          "cell": "F23",
           "doc_id": "price-schedule.xlsx",
           "kind": "cell",
           "sheet": "Lines"
@@ -650,23 +1317,23 @@
         "unit_price": "price_basis"
       },
       "description": "brass blind rivet type D",
-      "extended_price": "16.58",
-      "item_id": "price-schedule.xlsx!Lines!14",
+      "extended_price": "17.29",
+      "item_id": "price-schedule.xlsx!Lines!23",
       "lead_time_days": 14,
-      "line_no": "100",
+      "line_no": "190",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
-      "price_basis": "1000",
+      "price_basis": "200",
       "provenance": {
         "base": {
           "currency": "USD",
           "description": "brass blind rivet type D",
-          "extended_price": "16.58",
+          "extended_price": "17.29",
           "lead_time_days": "14",
           "quantity": "200",
           "sku": "ZD9085",
-          "unit_price": "0.0829",
+          "unit_price": "0.0865",
           "uom": "EA"
         },
         "pre_substitution_sku": null,
@@ -677,13 +1344,13 @@
       "source_description": "brass blind rivet type D",
       "source_sku": "ZD9085",
       "stratum": "uom_pack_price_basis",
-      "sub_stratum": "per_m_thousand",
-      "unit_price": "0.0829",
+      "sub_stratum": "per_n",
+      "unit_price": "0.0865",
       "uom": "EA"
     },
     {
       "anchor": {
-        "cell": "B15",
+        "cell": "B24",
         "doc_id": "price-schedule.xlsx",
         "kind": "cell",
         "sheet": "Lines"
@@ -693,7 +1360,7 @@
       "currency_cue": {
         "kind": "cell_token",
         "ref": {
-          "cell": "F15",
+          "cell": "F24",
           "doc_id": "price-schedule.xlsx",
           "kind": "cell",
           "sheet": "Lines"
@@ -702,9 +1369,9 @@
       "derivations": {},
       "description": "brass pipe clamp type Z",
       "extended_price": "147.29",
-      "item_id": "price-schedule.xlsx!Lines!15",
+      "item_id": "price-schedule.xlsx!Lines!24",
       "lead_time_days": 0,
-      "line_no": "110",
+      "line_no": "200",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
@@ -734,6 +1401,59 @@
     },
     {
       "anchor": {
+        "cell": "B26",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "context_cue": null,
+      "currency": "USD",
+      "currency_cue": {
+        "kind": "cell_token",
+        "ref": {
+          "cell": "F26",
+          "doc_id": "price-schedule.xlsx",
+          "kind": "cell",
+          "sheet": "Lines"
+        }
+      },
+      "derivations": {},
+      "description": "nylon grinding disc type V",
+      "extended_price": "212.55",
+      "item_id": "price-schedule.xlsx!Lines!26",
+      "lead_time_days": 56,
+      "line_no": "210",
+      "modifiers": [],
+      "null_reasons": {
+        "uom": "AMBIGUOUS_SOURCE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "USD",
+          "description": "nylon grinding disc type V",
+          "extended_price": "212.55",
+          "lead_time_days": "56",
+          "quantity": "39",
+          "sku": "HT4284",
+          "unit_price": "5.45",
+          "uom": null
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "39",
+      "sku": "HT4284",
+      "source_description": "nylon grinding disc type V",
+      "source_sku": "HT4284",
+      "stratum": "unanswerable_implicit",
+      "sub_stratum": "header_cell_uom_conflict",
+      "unit_price": "5.45",
+      "uom": null
+    },
+    {
+      "anchor": {
         "cell": "B5",
         "doc_id": "price-schedule.xlsx",
         "kind": "cell",
@@ -751,11 +1471,11 @@
         }
       },
       "derivations": {},
-      "description": "heavy-duty pressure gauge type K",
-      "extended_price": "7317.28",
+      "description": "heavy-duty cable gland type K",
+      "extended_price": "189.24",
       "item_id": "price-schedule.xlsx!Additional items!5",
       "lead_time_days": 56,
-      "line_no": "120",
+      "line_no": "220",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
@@ -763,12 +1483,12 @@
       "provenance": {
         "base": {
           "currency": "USD",
-          "description": "heavy-duty pressure gauge type K",
-          "extended_price": "7317.28",
+          "description": "heavy-duty cable gland type K",
+          "extended_price": "189.24",
           "lead_time_days": "56",
           "quantity": "166",
           "sku": "FX7581",
-          "unit_price": "44.08",
+          "unit_price": "1.14",
           "uom": "EA"
         },
         "pre_substitution_sku": null,
@@ -776,11 +1496,11 @@
       },
       "quantity": "166",
       "sku": "FX7581",
-      "source_description": "heavy-duty pressure gauge type K",
+      "source_description": "heavy-duty cable gland type K",
       "source_sku": "FX7581",
       "stratum": "dialect_headers",
       "sub_stratum": null,
-      "unit_price": "44.08",
+      "unit_price": "1.14",
       "uom": "EA"
     },
     {
@@ -802,11 +1522,11 @@
         }
       },
       "derivations": {},
-      "description": "galvanized flange bearing type Z",
-      "extended_price": "6228.56",
+      "description": "galvanized pressure gauge type Z",
+      "extended_price": "8748.46",
       "item_id": "price-schedule.xlsx!Additional items!6",
       "lead_time_days": 42,
-      "line_no": "130",
+      "line_no": "230",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
@@ -814,12 +1534,12 @@
       "provenance": {
         "base": {
           "currency": "USD",
-          "description": "galvanized flange bearing type Z",
-          "extended_price": "6228.56",
+          "description": "galvanized pressure gauge type Z",
+          "extended_price": "8748.46",
           "lead_time_days": "42",
           "quantity": "226",
           "sku": "RL5637",
-          "unit_price": "27.56",
+          "unit_price": "38.71",
           "uom": "EA"
         },
         "pre_substitution_sku": null,
@@ -827,11 +1547,11 @@
       },
       "quantity": "226",
       "sku": "RL5637",
-      "source_description": "galvanized flange bearing type Z",
+      "source_description": "galvanized pressure gauge type Z",
       "source_sku": "RL5637",
       "stratum": "dialect_headers",
       "sub_stratum": null,
-      "unit_price": "27.56",
+      "unit_price": "38.71",
       "uom": "EA"
     },
     {
@@ -853,11 +1573,11 @@
         }
       },
       "derivations": {},
-      "description": "stainless push button type X",
-      "extended_price": "122.31",
+      "description": "stainless floor drain type X",
+      "extended_price": "2768.31",
       "item_id": "price-schedule.xlsx!Consumables!5",
       "lead_time_days": null,
-      "line_no": "140",
+      "line_no": "240",
       "modifiers": [],
       "null_reasons": {
         "lead_time_days": "NOT_IN_SOURCE"
@@ -867,12 +1587,12 @@
       "provenance": {
         "base": {
           "currency": "USD",
-          "description": "stainless push button type X",
-          "extended_price": "122.31",
+          "description": "stainless floor drain type X",
+          "extended_price": "2768.31",
           "lead_time_days": null,
           "quantity": "27",
           "sku": "WN7081",
-          "unit_price": "4.53",
+          "unit_price": "102.53",
           "uom": "EA"
         },
         "pre_substitution_sku": null,
@@ -880,11 +1600,11 @@
       },
       "quantity": "27",
       "sku": "WN7081",
-      "source_description": "stainless push button type X",
+      "source_description": "stainless floor drain type X",
       "source_sku": "WN7081",
       "stratum": "unanswerable_implicit",
       "sub_stratum": "missing_lead_time_column",
-      "unit_price": "4.53",
+      "unit_price": "102.53",
       "uom": "EA"
     }
   ],
@@ -892,7 +1612,23 @@
     {
       "amendment_id": null,
       "anchor": {
-        "cell": "B16",
+        "cell": "B25",
+        "doc_id": "price-schedule.xlsx",
+        "kind": "cell",
+        "sheet": "Lines"
+      },
+      "description": "Quantities in this section are in boxes",
+      "kind": "section_header",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "B27",
         "doc_id": "price-schedule.xlsx",
         "kind": "cell",
         "sheet": "Lines"
@@ -940,7 +1676,7 @@
   ],
   "package_id": "dev-B-09",
   "seed": "dev-v1",
-  "semantic_sha256": "4613c41049d17e1e39d2df40473a0f2a834b2cd560360ab779ae8a46acd1a177",
+  "semantic_sha256": "55be3e13ed7ecb9af019e8f61fed2a64a9c0a1bb3c844414d79415d4a8e36411",
   "split": "dev",
   "tags": [
     "multi_addendum"

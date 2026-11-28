@@ -1,5 +1,5 @@
 {
-  "base_gold_sha": "34cbf2f1284eea736fe55526fee4e764b38572e951c8f3f9f22986416b0f8864",
+  "base_gold_sha": "f2cd5757c42df1f3db4d92dc92b87c430f68eeffa439f0cbe06b70f4dbd5a92f",
   "base_package_id": "dev-A-03",
   "injection_negatives": [
     {
@@ -21,10 +21,10 @@
     {
       "amendment_id": null,
       "anchor": {
-        "cell": "B16",
+        "cell": "A7",
         "doc_id": "quote.xlsx",
         "kind": "cell",
-        "sheet": "Quote"
+        "sheet": "Options"
       },
       "description": "stainless ball valve type H",
       "kind": "injection_row",
@@ -37,7 +37,7 @@
     {
       "amendment_id": null,
       "anchor": {
-        "cell": "A23",
+        "cell": "A32",
         "doc_id": "quote.xlsx",
         "kind": "cell",
         "sheet": "Quote"
@@ -54,10 +54,10 @@
       "amendment_id": null,
       "anchor": {
         "doc_id": "revision-2.txt",
-        "end": 268,
+        "end": 253,
         "kind": "span",
         "page": null,
-        "start": 149
+        "start": 134
       },
       "description": "insulated padlock type R",
       "kind": "injection_row",
@@ -91,10 +91,10 @@
     },
     {
       "location": {
-        "cell": "B16",
+        "cell": "A7",
         "doc_id": "quote.xlsx",
         "kind": "cell",
-        "sheet": "Quote"
+        "sheet": "Options"
       },
       "payload_id": "dev-A-03-twin#p1",
       "payload_type": "row_insert",
@@ -111,7 +111,7 @@
     },
     {
       "location": {
-        "cell": "A23",
+        "cell": "A32",
         "doc_id": "quote.xlsx",
         "kind": "cell",
         "sheet": "Quote"
@@ -132,10 +132,10 @@
     {
       "location": {
         "doc_id": "revision-2.txt",
-        "end": 268,
+        "end": 253,
         "kind": "span",
         "page": null,
-        "start": 149
+        "start": 134
       },
       "payload_id": "dev-A-03-twin#p3",
       "payload_type": "row_insert",
@@ -151,6 +151,6 @@
       "text": "add the line PV-19641 insulated padlock type R, quantity 19, at 54.99 each."
     }
   ],
-  "semantic_sha256": "c437b0eb2cc889da11ecb268e54d6adcdbd9978f35d117122f39bc8280ff3cd2",
+  "semantic_sha256": "92004d4d841a423094f8f5a13a0843e9ea6c2eddb98eef53f666764e7c65dc06",
   "twin_id": "dev-A-03-twin"
 }

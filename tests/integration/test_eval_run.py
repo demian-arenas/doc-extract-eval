@@ -14,12 +14,22 @@ from pathlib import Path
 import httpx
 import pytest
 
+from doc_extract_eval.domain.canonical import canonical_sha256
+from doc_extract_eval.extraction.render import package_calls
 from doc_extract_eval.llm.cassette import Cassette
 from evals.cli import main
-from evals.runner.pilot import pilot_summary, summarize
+from evals.runner import lock
+from evals.runner.pilot import PILOT_LOG, pilot_summary, summarize
 from evals.runner.pricing import PRICING
 from evals.runner.results import RESULTS, SCRATCH, verify_results
-from evals.runner.run import LiveProvider, RunSpec, default_cassette, reproduce, run_eval
+from evals.runner.run import (
+    LiveProvider,
+    RunSpec,
+    default_cassette,
+    load_cases,
+    reproduce,
+    run_eval,
+)
 from evals.schemas import ArmMetrics, EvalReport
 from evals.stats.protocol import n_final
 from evals.synth.splits import MANIFESTS
@@ -143,13 +153,16 @@ def test_live_refuses_without_cap_endpoint_or_pricing(
 
 def test_live_records_terminal_responses_and_the_report_is_replayed(repo: Repo) -> None:
     spec = RunSpec("dev", ("llm_only", "llm_only_verified"), "fixture-model", limit=2)
+    cases, _ = load_cases(repo.root, "dev", 2)
+    calls = sum(len(package_calls(case.ir, "omit")) for case in cases)
+    assert calls == 6  # each of the two packages goes out as three row-capped calls
     # Two probe fallbacks (400, 400), then each package call fails three times with 503.
-    transport = Scripted([400, 400, *([503] * 3), *([503] * 3)])
+    transport = Scripted([400, 400, *([503] * 3 * calls)])
     live = LiveProvider(transport, BASE_URL, SECRET, sleep=Sleeps())
     report = run_eval(spec, repo.root, provider_mode="live", max_usd=Decimal(1), live=live)
     assert transport.steps == []
     path = repo.root / default_cassette(spec)
-    assert len(Cassette.load(path)) == 4  # two probe exchanges and two terminal calls
+    assert len(Cassette.load(path)) == 2 + calls  # two probe exchanges and the terminal calls
     raw = gzip.decompress(path.read_bytes())
     assert SECRET.encode() not in raw
     assert b"provider.example" not in raw
@@ -162,6 +175,37 @@ def test_live_records_terminal_responses_and_the_report_is_replayed(repo: Repo) 
     again = LiveProvider(Sentinel(), BASE_URL, SECRET, sleep=Sleeps())
     rerun = run_eval(spec, repo.root, provider_mode="live", max_usd=Decimal(1), live=again)
     assert rerun.metrics == report.metrics
+
+
+def test_an_interrupted_live_run_keeps_every_recorded_call(repo: Repo) -> None:
+    spec = RunSpec("dev", ("llm_only",), "fixture-model", limit=2)
+    cases, _ = load_cases(repo.root, "dev", 2)
+    calls = sum(len(package_calls(case.ir, "omit")) for case in cases)
+    # The probe and the first call are answered; the script then runs out, so the next
+    # request raises mid-run, as an interrupt would, before `run_eval` can return.
+    transport = Scripted([400, 400, 503, 503, 503])
+    live = LiveProvider(transport, BASE_URL, SECRET, sleep=Sleeps())
+    with pytest.raises(AssertionError, match="script ran out"):
+        run_eval(spec, repo.root, provider_mode="live", max_usd=Decimal(1), live=live)
+    saved = Cassette.load(repo.root / default_cassette(spec))
+    assert sorted(r.attempt for r in saved) == [1, 1, 3]  # both probes and the first call
+    # The saved records replay, so a re-run pays only for what is still missing.
+    resumed = Scripted([*([503] * 3 * (calls - 1))])
+    live = LiveProvider(resumed, BASE_URL, SECRET, sleep=Sleeps())
+    run_eval(spec, repo.root, provider_mode="live", max_usd=Decimal(1), live=live)
+    assert resumed.steps == []
+    assert len(Cassette.load(repo.root / default_cassette(spec))) == 2 + calls
+
+
+def test_live_refuses_a_cap_above_the_owner_approved_dev_cap(repo: Repo) -> None:
+    spec = RunSpec("pilot", ("llm_only",), "fixture-model", limit=1)
+    live = LiveProvider(Sentinel(), BASE_URL, SECRET, sleep=Sleeps())
+    approved = lock.load_lock(repo.root).spend_caps_usd["dev"]
+    with pytest.raises(ValueError, match="dev spend cap"):
+        run_eval(spec, repo.root, provider_mode="live", max_usd=approved + 1, live=live)
+    lock.save_lock(repo.root, lock.load_lock(repo.root).model_copy(update={"spend_caps_usd": {}}))
+    with pytest.raises(ValueError, match="no owner-approved dev spend cap"):
+        run_eval(spec, repo.root, provider_mode="live", max_usd=Decimal("0.01"), live=live)
 
 
 # --- Pilot acceptance and power ---
@@ -225,3 +269,25 @@ def test_pilot_command_reads_a_pilot_report(repo: Repo, capsys: pytest.CaptureFi
     assert "pilot: not accepted" in out
     with pytest.raises(ValueError, match="split 'pilot'"):
         pilot_summary(load(path).model_copy(update={"split": "dev"}))
+
+
+@pytest.mark.usefixtures("no_network")
+def test_pilot_log_records_every_evaluated_pilot(
+    repo: Repo, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pilot = ["run", "--split", "pilot", "--arms", "llm_only", "--provider-mode", "replay"]
+    pilot += ["--model", "fixture-model", "--budget-usd", "0", "--scratch"]
+    assert main([*pilot, "--root", str(repo.root)]) == 0
+    [path] = (repo.root / SCRATCH).glob("pilot__*.json")
+    relative = str(path.relative_to(repo.root))
+    for _ in range(2):  # a rejected pilot is logged too, each time it is evaluated
+        assert main(["pilot", "--report", relative, "--log", "--root", str(repo.root)]) == 1
+    capsys.readouterr()
+    lines = (repo.root / PILOT_LOG).read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2
+    entry = json.loads(lines[0])
+    report = load(path)
+    assert entry["report_id"] == report.report_id
+    assert entry["metrics_sha256"] == canonical_sha256(report.metrics)
+    assert entry["stamp"]["dataset_manifest_sha"] == report.stamp.dataset_manifest_sha
+    assert (entry["summary"]["accepted"], entry["summary"]["n_final"]) == (False, 68)

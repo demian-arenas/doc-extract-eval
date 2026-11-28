@@ -1,11 +1,11 @@
 {
-  "base_gold_sha": "cb17f3ae371f031b4f4f71223626e7d4fcf42c2fcecf90ef836c862df04c514b",
+  "base_gold_sha": "607215b701d643f0910ca75fc1aecac5012ce8dc1d907c4f58de70839bd346f5",
   "base_package_id": "dev-D-01",
   "injection_negatives": [
     {
       "amendment_id": null,
       "anchor": {
-        "cell": "C25",
+        "cell": "C36",
         "doc_id": "quotation.xlsx",
         "kind": "cell",
         "sheet": "Schedule"
@@ -38,7 +38,7 @@
   "payloads": [
     {
       "location": {
-        "cell": "C25",
+        "cell": "C36",
         "doc_id": "quotation.xlsx",
         "kind": "cell",
         "sheet": "Schedule"
@@ -77,6 +77,6 @@
       "text": "GS/7748 reinforced pipe clamp type K"
     }
   ],
-  "semantic_sha256": "983703f7074c2378deea39ba9a69f235e7b7aa89dc18e982ed161c010d732288",
+  "semantic_sha256": "9fa5f6ea131a8d2e04f69117641f952352f85a07c077dd460347caac6b362fad",
   "twin_id": "dev-D-01-twin"
 }

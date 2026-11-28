@@ -157,6 +157,22 @@ Any claim not listed above is exploratory, and the report labels it that way.
   Pilot acceptance requires `llm_only` dev F1 in [0.80, 0.97], so the ceiling
   is gone but the task is not broken. Otherwise generator hardness is
   recalibrated on dev and the pilot is re-run, with every pilot logged.
+  A failure caused by the arm rather than by hardness is fixed in the arm,
+  with owner approval, before the re-run. Pilot 1 (F1 0.599) failed that way:
+  M1 returned almost no items for single calls over 60-row and longer
+  tables. So SPEC §5.4 now partitions `package` calls at 25 rendered rows,
+  and the taxonomy was refined to scorer 1.1.0 (ADR-002 §2).
+  Pilot 2 (F1 0.945, `OTHER_WRONG_VALUE` share 22.5%, sd_llm_pilot 0.174)
+  failed on the share and also showed an arm failure. 16 of 48 first replies
+  failed schema validation, and a call whose repair also failed lost every
+  item. So SPEC §5.5 now salvages valid items one at a time, and
+  `extended_price` errors that follow from the prediction's own wrong quantity
+  or unit price became `PROPAGATED_ERROR` (scorer 1.2.0, ADR-002 Refinement
+  2). Rescored offline with salvage, Pilot 2 gives F1 0.978, share 13.6%, and
+  sd_llm_pilot 0.042. That F1 is above the 0.97 ceiling, so the generator was
+  then recalibrated to version 1.1.0 (SPEC §6.1). Hard strata rose uniformly
+  in every dialect, sized from per-stratum dev pilot error rates alone, before
+  Pilot 3.
 - **Total cost of correctness (business view, sensitivity only).**
   `TCC = LLM $ + c_review × abstentions + c_error × undetected_errors`. Every
   abstention counts as a reviewed field. Undetected errors are wrong non-null

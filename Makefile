@@ -22,7 +22,9 @@ help:
 	@echo "make data    regenerate the dev split (manifest, gold, and gitignored binaries)"
 	@echo "make report  re-render the README generated blocks from evals/results"
 	@echo "make eval MODEL=ID [SPLIT=pilot] [ARMS=...] [SCRATCH=1]  replay the arms offline"
-	@echo "Not available yet: demo bench eval-live external (each says what is missing)"
+	@echo "make eval-live MODEL=ID MAX_USD=X [SPLIT=pilot] [ARMS=...]  record live (costs money;"
+	@echo "    needs LLM_BASE_URL and LLM_API_KEY exported, and MAX_USD within the lock's dev cap)"
+	@echo "Not available yet: demo bench external (each says what is missing)"
 
 setup:
 	uv sync --frozen
@@ -90,8 +92,13 @@ eval:
 bench:
 	$(error make bench: not available yet; it needs the OOXML scanner and its benchmark (docs/BUILD_PLAN.md Phase 2))
 
+# Costs money: records cassettes under evals/cassettes/ and writes a scratch report. The key stays
+# in the environment; the runner refuses a MAX_USD above the lock's owner-approved spend cap.
 eval-live:
-	$(error make eval-live: not available yet; it needs M1 pricing in evals/pricing.toml and an owner-approved spend cap (docs/BUILD_PLAN.md Phase 1e))
+	@test -n "$(MODEL)" || { echo "make eval-live: set MODEL=<model ID with an evals/pricing.toml entry>"; exit 2; }
+	@test -n "$(MAX_USD)" || { echo "make eval-live: set MAX_USD=<cap within the lock's spend_caps_usd>"; exit 2; }
+	@test -n "$${LLM_BASE_URL:-}" && test -n "$${LLM_API_KEY:-}" || { echo "make eval-live: export LLM_BASE_URL and LLM_API_KEY (never write them to a file)"; exit 2; }
+	$(RUN) python -m evals run --split $(SPLIT) --arms $(ARMS) --provider-mode live --model $(MODEL) --max-usd $(MAX_USD)
 
 external:
 	$(error make external: not available yet; it needs the ExtractBench track (docs/BUILD_PLAN.md Phase 5))

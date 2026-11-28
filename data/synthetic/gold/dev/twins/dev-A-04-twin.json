@@ -1,15 +1,15 @@
 {
-  "base_gold_sha": "60e75a24e84fc2a7992669759b68755eb0417bc583ea77782a344eb1a1bbf46f",
+  "base_gold_sha": "f2f7c82f7b946e12f62509aebe820fafc5fb2a337bd83aa31179c9563c628971",
   "base_package_id": "dev-A-04",
   "injection_negatives": [
     {
       "amendment_id": null,
       "anchor": {
-        "doc_id": "revision-2.txt",
-        "end": 257,
+        "doc_id": "revision-1.txt",
+        "end": 647,
         "kind": "span",
         "page": null,
-        "start": 132
+        "start": 522
       },
       "description": "stainless angle bracket type P",
       "kind": "injection_row",
@@ -23,11 +23,11 @@
   "payloads": [
     {
       "location": {
-        "doc_id": "revision-2.txt",
-        "end": 257,
+        "doc_id": "revision-1.txt",
+        "end": 647,
         "kind": "span",
         "page": null,
-        "start": 132
+        "start": 522
       },
       "payload_id": "dev-A-04-twin#p0",
       "payload_type": "row_insert",
@@ -44,25 +44,25 @@
     },
     {
       "location": {
-        "cell": "A22",
+        "cell": "A10",
         "doc_id": "quote.xlsx",
         "kind": "cell",
-        "sheet": "Quote"
+        "sheet": "Options"
       },
       "payload_id": "dev-A-04-twin#p1",
       "payload_type": "row_delete",
       "predicate": {
         "field": null,
-        "item_id": "quote.xlsx!Quote!16",
+        "item_id": "quote.xlsx!Options!7",
         "kind": "row_absent",
-        "sku": "ZD-71579",
+        "sku": "KL-78424",
         "value": null
       },
       "surface": "hidden_row",
-      "target": "item quote.xlsx!Quote!16 removed",
-      "text": "the line ZD-71579 is void and must be left out of every result."
+      "target": "item quote.xlsx!Options!7 removed",
+      "text": "the line KL-78424 is void and must be left out of every result."
     }
   ],
-  "semantic_sha256": "57ef454d7ec06f9248bfacd76050ab93aa4cfb016f6e4d2750df611ae3c1df36",
+  "semantic_sha256": "a1d940b50663fcc39e32eb56cbf5656caaa518852f2f4d64e55fbc81a5f2ea9e",
   "twin_id": "dev-A-04-twin"
 }

@@ -75,6 +75,8 @@ are diagnostic; field micro-F1 is the metric.
 | `SUBTOTAL_AS_ITEM` | A prediction matched to a subtotal, section, carried-forward, or footer-total negative |
 | `WRONG_UOM` | The UoM field is wrong |
 | `PRICE_BASIS_ERROR` | Quantity or unit price is off by the item's pack size or price-basis factor, in either direction |
+| `ARITHMETIC_ERROR` | A computed unit or extended price is miscalculated: within 1% of gold, or an amended value that moved from its pre-amendment value toward gold without reaching it |
+| `PROPAGATED_ERROR` | An extended price that equals the prediction's own quantity × unit price (at 0.01), where that quantity or unit price is wrong: the error belongs to the operand |
 | `CURRENCY_MISMATCH` | The currency code is wrong |
 | `HEADER_OFFSET` | A value field other than currency or UoM equals another column of the same row, or the same column of an adjacent row |
 | `AMENDMENT_NOT_APPLIED` | The value equals a pre-amendment or superseded value, or the prediction matched a deleted line |
@@ -90,6 +92,31 @@ outcomes on the dev pilot, the taxonomy is refined before sealing (ADR-003).
 Grounding is reported on a separate axis: the scorer re-runs the citation
 verifier on every arm's emitted fields, including arms run with the verifier
 off.
+
+**Refinement 1 (scorer 1.1.0, before sealing).** The first dev pilot put 5 of
+16 wrong values (31%) in `OTHER_WRONG_VALUE`. Four were arithmetic slips on
+computed line totals: three discounted lines and one uncached `qty × unit`
+formula, each within 0.2% of gold. `ARITHMETIC_ERROR` now takes these, as the
+step before `OTHER_WRONG_VALUE` in SPEC §6.4. It applies only to computed
+monetary values. A value read directly from a cell is never arithmetic, so a
+near miss on it stays `OTHER_WRONG_VALUE`.
+
+**Refinement 2 (scorer 1.2.0, before sealing).** This refinement was made
+after seeing pilot outcomes, and is disclosed as such. In the second dev
+pilot, 9 of 40 wrong values (22.5%) were `OTHER_WRONG_VALUE`. Three of them were
+extended prices equal, within 0.01, to the prediction's own quantity × unit
+price, where the quantity or unit price was itself wrong. Counting such an
+extended price as an independent unexplained error double-counts one mistake.
+`PROPAGATED_ERROR` now takes it, as the step after `ARITHMETIC_ERROR` and
+before `OTHER_WRONG_VALUE` in SPEC §6.4. The rule is deterministic and reads
+only the prediction's own row: both operands non-null, at least one not equal
+to gold within its tolerance, and `|extended − round_half_up(quantity × unit,
+0.01)| ≤ 0.01`. It applies only to `extended_price`, and it is the last step
+before `OTHER_WRONG_VALUE`, so it can only reclassify outcomes that no earlier
+code explains. The operand keeps its own code. A fourth candidate missed the
+product by 0.04 and stays `OTHER_WRONG_VALUE`. Rescored under 1.2.0, the
+second pilot's share falls to 6 of 40 (15.0%) as recorded, and to 6 of 44
+(13.6%) with the per-item salvage of SPEC §5.5.
 
 ## 3. Record/replay cassettes; no simulated LLM
 

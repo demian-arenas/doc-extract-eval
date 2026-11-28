@@ -287,10 +287,42 @@ LINE_FIELD_NAMES = (
 )
 
 
-def to_line_item(item: LlmLineItem, workbook_id: str) -> LineItem:
-    """Map one validated LLM item onto the product `LineItem`."""
+FIELD_MODELS: dict[str, type[_LlmField]] = {
+    "sku": LlmText,
+    "description": LlmText,
+    "quantity": LlmDecimal,
+    "uom": LlmUom,
+    "unit_price": LlmDecimal,
+    "extended_price": LlmDecimal,
+    "currency": LlmCurrency,
+    "lead_time_days": LlmInteger,
+}
+SCHEMA_INVALID_FIELD: dict[str, Any] = {
+    "value": None,
+    "status": "abstained",
+    "source": "llm",
+    "evidence": (),
+    "derivation": None,
+    "abstain_reason": AbstainReason.SCHEMA_INVALID,
+    "proposed_value": None,
+}
+
+
+def to_line_item(
+    item: LlmLineItem, workbook_id: str, invalid: frozenset[str] = frozenset()
+) -> LineItem:
+    """Map one validated LLM item onto the product `LineItem`.
+
+    Fields named in ``invalid`` failed validation even after the repair; they
+    abstain `SCHEMA_INVALID` whatever placeholder ``item`` carries for them.
+    """
     anchor = CellRef(doc_id=workbook_id, sheet=item.anchor_sheet, cell=item.anchor_cell)
-    fields = {name: map_field(name, getattr(item, name), workbook_id) for name in LINE_FIELD_NAMES}
+    fields = {
+        name: SCHEMA_INVALID_FIELD
+        if name in invalid
+        else map_field(name, getattr(item, name), workbook_id)
+        for name in LINE_FIELD_NAMES
+    }
     return LineItem.model_validate(
         {
             "item_id": item_id_for(anchor),

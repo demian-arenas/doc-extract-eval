@@ -2,77 +2,205 @@
   "amendments": [
     {
       "amendment_id": "change-note-1.txt#1",
-      "clause": "Line 5: article 1632-J is exchanged for 3595-N (zinc-plated drill bit set type K).",
+      "clause": "Line 11: total price set to 2.858,89.",
       "discount_mode": null,
       "doc_id": "change-note-1.txt",
       "effective_date": "2026-04-05",
       "modifiers": [],
-      "new_description": "zinc-plated drill bit set type K",
-      "op": "SUBSTITUTE_ITEM",
-      "operand": "3595-N",
+      "new_description": null,
+      "op": "SET_EXTENDED_PRICE",
+      "operand": "2858.89",
       "outcome": "applied",
       "revision_num": 5,
-      "scenario": "substitute",
+      "scenario": "extended_override",
       "span": {
         "doc_id": "change-note-1.txt",
-        "end": 119,
+        "end": 74,
         "kind": "span",
         "page": null,
         "start": 37
+      },
+      "target_item_id": "offer.xlsx!Offer!28",
+      "target_kind": "line_no",
+      "target_text": "11"
+    },
+    {
+      "amendment_id": "change-note-1.txt#2",
+      "clause": "Line 16: new quantity 193.",
+      "discount_mode": null,
+      "doc_id": "change-note-1.txt",
+      "effective_date": "2026-04-05",
+      "modifiers": [],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "193",
+      "outcome": "applied",
+      "revision_num": 5,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "change-note-1.txt",
+        "end": 101,
+        "kind": "span",
+        "page": null,
+        "start": 75
+      },
+      "target_item_id": "offer.xlsx!Offer!35",
+      "target_kind": "line_no",
+      "target_text": "16"
+    },
+    {
+      "amendment_id": "change-note-1.txt#3",
+      "clause": "Line 13: new quantity 57.",
+      "discount_mode": null,
+      "doc_id": "change-note-1.txt",
+      "effective_date": "2026-04-05",
+      "modifiers": [
+        "date_ordered_revision"
+      ],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "57",
+      "outcome": "applied",
+      "revision_num": 5,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "change-note-1.txt",
+        "end": 127,
+        "kind": "span",
+        "page": null,
+        "start": 102
+      },
+      "target_item_id": "offer.xlsx!Offer!32",
+      "target_kind": "line_no",
+      "target_text": "13"
+    },
+    {
+      "amendment_id": "change-note-1.txt#4",
+      "clause": "Line 6: new quantity 228.",
+      "discount_mode": null,
+      "doc_id": "change-note-1.txt",
+      "effective_date": "2026-04-05",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "228",
+      "outcome": "conflict",
+      "revision_num": 5,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "change-note-1.txt",
+        "end": 153,
+        "kind": "span",
+        "page": null,
+        "start": 128
+      },
+      "target_item_id": "offer.xlsx!Offer!21",
+      "target_kind": "line_no",
+      "target_text": "6"
+    },
+    {
+      "amendment_id": "change-note-1.txt#5",
+      "clause": "Line 6: new quantity 264.",
+      "discount_mode": null,
+      "doc_id": "change-note-1.txt",
+      "effective_date": "2026-04-05",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "new_description": null,
+      "op": "SET_QUANTITY",
+      "operand": "264",
+      "outcome": "conflict",
+      "revision_num": 5,
+      "scenario": "qty_change",
+      "span": {
+        "doc_id": "change-note-1.txt",
+        "end": 179,
+        "kind": "span",
+        "page": null,
+        "start": 154
+      },
+      "target_item_id": "offer.xlsx!Offer!21",
+      "target_kind": "line_no",
+      "target_text": "6"
+    },
+    {
+      "amendment_id": "change-note-1.txt#6",
+      "clause": "Line 5 is removed from the offer.",
+      "discount_mode": null,
+      "doc_id": "change-note-1.txt",
+      "effective_date": "2026-04-05",
+      "modifiers": [],
+      "new_description": null,
+      "op": "DELETE_LINE",
+      "operand": null,
+      "outcome": "applied",
+      "revision_num": 5,
+      "scenario": "delete",
+      "span": {
+        "doc_id": "change-note-1.txt",
+        "end": 213,
+        "kind": "span",
+        "page": null,
+        "start": 180
       },
       "target_item_id": "offer.xlsx!Offer!20",
       "target_kind": "line_no",
       "target_text": "5"
     },
     {
-      "amendment_id": "change-note-1.txt#2",
-      "clause": "The galvanized circuit breaker type F: article 7457-J is exchanged for 4035-L (compact circuit breaker type T).",
+      "amendment_id": "change-note-1.txt#7",
+      "clause": "The zinc-plated limit switch type H is removed from the offer.",
       "discount_mode": null,
       "doc_id": "change-note-1.txt",
       "effective_date": "2026-04-05",
       "modifiers": [
         "target_by_description"
       ],
-      "new_description": "compact circuit breaker type T",
-      "op": "SUBSTITUTE_ITEM",
-      "operand": "4035-L",
+      "new_description": null,
+      "op": "DELETE_LINE",
+      "operand": null,
       "outcome": "applied",
       "revision_num": 5,
-      "scenario": "substitute",
+      "scenario": "delete",
       "span": {
         "doc_id": "change-note-1.txt",
-        "end": 231,
+        "end": 276,
         "kind": "span",
         "page": null,
-        "start": 120
+        "start": 214
       },
-      "target_item_id": "offer.xlsx!Offer!26",
+      "target_item_id": "offer.xlsx!Offer!19",
       "target_kind": "description",
-      "target_text": "galvanized circuit breaker type F"
+      "target_text": "zinc-plated limit switch type H"
     },
     {
       "amendment_id": "change-note-2.txt#1",
-      "clause": "Line 8: additional discount 4 %.",
-      "discount_mode": "cumulative",
+      "clause": "Line 13: new quantity 48.",
+      "discount_mode": null,
       "doc_id": "change-note-2.txt",
       "effective_date": "2026-03-01",
-      "modifiers": [],
+      "modifiers": [
+        "date_ordered_revision"
+      ],
       "new_description": null,
-      "op": "APPLY_DISCOUNT",
-      "operand": "4",
+      "op": "SET_QUANTITY",
+      "operand": "48",
       "outcome": "applied",
       "revision_num": 6,
-      "scenario": "discount",
+      "scenario": "qty_change",
       "span": {
         "doc_id": "change-note-2.txt",
-        "end": 69,
+        "end": 62,
         "kind": "span",
         "page": null,
         "start": 37
       },
-      "target_item_id": "offer.xlsx!Offer!25",
+      "target_item_id": "offer.xlsx!Offer!32",
       "target_kind": "line_no",
-      "target_text": "8"
+      "target_text": "13"
     }
   ],
   "dialect": "C",
@@ -81,7 +209,7 @@
     "change-note-1.txt",
     "change-note-2.txt"
   ],
-  "generator_version": "1.0.0",
+  "generator_version": "1.1.0",
   "header_maps": [],
   "items": [
     {
@@ -193,6 +321,57 @@
         "kind": "cell",
         "sheet": "Offer"
       },
+      "context_cue": "description_cut_to_length",
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {},
+      "description": "brass power cable type P, cut to length",
+      "extended_price": "613.66",
+      "item_id": "offer.xlsx!Offer!16",
+      "lead_time_days": 28,
+      "line_no": "3",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "brass power cable type P, cut to length",
+          "extended_price": "613.66",
+          "lead_time_days": "28",
+          "quantity": "122",
+          "sku": "1665-R",
+          "unit_price": "5.03",
+          "uom": "M"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "122",
+      "sku": "1665-R",
+      "source_description": "brass power cable type P, cut to length",
+      "source_sku": "1665-R",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "m_meters",
+      "unit_price": "5.03",
+      "uom": "M"
+    },
+    {
+      "anchor": {
+        "cell": "D21",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
       "context_cue": null,
       "currency": "EUR",
       "currency_cue": {
@@ -205,11 +384,142 @@
         }
       },
       "derivations": {},
-      "description": "insulated safety goggles type B",
+      "description": "galvanized safety goggles type B",
       "extended_price": null,
-      "item_id": "offer.xlsx!Offer!16",
+      "item_id": "offer.xlsx!Offer!21",
       "lead_time_days": 42,
-      "line_no": "3",
+      "line_no": "6",
+      "modifiers": [
+        "same_revision_conflict"
+      ],
+      "null_reasons": {
+        "extended_price": "AMENDMENT_CONFLICT",
+        "quantity": "AMENDMENT_CONFLICT"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "galvanized safety goggles type B",
+          "extended_price": "1000.4",
+          "lead_time_days": "42",
+          "quantity": "205",
+          "sku": "7210-F",
+          "unit_price": "4.88",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": [
+          {
+            "amendment_id": "change-note-1.txt#4",
+            "field": "quantity",
+            "value": null
+          },
+          {
+            "amendment_id": "change-note-1.txt#4",
+            "field": "extended_price",
+            "value": null
+          },
+          {
+            "amendment_id": "change-note-1.txt#5",
+            "field": "quantity",
+            "value": null
+          },
+          {
+            "amendment_id": "change-note-1.txt#5",
+            "field": "extended_price",
+            "value": null
+          }
+        ]
+      },
+      "quantity": null,
+      "sku": "7210-F",
+      "source_description": "galvanized safety goggles type B",
+      "source_sku": "7210-F",
+      "stratum": "cross_doc_amendment",
+      "sub_stratum": "qty_change",
+      "unit_price": "4.88",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D22",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {
+        "quantity": "pack_conversion",
+        "unit_price": "pack_conversion"
+      },
+      "description": "nylon cable tray section type N, pack of 25 pcs",
+      "extended_price": "12421.75",
+      "item_id": "offer.xlsx!Offer!22",
+      "lead_time_days": 49,
+      "line_no": "7",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": "25",
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "nylon cable tray section type N, pack of 25 pcs",
+          "extended_price": "12421.75",
+          "lead_time_days": "49",
+          "quantity": "275",
+          "sku": "5957-Z",
+          "unit_price": "45.17",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "275",
+      "sku": "5957-Z",
+      "source_description": "nylon cable tray section type N, pack of 25 pcs",
+      "source_sku": "5957-Z",
+      "stratum": "uom_pack_price_basis",
+      "sub_stratum": "pack_in_description",
+      "unit_price": "45.17",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D25",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {},
+      "description": "insulated floor drain type B",
+      "extended_price": null,
+      "item_id": "offer.xlsx!Offer!25",
+      "lead_time_days": 42,
+      "line_no": "8",
       "modifiers": [],
       "null_reasons": {
         "extended_price": "EXPLICIT_UNANSWERABLE",
@@ -220,7 +530,7 @@
       "provenance": {
         "base": {
           "currency": "EUR",
-          "description": "insulated safety goggles type B",
+          "description": "insulated floor drain type B",
           "extended_price": null,
           "lead_time_days": "42",
           "quantity": "149",
@@ -233,7 +543,7 @@
       },
       "quantity": "149",
       "sku": "5347-F",
-      "source_description": "insulated safety goggles type B",
+      "source_description": "insulated floor drain type B",
       "source_sku": "5347-F",
       "stratum": "unanswerable_explicit",
       "sub_stratum": "on_request",
@@ -242,7 +552,7 @@
     },
     {
       "anchor": {
-        "cell": "D19",
+        "cell": "D26",
         "doc_id": "offer.xlsx",
         "kind": "cell",
         "sheet": "Offer"
@@ -261,9 +571,9 @@
       "derivations": {},
       "description": "heavy-duty angle bracket type D",
       "extended_price": "232.26",
-      "item_id": "offer.xlsx!Offer!19",
+      "item_id": "offer.xlsx!Offer!26",
       "lead_time_days": 14,
-      "line_no": "4",
+      "line_no": "9",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
@@ -293,7 +603,60 @@
     },
     {
       "anchor": {
-        "cell": "D20",
+        "cell": "D27",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": "arithmetic_per_thousand",
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "reinforced hex nut type Z",
+      "extended_price": "47.85",
+      "item_id": "offer.xlsx!Offer!27",
+      "lead_time_days": 49,
+      "line_no": "10",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "1000",
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "reinforced hex nut type Z",
+          "extended_price": "47.85",
+          "lead_time_days": "49",
+          "quantity": "1500",
+          "sku": "0319-B",
+          "unit_price": "0.0319",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "1500",
+      "sku": "0319-B",
+      "source_description": "reinforced hex nut type Z",
+      "source_sku": "0319-B",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "m_per_thousand",
+      "unit_price": "0.0319",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D28",
         "doc_id": "offer.xlsx",
         "kind": "cell",
         "sheet": "Offer"
@@ -310,14 +673,14 @@
         }
       },
       "derivations": {
-        "description": "amendment_set",
-        "sku": "amendment_set"
+        "extended_price": "amendment_set",
+        "unit_price": "unit_from_extended"
       },
-      "description": "zinc-plated drill bit set type K",
-      "extended_price": "3573.61",
-      "item_id": "offer.xlsx!Offer!20",
+      "description": "stainless drill bit set type H",
+      "extended_price": "2858.89",
+      "item_id": "offer.xlsx!Offer!28",
       "lead_time_days": 56,
-      "line_no": "5",
+      "line_no": "11",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
@@ -333,83 +696,32 @@
           "unit_price": "18.71",
           "uom": "EA"
         },
-        "pre_substitution_sku": "1632-J",
+        "pre_substitution_sku": null,
         "steps": [
           {
             "amendment_id": "change-note-1.txt#1",
-            "field": "sku",
-            "value": "3595-N"
+            "field": "extended_price",
+            "value": "2858.89"
           },
           {
             "amendment_id": "change-note-1.txt#1",
-            "field": "description",
-            "value": "zinc-plated drill bit set type K"
+            "field": "unit_price",
+            "value": "14.968"
           }
         ]
       },
       "quantity": "191",
-      "sku": "3595-N",
+      "sku": "1632-J",
       "source_description": "stainless drill bit set type H",
       "source_sku": "1632-J",
       "stratum": "cross_doc_amendment",
-      "sub_stratum": "substitute",
-      "unit_price": "18.71",
+      "sub_stratum": "extended_override",
+      "unit_price": "14.968",
       "uom": "EA"
     },
     {
       "anchor": {
-        "cell": "D21",
-        "doc_id": "offer.xlsx",
-        "kind": "cell",
-        "sheet": "Offer"
-      },
-      "context_cue": null,
-      "currency": "EUR",
-      "currency_cue": {
-        "kind": "context_cell",
-        "ref": {
-          "cell": "B6",
-          "doc_id": "offer.xlsx",
-          "kind": "cell",
-          "sheet": "Offer"
-        }
-      },
-      "derivations": {},
-      "description": "heavy-duty pressure gauge type P",
-      "extended_price": "13527.54",
-      "item_id": "offer.xlsx!Offer!21",
-      "lead_time_days": 21,
-      "line_no": "6",
-      "modifiers": [],
-      "null_reasons": {},
-      "pack_size": null,
-      "price_basis": null,
-      "provenance": {
-        "base": {
-          "currency": "EUR",
-          "description": "heavy-duty pressure gauge type P",
-          "extended_price": "13527.54",
-          "lead_time_days": "21",
-          "quantity": "234",
-          "sku": "7158-W",
-          "unit_price": "57.81",
-          "uom": "EA"
-        },
-        "pre_substitution_sku": null,
-        "steps": []
-      },
-      "quantity": "234",
-      "sku": "7158-W",
-      "source_description": "heavy-duty pressure gauge type P",
-      "source_sku": "7158-W",
-      "stratum": "clean",
-      "sub_stratum": null,
-      "unit_price": "57.81",
-      "uom": "EA"
-    },
-    {
-      "anchor": {
-        "cell": "D22",
+        "cell": "D29",
         "doc_id": "offer.xlsx",
         "kind": "cell",
         "sheet": "Offer"
@@ -429,23 +741,23 @@
         "unit_price": "price_basis"
       },
       "description": "zinc-plated flat washer type L",
-      "extended_price": "3482.4",
-      "item_id": "offer.xlsx!Offer!22",
+      "extended_price": "149.4",
+      "item_id": "offer.xlsx!Offer!29",
       "lead_time_days": 21,
-      "line_no": "7",
+      "line_no": "12",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
-      "price_basis": "25",
+      "price_basis": "1000",
       "provenance": {
         "base": {
           "currency": "EUR",
           "description": "zinc-plated flat washer type L",
-          "extended_price": "3482.4",
+          "extended_price": "149.4",
           "lead_time_days": "21",
           "quantity": "3000",
           "sku": "1246-Z",
-          "unit_price": "1.1608",
+          "unit_price": "0.0498",
           "uom": "EA"
         },
         "pre_substitution_sku": null,
@@ -456,13 +768,13 @@
       "source_description": "zinc-plated flat washer type L",
       "source_sku": "1246-Z",
       "stratum": "uom_pack_price_basis",
-      "sub_stratum": "per_n",
-      "unit_price": "1.1608",
+      "sub_stratum": "price_unit_column",
+      "unit_price": "0.0498",
       "uom": "EA"
     },
     {
       "anchor": {
-        "cell": "D25",
+        "cell": "D32",
         "doc_id": "offer.xlsx",
         "kind": "cell",
         "sheet": "Offer"
@@ -480,14 +792,16 @@
       },
       "derivations": {
         "extended_price": "extended_from_qty_unit",
-        "unit_price": "discount"
+        "quantity": "amendment_set"
       },
       "description": "compact contactor type B",
-      "extended_price": "488.95",
-      "item_id": "offer.xlsx!Offer!25",
+      "extended_price": "2073.66",
+      "item_id": "offer.xlsx!Offer!32",
       "lead_time_days": 14,
-      "line_no": "8",
-      "modifiers": [],
+      "line_no": "13",
+      "modifiers": [
+        "date_ordered_revision"
+      ],
       "null_reasons": {},
       "pack_size": null,
       "price_basis": null,
@@ -506,28 +820,145 @@
         "steps": [
           {
             "amendment_id": "change-note-2.txt#1",
-            "field": "unit_price",
-            "value": "34.9248"
+            "field": "quantity",
+            "value": "48"
           },
           {
             "amendment_id": "change-note-2.txt#1",
             "field": "extended_price",
-            "value": "488.95"
+            "value": "1746.24"
+          },
+          {
+            "amendment_id": "change-note-1.txt#3",
+            "field": "quantity",
+            "value": "57"
+          },
+          {
+            "amendment_id": "change-note-1.txt#3",
+            "field": "extended_price",
+            "value": "2073.66"
           }
         ]
       },
-      "quantity": "14",
+      "quantity": "57",
       "sku": "4942-K",
       "source_description": "compact contactor type B",
       "source_sku": "4942-K",
       "stratum": "cross_doc_amendment",
-      "sub_stratum": "discount",
-      "unit_price": "34.9248",
+      "sub_stratum": "qty_change",
+      "unit_price": "36.38",
       "uom": "EA"
     },
     {
       "anchor": {
-        "cell": "D26",
+        "cell": "D33",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {},
+      "description": "nylon air filter cartridge type J",
+      "extended_price": null,
+      "item_id": "offer.xlsx!Offer!33",
+      "lead_time_days": 42,
+      "line_no": "14",
+      "modifiers": [],
+      "null_reasons": {
+        "extended_price": "NOT_IN_SOURCE",
+        "quantity": "NOT_IN_SOURCE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "nylon air filter cartridge type J",
+          "extended_price": null,
+          "lead_time_days": "42",
+          "quantity": null,
+          "sku": "1207-R",
+          "unit_price": "33.49",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": null,
+      "sku": "1207-R",
+      "source_description": "nylon air filter cartridge type J",
+      "source_sku": "1207-R",
+      "stratum": "unanswerable_implicit",
+      "sub_stratum": "qty_as_required",
+      "unit_price": "33.49",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D34",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": "arithmetic_per_thousand",
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {
+        "unit_price": "price_basis"
+      },
+      "description": "reinforced wood screw type L",
+      "extended_price": "1125.6",
+      "item_id": "offer.xlsx!Offer!34",
+      "lead_time_days": 21,
+      "line_no": "15",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": "1000",
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "reinforced wood screw type L",
+          "extended_price": "1125.6",
+          "lead_time_days": "21",
+          "quantity": "14000",
+          "sku": "0494-B",
+          "unit_price": "0.0804",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "14000",
+      "sku": "0494-B",
+      "source_description": "reinforced wood screw type L",
+      "source_sku": "0494-B",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "m_per_thousand",
+      "unit_price": "0.0804",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D35",
         "doc_id": "offer.xlsx",
         "kind": "cell",
         "sheet": "Offer"
@@ -544,17 +975,15 @@
         }
       },
       "derivations": {
-        "description": "amendment_set",
-        "sku": "amendment_set"
+        "extended_price": "extended_from_qty_unit",
+        "quantity": "amendment_set"
       },
-      "description": "compact circuit breaker type T",
-      "extended_price": "2119.68",
-      "item_id": "offer.xlsx!Offer!26",
+      "description": "galvanized circuit breaker type F",
+      "extended_price": "2964.48",
+      "item_id": "offer.xlsx!Offer!35",
       "lead_time_days": 49,
-      "line_no": "9",
-      "modifiers": [
-        "target_by_description"
-      ],
+      "line_no": "16",
+      "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
       "price_basis": null,
@@ -569,32 +998,83 @@
           "unit_price": "15.36",
           "uom": "EA"
         },
-        "pre_substitution_sku": "7457-J",
+        "pre_substitution_sku": null,
         "steps": [
           {
             "amendment_id": "change-note-1.txt#2",
-            "field": "sku",
-            "value": "4035-L"
+            "field": "quantity",
+            "value": "193"
           },
           {
             "amendment_id": "change-note-1.txt#2",
-            "field": "description",
-            "value": "compact circuit breaker type T"
+            "field": "extended_price",
+            "value": "2964.48"
           }
         ]
       },
-      "quantity": "138",
-      "sku": "4035-L",
+      "quantity": "193",
+      "sku": "7457-J",
       "source_description": "galvanized circuit breaker type F",
       "source_sku": "7457-J",
       "stratum": "cross_doc_amendment",
-      "sub_stratum": "substitute",
+      "sub_stratum": "qty_change",
       "unit_price": "15.36",
       "uom": "EA"
     },
     {
       "anchor": {
-        "cell": "D27",
+        "cell": "D38",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": "uom_column_each",
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {},
+      "description": "stainless timber batten 10 ft",
+      "extended_price": "711.9",
+      "item_id": "offer.xlsx!Offer!38",
+      "lead_time_days": 14,
+      "line_no": "17",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "stainless timber batten 10 ft",
+          "extended_price": "711.9",
+          "lead_time_days": "14",
+          "quantity": "210",
+          "sku": "9076-V",
+          "unit_price": "3.39",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "210",
+      "sku": "9076-V",
+      "source_description": "stainless timber batten 10 ft",
+      "source_sku": "9076-V",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "dimensioned_description",
+      "unit_price": "3.39",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D39",
         "doc_id": "offer.xlsx",
         "kind": "cell",
         "sheet": "Offer"
@@ -614,11 +1094,11 @@
         "quantity": "pack_conversion",
         "unit_price": "pack_conversion"
       },
-      "description": "reinforced cable tray section type X",
-      "extended_price": "8413.44",
-      "item_id": "offer.xlsx!Offer!27",
+      "description": "reinforced wheel castor type X",
+      "extended_price": "1422.72",
+      "item_id": "offer.xlsx!Offer!39",
       "lead_time_days": 14,
-      "line_no": "10",
+      "line_no": "18",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": "6",
@@ -626,12 +1106,12 @@
       "provenance": {
         "base": {
           "currency": "EUR",
-          "description": "reinforced cable tray section type X",
-          "extended_price": "8413.44",
+          "description": "reinforced wheel castor type X",
+          "extended_price": "1422.72",
           "lead_time_days": "14",
           "quantity": "192",
           "sku": "1804-B",
-          "unit_price": "43.82",
+          "unit_price": "7.41",
           "uom": "EA"
         },
         "pre_substitution_sku": null,
@@ -639,16 +1119,67 @@
       },
       "quantity": "192",
       "sku": "1804-B",
-      "source_description": "reinforced cable tray section type X",
+      "source_description": "reinforced wheel castor type X",
       "source_sku": "1804-B",
       "stratum": "uom_pack_price_basis",
-      "sub_stratum": "combined_string",
-      "unit_price": "43.82",
+      "sub_stratum": "pack_box",
+      "unit_price": "7.41",
       "uom": "EA"
     },
     {
       "anchor": {
-        "cell": "D28",
+        "cell": "D40",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "context_cue": "description_cut_to_length",
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Offer"
+        }
+      },
+      "derivations": {},
+      "description": "coated air hose type V, cut to length",
+      "extended_price": "1152.45",
+      "item_id": "offer.xlsx!Offer!40",
+      "lead_time_days": 0,
+      "line_no": "19",
+      "modifiers": [],
+      "null_reasons": {},
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "coated air hose type V, cut to length",
+          "extended_price": "1152.45",
+          "lead_time_days": "0",
+          "quantity": "197",
+          "sku": "3709-P",
+          "unit_price": "5.85",
+          "uom": "M"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "197",
+      "sku": "3709-P",
+      "source_description": "coated air hose type V, cut to length",
+      "source_sku": "3709-P",
+      "stratum": "ambiguous_measure",
+      "sub_stratum": "m_meters",
+      "unit_price": "5.85",
+      "uom": "M"
+    },
+    {
+      "anchor": {
+        "cell": "D41",
         "doc_id": "offer.xlsx",
         "kind": "cell",
         "sheet": "Offer"
@@ -665,11 +1196,11 @@
         }
       },
       "derivations": {},
-      "description": "coated steel rod 1 m",
-      "extended_price": "642.22",
-      "item_id": "offer.xlsx!Offer!28",
+      "description": "stainless steel rod 1 m",
+      "extended_price": "1292.2",
+      "item_id": "offer.xlsx!Offer!41",
       "lead_time_days": 0,
-      "line_no": "11",
+      "line_no": "20",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
@@ -677,29 +1208,29 @@
       "provenance": {
         "base": {
           "currency": "EUR",
-          "description": "coated steel rod 1 m",
-          "extended_price": "642.22",
+          "description": "stainless steel rod 1 m",
+          "extended_price": "1292.2",
           "lead_time_days": "0",
-          "quantity": "197",
-          "sku": "3709-P",
-          "unit_price": "3.26",
+          "quantity": "182",
+          "sku": "6059-N",
+          "unit_price": "7.1",
           "uom": "EA"
         },
         "pre_substitution_sku": null,
         "steps": []
       },
-      "quantity": "197",
-      "sku": "3709-P",
-      "source_description": "coated steel rod 1 m",
-      "source_sku": "3709-P",
+      "quantity": "182",
+      "sku": "6059-N",
+      "source_description": "stainless steel rod 1 m",
+      "source_sku": "6059-N",
       "stratum": "ambiguous_measure",
       "sub_stratum": "dimensioned_description",
-      "unit_price": "3.26",
+      "unit_price": "7.1",
       "uom": "EA"
     },
     {
       "anchor": {
-        "cell": "D31",
+        "cell": "D44",
         "doc_id": "offer.xlsx",
         "kind": "cell",
         "sheet": "Offer"
@@ -716,11 +1247,11 @@
         }
       },
       "derivations": {},
-      "description": "brass grinding disc type W",
-      "extended_price": "138.24",
-      "item_id": "offer.xlsx!Offer!31",
+      "description": "brass panel light type W",
+      "extended_price": "1426.95",
+      "item_id": "offer.xlsx!Offer!44",
       "lead_time_days": 49,
-      "line_no": "12",
+      "line_no": "21",
       "modifiers": [],
       "null_reasons": {
         "uom": "AMBIGUOUS_SOURCE"
@@ -730,12 +1261,12 @@
       "provenance": {
         "base": {
           "currency": "EUR",
-          "description": "brass grinding disc type W",
-          "extended_price": "138.24",
+          "description": "brass panel light type W",
+          "extended_price": "1426.95",
           "lead_time_days": "49",
           "quantity": "27",
           "sku": "8893-L",
-          "unit_price": "5.12",
+          "unit_price": "52.85",
           "uom": null
         },
         "pre_substitution_sku": null,
@@ -743,11 +1274,11 @@
       },
       "quantity": "27",
       "sku": "8893-L",
-      "source_description": "brass grinding disc type W",
+      "source_description": "brass panel light type W",
       "source_sku": "8893-L",
       "stratum": "unanswerable_implicit",
       "sub_stratum": "header_cell_uom_conflict",
-      "unit_price": "5.12",
+      "unit_price": "52.85",
       "uom": null
     },
     {
@@ -769,11 +1300,11 @@
         }
       },
       "derivations": {},
-      "description": "brass pipe clamp type B",
-      "extended_price": "515.07",
+      "description": "brass pressure gauge type B",
+      "extended_price": "3860.37",
       "item_id": "offer.xlsx!Spares!12",
       "lead_time_days": 28,
-      "line_no": "13",
+      "line_no": "22",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
@@ -781,12 +1312,12 @@
       "provenance": {
         "base": {
           "currency": "EUR",
-          "description": "brass pipe clamp type B",
-          "extended_price": "515.07",
+          "description": "brass pressure gauge type B",
+          "extended_price": "3860.37",
           "lead_time_days": "28",
           "quantity": "177",
           "sku": "8572-F",
-          "unit_price": "2.91",
+          "unit_price": "21.81",
           "uom": "EA"
         },
         "pre_substitution_sku": null,
@@ -794,11 +1325,11 @@
       },
       "quantity": "177",
       "sku": "8572-F",
-      "source_description": "brass pipe clamp type B",
+      "source_description": "brass pressure gauge type B",
       "source_sku": "8572-F",
       "stratum": "dialect_headers",
       "sub_stratum": null,
-      "unit_price": "2.91",
+      "unit_price": "21.81",
       "uom": "EA"
     },
     {
@@ -820,11 +1351,11 @@
         }
       },
       "derivations": {},
-      "description": "galvanized wheel castor type T",
-      "extended_price": "747.53",
+      "description": "galvanized pipe clamp type T",
+      "extended_price": "208.15",
       "item_id": "offer.xlsx!Spares!13",
       "lead_time_days": 49,
-      "line_no": "14",
+      "line_no": "23",
       "modifiers": [],
       "null_reasons": {},
       "pack_size": null,
@@ -832,12 +1363,12 @@
       "provenance": {
         "base": {
           "currency": "EUR",
-          "description": "galvanized wheel castor type T",
-          "extended_price": "747.53",
+          "description": "galvanized pipe clamp type T",
+          "extended_price": "208.15",
           "lead_time_days": "49",
           "quantity": "181",
           "sku": "3797-P",
-          "unit_price": "4.13",
+          "unit_price": "1.15",
           "uom": "EA"
         },
         "pre_substitution_sku": null,
@@ -845,11 +1376,64 @@
       },
       "quantity": "181",
       "sku": "3797-P",
-      "source_description": "galvanized wheel castor type T",
+      "source_description": "galvanized pipe clamp type T",
       "source_sku": "3797-P",
       "stratum": "dialect_headers",
       "sub_stratum": null,
-      "unit_price": "4.13",
+      "unit_price": "1.15",
+      "uom": "EA"
+    },
+    {
+      "anchor": {
+        "cell": "D12",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Consumables"
+      },
+      "context_cue": null,
+      "currency": "EUR",
+      "currency_cue": {
+        "kind": "context_cell",
+        "ref": {
+          "cell": "B6",
+          "doc_id": "offer.xlsx",
+          "kind": "cell",
+          "sheet": "Consumables"
+        }
+      },
+      "derivations": {},
+      "description": "coated solenoid coil type L",
+      "extended_price": "8288.68",
+      "item_id": "offer.xlsx!Consumables!12",
+      "lead_time_days": null,
+      "line_no": "24",
+      "modifiers": [],
+      "null_reasons": {
+        "lead_time_days": "NOT_IN_SOURCE"
+      },
+      "pack_size": null,
+      "price_basis": null,
+      "provenance": {
+        "base": {
+          "currency": "EUR",
+          "description": "coated solenoid coil type L",
+          "extended_price": "8288.68",
+          "lead_time_days": null,
+          "quantity": "172",
+          "sku": "7784-W",
+          "unit_price": "48.19",
+          "uom": "EA"
+        },
+        "pre_substitution_sku": null,
+        "steps": []
+      },
+      "quantity": "172",
+      "sku": "7784-W",
+      "source_description": "coated solenoid coil type L",
+      "source_sku": "7784-W",
+      "stratum": "unanswerable_implicit",
+      "sub_stratum": "missing_lead_time_column",
+      "unit_price": "48.19",
       "uom": "EA"
     }
   ],
@@ -937,7 +1521,7 @@
     {
       "amendment_id": null,
       "anchor": {
-        "cell": "D29",
+        "cell": "D30",
         "doc_id": "offer.xlsx",
         "kind": "cell",
         "sheet": "Offer"
@@ -953,7 +1537,71 @@
     {
       "amendment_id": null,
       "anchor": {
-        "cell": "D30",
+        "cell": "D31",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "description": "Group 4",
+      "kind": "section_header",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "D36",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "description": "Group total",
+      "kind": "subtotal",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "D37",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "description": "Group 5",
+      "kind": "section_header",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "D42",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "description": "Group total",
+      "kind": "subtotal",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "D43",
         "doc_id": "offer.xlsx",
         "kind": "cell",
         "sheet": "Offer"
@@ -969,7 +1617,7 @@
     {
       "amendment_id": null,
       "anchor": {
-        "cell": "D32",
+        "cell": "D45",
         "doc_id": "offer.xlsx",
         "kind": "cell",
         "sheet": "Offer"
@@ -997,11 +1645,59 @@
       "sku": null,
       "source_stratum": null,
       "unit_price": null
+    },
+    {
+      "amendment_id": null,
+      "anchor": {
+        "cell": "D13",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Consumables"
+      },
+      "description": "Total",
+      "kind": "footer_total",
+      "line_no": null,
+      "quantity": null,
+      "sku": null,
+      "source_stratum": null,
+      "unit_price": null
+    },
+    {
+      "amendment_id": "change-note-1.txt#6",
+      "anchor": {
+        "cell": "D20",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "description": "zinc-plated grinding disc type V",
+      "kind": "deleted_by_addendum",
+      "line_no": "5",
+      "quantity": "15",
+      "sku": "1038-N",
+      "source_stratum": "cross_doc_amendment",
+      "unit_price": "2.02"
+    },
+    {
+      "amendment_id": "change-note-1.txt#7",
+      "anchor": {
+        "cell": "D19",
+        "doc_id": "offer.xlsx",
+        "kind": "cell",
+        "sheet": "Offer"
+      },
+      "description": "zinc-plated limit switch type H",
+      "kind": "deleted_by_addendum",
+      "line_no": "4",
+      "quantity": "189",
+      "sku": "1083-S",
+      "source_stratum": "cross_doc_amendment",
+      "unit_price": "29.23"
     }
   ],
   "package_id": "dev-C-03",
   "seed": "dev-v1",
-  "semantic_sha256": "3313bbcb3b8c4e3671b4df452c64d172f90f0b9353173e5cfec987af03ec53e0",
+  "semantic_sha256": "62b4e35d14386dd5b0995e87145b6ab368fd9efe4d3072a522d7d4e52ef11eb6",
   "split": "dev",
   "tags": [
     "multi_addendum"

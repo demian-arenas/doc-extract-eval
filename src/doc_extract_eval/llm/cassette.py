@@ -174,6 +174,8 @@ class RecordingTransport(httpx.BaseTransport):
 
     Auth failures are not recorded: they depend on the credential, which never
     enters a cassette, so replaying one would abort a run that holds no key.
+    With ``persist_to``, the cassette is saved atomically after every new record,
+    so an interrupted live run keeps every response it already paid for.
     """
 
     def __init__(
@@ -183,12 +185,14 @@ class RecordingTransport(httpx.BaseTransport):
         pricing: Pricing,
         *,
         usage_dialect: str = "openai",
+        persist_to: Path | None = None,
         clock: Callable[[], float] = time.monotonic,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         self.inner = inner
         self.cassette = cassette
         self.pricing = pricing
+        self.persist_to = persist_to
         self._usage = USAGE_MAPPERS[usage_dialect]
         self._clock = clock
         self._now = now
@@ -245,4 +249,5 @@ class RecordingTransport(httpx.BaseTransport):
             "repeat_index": repeat_index,
             "recorded_at": self._now(),
         }
-        self.cassette.add(CassetteRecord.model_validate(record))
+        if self.cassette.add(CassetteRecord.model_validate(record)) and self.persist_to:
+            self.cassette.save(self.persist_to)

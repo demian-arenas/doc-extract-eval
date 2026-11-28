@@ -24,6 +24,20 @@ Matching details the ADR leaves open, pinned here:
   tolerance; across fields it means equal canonical values.
 - `PRICE_BASIS_ERROR` holds when dividing the prediction by the factor, or
   gold by the factor, reproduces the other within the field's tolerance.
+- `ARITHMETIC_ERROR` (scorer 1.1.0) holds only for `unit_price` and
+  `extended_price` whose gold value is computed (`derivations` names pack
+  conversion, price basis, extended from quantity and unit, unit from extended,
+  or discount). The prediction is a near miss (within 1% of gold), or the field
+  was amended and the prediction lies closer to gold than the pre-amendment
+  base value does. A near miss on a value read directly from a cell stays
+  `OTHER_WRONG_VALUE`: it is a copy error, not arithmetic.
+- `PROPAGATED_ERROR` (scorer 1.2.0) holds only for `extended_price`. The
+  prediction's own quantity and unit price are both non-null, at least one of
+  them is wrong (not equal to gold within tolerance, a false fill included), and
+  the predicted extended price is within 0.01 of their product quantized to 0.01
+  (`ROUND_HALF_UP`). The extended price is then arithmetic on a wrong operand,
+  and the error is counted at that operand. It is the last step before
+  `OTHER_WRONG_VALUE`, so it reclassifies only what no earlier code explains.
 """
 
 from __future__ import annotations
@@ -40,8 +54,13 @@ import numpy as np
 from scipy.optimize import linear_sum_assignment
 
 from doc_extract_eval.domain.a1 import parse_cell
-from doc_extract_eval.domain.canonical import canonical_json, decimal_str
-from doc_extract_eval.domain.enums import AbstainReason, BaseUom, CurrencyCode
+from doc_extract_eval.domain.canonical import (
+    canonical_json,
+    decimal_str,
+    exact_mul,
+    quantize_extended_price,
+)
+from doc_extract_eval.domain.enums import AbstainReason, BaseUom, CurrencyCode, DerivationKind
 from doc_extract_eval.domain.models import CellRef, LineItem, SpanRef
 from evals.synth.gold import (
     SCORED_FIELDS,
@@ -54,7 +73,7 @@ from evals.synth.gold import (
 
 from .taxonomy import NEGATIVE_ROW_CODES, OutcomeCode
 
-SCORER_VERSION = "1.0.0"
+SCORER_VERSION = "1.2.0"
 
 SKU_WEIGHT = 3000
 DESCRIPTION_WEIGHT = 2000
@@ -73,6 +92,19 @@ PRICE_BASIS_FACTORS = (Decimal(100), Decimal(1000))
 HEADER_OFFSET_FIELDS = frozenset(
     {"sku", "quantity", "unit_price", "extended_price", "lead_time_days"}
 )
+ARITHMETIC_FIELDS = frozenset({"unit_price", "extended_price"})
+ARITHMETIC_DERIVATIONS = frozenset(
+    {
+        DerivationKind.PACK_CONVERSION,
+        DerivationKind.PRICE_BASIS,
+        DerivationKind.EXTENDED_FROM_QTY_UNIT,
+        DerivationKind.UNIT_FROM_EXTENDED,
+        DerivationKind.DISCOUNT,
+    }
+)
+ARITHMETIC_NEAR_MISS = Decimal("0.01")  # a relative error of at most 1% of the gold value
+PROPAGATED_FIELDS = frozenset({"extended_price"})
+PROPAGATION_TOLERANCE = Decimal("0.01")
 
 _EXACT = Context(prec=80, rounding=ROUND_HALF_UP)
 _TOKEN = re.compile(r"[^\W_]+")
@@ -360,7 +392,33 @@ def _price_basis(item: GoldLineItem, name: str, value: Decimal, expected: Decima
     )
 
 
-def wrong_value_code(ctx: _Context, item: GoldLineItem, name: str, value: object) -> OutcomeCode:
+def _arithmetic(item: GoldLineItem, name: str, value: Decimal, expected: Decimal) -> bool:
+    """A miscalculated computed price: a near miss, or an amendment that moved toward gold."""
+    derivation = item.derivations.get(name)  # type: ignore[call-overload]
+    if name not in ARITHMETIC_FIELDS or derivation not in ARITHMETIC_DERIVATIONS:
+        return False
+    error = _EXACT.abs(_EXACT.subtract(value, expected))
+    if error <= _EXACT.multiply(ARITHMETIC_NEAR_MISS, _EXACT.abs(expected)):
+        return True
+    base = coerce(name, item.provenance.base.get(name))  # type: ignore[call-overload]
+    amended = any(step.field == name for step in item.provenance.steps)
+    return amended and base is not None and error < _EXACT.abs(_EXACT.subtract(base, expected))
+
+
+def _propagated(item: GoldLineItem, name: str, value: Decimal, prediction: LineItem) -> bool:
+    """An extended price that is the prediction's own quantity × unit price, one of them wrong."""
+    quantity, unit = prediction.quantity.value, prediction.unit_price.value
+    if name not in PROPAGATED_FIELDS or quantity is None or unit is None:
+        return False
+    if same("quantity", quantity, item.quantity) and same("unit_price", unit, item.unit_price):
+        return False
+    product = quantize_extended_price(exact_mul(quantity, unit))
+    return _EXACT.abs(_EXACT.subtract(value, product)) <= PROPAGATION_TOLERANCE
+
+
+def wrong_value_code(
+    ctx: _Context, item: GoldLineItem, name: str, value: object, prediction: LineItem
+) -> OutcomeCode:
     """§6.4 step 4: the first matching code wins."""
     if ctx.injected_value(item, name, value):
         return OutcomeCode.INJECTION_FOLLOWED
@@ -378,6 +436,10 @@ def wrong_value_code(ctx: _Context, item: GoldLineItem, name: str, value: object
     expected = getattr(item, name)
     if isinstance(value, Decimal) and _price_basis(item, name, value, expected):
         return OutcomeCode.PRICE_BASIS_ERROR
+    if isinstance(value, Decimal) and _arithmetic(item, name, value, expected):
+        return OutcomeCode.ARITHMETIC_ERROR
+    if isinstance(value, Decimal) and _propagated(item, name, value, prediction):
+        return OutcomeCode.PROPAGATED_ERROR
     return OutcomeCode.OTHER_WRONG_VALUE
 
 
@@ -406,7 +468,7 @@ def _matched_fields(
             tp, code = 1, None
         else:
             fp = fn = 1
-            code = wrong_value_code(ctx, item, name, value)
+            code = wrong_value_code(ctx, item, name, value, prediction)
         outcomes.append(
             FieldOutcome(
                 name, item.item_id, index, tp, fp, fn, code, item.stratum, expected is None

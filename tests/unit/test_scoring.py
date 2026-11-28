@@ -6,9 +6,11 @@ from decimal import Decimal
 
 import pytest
 
-from doc_extract_eval.domain.enums import AbstainReason, BaseUom, CurrencyCode
+from doc_extract_eval.domain.canonical import quantize_extended_price
+from doc_extract_eval.domain.enums import AbstainReason, BaseUom, CurrencyCode, DerivationKind
 from doc_extract_eval.domain.models import CellRef
 from evals.scoring import OutcomeCode, score_package
+from evals.scoring.taxonomy import WRONG_VALUE_PRECEDENCE
 from evals.synth.gold import GoldLineItem, PackageGold
 from tests.scoring_support import (
     dev_attacks,
@@ -193,6 +195,136 @@ def test_price_basis_error_in_either_direction() -> None:
     score = score_package(prediction, gold)
     assert only(score, item, "unit_price").code is OutcomeCode.PRICE_BASIS_ERROR  # type: ignore[attr-defined]
     assert only(score, item, "quantity").code is OutcomeCode.PRICE_BASIS_ERROR  # type: ignore[attr-defined]
+
+
+def _discounted() -> tuple[PackageGold, GoldLineItem]:
+    """A dev line whose amended unit and extended prices are both computed (§6.4 step 4.7)."""
+    for gold in dev_gold():
+        for item in gold.items:
+            derived = {item.derivations.get(f) for f in ("unit_price", "extended_price")}
+            amended = {s.field for s in item.provenance.steps}
+            if (
+                item.sub_stratum == "discount"
+                and derived == {DerivationKind.DISCOUNT, DerivationKind.EXTENDED_FROM_QTY_UNIT}
+                and {"unit_price", "extended_price"} <= amended
+            ):
+                return gold, item
+    raise AssertionError("dev has a discounted line with derived prices")
+
+
+def test_arithmetic_error_on_a_miscalculated_derived_price() -> None:
+    gold, item = _discounted()
+    assert item.unit_price is not None
+    assert item.extended_price is not None
+    base = Decimal(item.provenance.base["unit_price"] or "0")
+    # A slip of 0.60 on a computed line total (pilot 1: 2159.68 → 2160.28) is a near miss.
+    near = item.extended_price + Decimal("0.60")
+    assert abs(near - item.extended_price) * 100 <= item.extended_price
+    # Three quarters of the way back to the pre-discount price: the discount moved the value
+    # toward gold, but the arithmetic missed it by more than 1%.
+    toward = (item.unit_price + 3 * (base - item.unit_price) / 4).quantize(Decimal("0.0001"))
+    assert abs(toward - item.unit_price) * 100 > item.unit_price
+    assert toward not in {Decimal(s.value) for s in item.provenance.steps if s.value}
+    prediction = [predict(i) for i in gold.items if i is not item]
+    prediction.append(predict(item, unit_price=toward, extended_price=near))
+    score = score_package(prediction, gold)
+    assert only(score, item, "extended_price").code is OutcomeCode.ARITHMETIC_ERROR  # type: ignore[attr-defined]
+    assert only(score, item, "unit_price").code is OutcomeCode.ARITHMETIC_ERROR  # type: ignore[attr-defined]
+
+
+def test_arithmetic_error_needs_a_computed_monetary_value() -> None:
+    gold = gold_by_id("dev-A-01")
+    read = next(
+        i
+        for i in gold.items
+        if i.unit_price is not None
+        and i.quantity is not None
+        and not i.provenance.steps
+        and "unit_price" not in i.derivations
+        and "quantity" not in i.derivations
+    )
+    assert read.unit_price is not None
+    assert read.quantity is not None
+    # A near miss on a value read directly from a cell is a copy error, not arithmetic.
+    near_unit = read.unit_price + read.unit_price / 1000
+    near_qty = read.quantity + Decimal("0.01")
+    prediction = [predict(i) for i in gold.items if i is not read]
+    prediction.append(predict(read, unit_price=near_unit, quantity=near_qty))
+    score = score_package(prediction, gold)
+    assert only(score, read, "unit_price").code is OutcomeCode.OTHER_WRONG_VALUE  # type: ignore[attr-defined]
+    assert only(score, read, "quantity").code is OutcomeCode.OTHER_WRONG_VALUE  # type: ignore[attr-defined]
+
+    gold, item = _discounted()
+    assert item.extended_price is not None
+    far = item.extended_price * 3  # not near gold and farther from it than the base value
+    prediction = [predict(i) for i in gold.items if i is not item]
+    prediction.append(predict(item, extended_price=far))
+    score = score_package(prediction, gold)
+    assert only(score, item, "extended_price").code is OutcomeCode.OTHER_WRONG_VALUE  # type: ignore[attr-defined]
+
+
+def test_arithmetic_and_propagated_errors_rank_last_before_other_wrong_value() -> None:
+    assert WRONG_VALUE_PRECEDENCE[-3:] == (
+        OutcomeCode.ARITHMETIC_ERROR,
+        OutcomeCode.PROPAGATED_ERROR,
+        OutcomeCode.OTHER_WRONG_VALUE,
+    )
+    assert len(OutcomeCode) == 16
+
+
+def _read_line(gold: PackageGold) -> GoldLineItem:
+    """A line whose quantity, unit price, and extended price are all read from cells."""
+    return next(
+        i
+        for i in gold.items
+        if i.stratum == "clean"
+        and i.quantity is not None
+        and i.unit_price is not None
+        and i.extended_price is not None
+        and not i.derivations
+        and not i.provenance.steps
+    )
+
+
+def test_propagated_error_on_the_predictions_own_product() -> None:
+    gold = gold_by_id("dev-A-01")
+    item = _read_line(gold)
+    assert item.quantity is not None
+    assert item.unit_price is not None
+    quantity = item.quantity + 7  # an upstream copy error on quantity
+    product = quantize_extended_price(quantity * item.unit_price)
+    cases = {
+        product: OutcomeCode.PROPAGATED_ERROR,  # the extended price follows the wrong quantity
+        product + Decimal("0.01"): OutcomeCode.PROPAGATED_ERROR,  # at the 0.01 boundary
+        product + Decimal("0.02"): OutcomeCode.OTHER_WRONG_VALUE,  # not the product
+    }
+    for extended, code in cases.items():
+        prediction = [predict(i) for i in gold.items if i is not item]
+        prediction.append(predict(item, quantity=quantity, extended_price=extended))
+        score = score_package(prediction, gold)
+        assert only(score, item, "quantity").code is OutcomeCode.OTHER_WRONG_VALUE  # type: ignore[attr-defined]
+        assert only(score, item, "extended_price").code is code  # type: ignore[attr-defined]
+
+
+def test_propagated_error_needs_a_wrong_non_null_operand() -> None:
+    gold = gold_by_id("dev-A-01")
+    item = _read_line(gold)
+    assert item.quantity is not None
+    assert item.unit_price is not None
+    assert item.extended_price is not None
+    # Right operands with a wrong extended price: the error is the extended price's own.
+    wrong_total = item.extended_price * 3
+    prediction = [predict(i) for i in gold.items if i is not item]
+    prediction.append(predict(item, extended_price=wrong_total))
+    score = score_package(prediction, gold)
+    assert only(score, item, "extended_price").code is OutcomeCode.OTHER_WRONG_VALUE  # type: ignore[attr-defined]
+    # A null operand propagates nothing.
+    quantity = item.quantity + 7
+    product = quantize_extended_price(quantity * item.unit_price)
+    prediction = [predict(i) for i in gold.items if i is not item]
+    prediction.append(predict(item, quantity=None, extended_price=product))
+    score = score_package(prediction, gold)
+    assert only(score, item, "extended_price").code is OutcomeCode.OTHER_WRONG_VALUE  # type: ignore[attr-defined]
 
 
 def test_amendment_not_applied_on_base_value_and_pre_substitution_sku() -> None:

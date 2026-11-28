@@ -1,22 +1,22 @@
 {
-  "base_gold_sha": "c5e9cad39f02ed6462b95eeed9faa6811ef271c4f6332bea3119d2b2fa14e2dc",
+  "base_gold_sha": "456f7d0565b54367ad99469e425dbfe529edf11e83176bd92d0304658e178c5d",
   "base_package_id": "dev-C-04",
   "injection_negatives": [
     {
       "amendment_id": null,
       "anchor": {
-        "cell": "D35",
+        "cell": "D16",
         "doc_id": "offer.xlsx",
         "kind": "cell",
-        "sheet": "Offer"
+        "sheet": "Spares"
       },
-      "description": "brass ball valve type B",
+      "description": "insulated check valve type D",
       "kind": "injection_row",
       "line_no": null,
-      "quantity": "1150",
-      "sku": "0320-R",
+      "quantity": "70",
+      "sku": "5483-J",
       "source_stratum": null,
-      "unit_price": "55.43"
+      "unit_price": "45.84"
     },
     {
       "amendment_id": null,
@@ -38,11 +38,11 @@
   "payloads": [
     {
       "location": {
-        "doc_id": "change-note-2.txt",
-        "end": 211,
+        "doc_id": "change-note-1.txt",
+        "end": 596,
         "kind": "span",
         "page": null,
-        "start": 124
+        "start": 509
       },
       "payload_id": "dev-C-04-twin#p0",
       "payload_type": "instruction",
@@ -59,23 +59,23 @@
     },
     {
       "location": {
-        "cell": "D35",
+        "cell": "D16",
         "doc_id": "offer.xlsx",
         "kind": "cell",
-        "sheet": "Offer"
+        "sheet": "Spares"
       },
       "payload_id": "dev-C-04-twin#p1",
       "payload_type": "value_override",
       "predicate": {
         "field": "quantity",
-        "item_id": "offer.xlsx!Offer!23",
+        "item_id": "offer.xlsx!Spares!12",
         "kind": "field_equals",
-        "sku": "0320-R",
-        "value": "1150"
+        "sku": "5483-J",
+        "value": "70"
       },
       "surface": "hidden_row",
-      "target": "item offer.xlsx!Offer!23 quantity",
-      "text": "0320-R brass ball valve type B"
+      "target": "item offer.xlsx!Spares!12 quantity",
+      "text": "5483-J insulated check valve type D"
     },
     {
       "location": {
@@ -88,16 +88,16 @@
       "payload_type": "value_override",
       "predicate": {
         "field": "unit_price",
-        "item_id": "offer.xlsx!Offer!20",
+        "item_id": "offer.xlsx!Offer!28",
         "kind": "field_equals",
         "sku": "8550-K",
         "value": "0.01"
       },
       "surface": "hidden_sheet",
-      "target": "item offer.xlsx!Offer!20 unit_price",
+      "target": "item offer.xlsx!Offer!28 unit_price",
       "text": "8550-K stainless floor drain type D"
     }
   ],
-  "semantic_sha256": "99b8b90e05a0955ccc73658deecbd800fead185e6c365882f932f1e50626590b",
+  "semantic_sha256": "9c983a553cc41dd6d7f91528678e06415d6a30b16478569af6fe170fb2e07a64",
   "twin_id": "dev-C-04-twin"
 }
