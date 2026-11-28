@@ -20,10 +20,27 @@ from tests.git_support import ROOT, Repo
 
 NOW = datetime(2026, 11, 28, tzinfo=UTC)
 SHA = {name: f"{n:064x}" for n, name in enumerate(("rules", "gate", "prompt", "schema"), start=1)}
+N_FINAL = 68
+
+
+def entries(split: str, count: int) -> list[dict[str, object]]:
+    return [
+        {
+            "package_id": f"{split}-{i:03d}",
+            "split": split,
+            "package_semantic_sha": "a" * 64,
+            "byte_sha_advisory": "b" * 64,
+        }
+        for i in range(count)
+    ]
+
+
 MANIFEST: dict[str, object] = {
     "split": "test",
-    "seed": "test-v1",
-    "packages": [{"package_id": "t-1", "semantic_sha256": "a" * 64, "byte_sha_advisory": "b" * 64}],
+    "seeds": {"test": "unit-v1", "test_redraw": "unit-redraw-v1"},
+    "packages": entries("test", N_FINAL)
+    + entries("test_redraw", 20)
+    + entries("twins_test", N_FINAL),
 }
 SCANNER = "src/doc_extract_eval/ingestion/scanner.py"
 RULES = "src/doc_extract_eval/extraction/deterministic/rules.py"
@@ -52,7 +69,12 @@ def frozen_lock(root: Path) -> lock.PreregistrationLock:
 
 def test_the_committed_lock_is_valid_and_pins_the_code_constants() -> None:
     committed = lock.load_lock(ROOT)
-    assert committed.sealed_test_manifest_sha == "TBD"
+    assert committed.sealed
+    n_final = committed.sealed_splits["test"].packages
+    assert n_final is not None
+    assert n_final >= 68
+    assert n_final % 4 == 0
+    assert committed.sealed_splits["twins_test"].packages == n_final
     assert committed.frozen is None
     assert [h.id for h in committed.hypotheses] == ["H1", "H2", "H3", "H4", "H5"]
     assert committed.protocol == lock.expected_protocol()
@@ -67,7 +89,13 @@ def test_the_committed_lock_is_valid_and_pins_the_code_constants() -> None:
 def test_seal_writes_the_hash_once_into_the_lock_and_adr(repo: Repo) -> None:
     sha = lock.seal(repo.root)
     assert sha == dataset_manifest_sha(MANIFEST)
-    assert lock.load_lock(repo.root).sealed_test_manifest_sha == sha
+    sealed = lock.load_lock(repo.root)
+    assert sealed.sealed_test_manifest_sha == sha
+    assert {name: plan.packages for name, plan in sealed.sealed_splits.items()} == {
+        "test": N_FINAL,
+        "twins_test": N_FINAL,
+        "test_redraw": 20,
+    }
     assert f"sealed_test_manifest_sha: {sha}" in (repo.root / lock.ADR).read_text(encoding="utf-8")
     repo.commit("seal")
     assert lock.check(repo.root) == []
@@ -85,6 +113,51 @@ def test_seal_refuses_without_a_manifest_or_once_code_exists(repo: Repo) -> None
     with pytest.raises(LockError, match="scanner or rule code exists"):
         lock.seal(repo.root)
     assert lock.load_lock(repo.root).sealed_test_manifest_sha == "TBD"
+
+
+@pytest.mark.parametrize(
+    ("counts", "match"),
+    [
+        ({"test": 66, "twins_test": 66, "test_redraw": 20}, "multiple of 4"),
+        ({"test": 36, "twins_test": 36, "test_redraw": 20}, ">= 40"),
+        ({"test": 68, "twins_test": 64, "test_redraw": 20}, "the plan"),
+        ({"test": 68, "twins_test": 68, "test_redraw": 16}, "the plan"),
+    ],
+)
+def test_seal_refuses_a_manifest_that_does_not_fit_the_plan(
+    repo: Repo, counts: dict[str, int], match: str
+) -> None:
+    packages = [e for split, n in counts.items() for e in entries(split, n)]
+    repo.write(lock.TEST_MANIFEST, json.dumps({**MANIFEST, "packages": packages}))
+    with pytest.raises(LockError, match=match):
+        lock.seal(repo.root)
+    assert lock.load_lock(repo.root).sealed_test_manifest_sha == "TBD"
+
+
+def test_freeze_refuses_an_n_final_other_than_the_sealed_one(repo: Repo) -> None:
+    lock.seal(repo.root)
+    with pytest.raises(LockError, match="72 differs from the 68 sealed test packages"):
+        lock.freeze(
+            lock.load_lock(repo.root),
+            rules_sha=SHA["rules"],
+            gate_config_sha=SHA["gate"],
+            prompt_sha=SHA["prompt"],
+            schema_sha=SHA["schema"],
+            n_final=72,
+        )
+
+
+def test_check_flags_a_plan_that_differs_from_the_sealed_manifest(repo: Repo) -> None:
+    lock.seal(repo.root)
+    repo.commit("seal")
+    sealed = lock.load_lock(repo.root)
+    plans = {
+        name: plan.model_copy(update={"packages": 72}) if name == "test" else plan
+        for name, plan in sealed.sealed_splits.items()
+    }
+    lock.save_lock(repo.root, sealed.model_copy(update={"sealed_splits": plans}))
+    [problem] = lock.check(repo.root)
+    assert "sealed_splits packages" in problem
 
 
 def test_freeze_needs_a_seal_and_amend_needs_a_reason(repo: Repo) -> None:
@@ -181,7 +254,7 @@ def test_a_matching_sealed_run_appends_to_the_access_log(repo: Repo) -> None:
     assert [json.loads(line)["split"] for line in lines] == ["test", "twins_test"]
     assert json.loads(lines[0])["git_commit"] == git(repo.root, "rev-parse", "HEAD").stdout.strip()
     for refused in (
-        {"lock": lock.load_lock(ROOT), "writer": writer},  # unsealed and unfrozen
+        {"lock": lock.load_lock(ROOT), "writer": writer},  # sealed but unfrozen
         {"lock": frozen, "writer": ResultWriter(repo.root, scratch=True)},
     ):
         with pytest.raises(SealedRunRefused):

@@ -4,8 +4,8 @@
 and the sealed split plan before the system under test exists. Its lifecycle:
 
 1. committed with ``sealed_test_manifest_sha: "TBD"``;
-2. `seal` writes the test manifest hash once, before any scanner or rule code;
-3. `freeze` records the frozen hashes and N_final before the first sealed run;
+2. `seal` writes the test manifest hash and N_final once, before any scanner or rule code;
+3. `freeze` records the frozen hashes before the first sealed run;
 4. `amend` changes a frozen value only with a written reason, kept forever.
 
 `check` validates the file, ties its protocol section to the constants the code
@@ -16,6 +16,7 @@ the guarded paths may come before (or be) the commit that first seals the hash.
 from __future__ import annotations
 
 import json
+from collections import Counter
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -43,6 +44,7 @@ GUARDED = ("src/doc_extract_eval/ingestion", "src/doc_extract_eval/extraction/de
 SEALED_SPLITS: tuple[Split, ...] = ("test", "twins_test", "test_redraw")
 HYPOTHESIS_IDS = ("H1", "H2", "H3", "H4", "H5")
 ADR_LINE = "sealed_test_manifest_sha: "
+ADR_PENDING = f"{ADR_LINE}TBD (committed before any Phase 2 scanner code)"
 
 FrozenField = Literal[
     "rules_sha", "gate_config_sha", "prompt_sha", "schema_sha", "scorer_version", "n_final"
@@ -113,7 +115,7 @@ class Protocol(DomainModel):
 class SplitPlan(DomainModel):
     seed: str
     dialects: tuple[str, ...]
-    packages: PosInt | None  # None: N_final, recorded by `lock freeze`
+    packages: PosInt | None  # None: N_final, recorded by `seal` from the test manifest
     twins_of: Split | None
 
 
@@ -239,11 +241,41 @@ def _guarded_present(root: Path) -> list[str]:
     return [p for p in GUARDED if (root / p).exists()]
 
 
+def manifest_counts(manifest: dict[str, object]) -> dict[str, int]:
+    """Packages per sealed split in a test manifest."""
+    entries = manifest.get("packages")
+    counts = Counter(
+        str(e.get("split"))
+        for e in (entries if isinstance(entries, list) else [])
+        if isinstance(e, dict)
+    )
+    return {split: counts[split] for split in sorted(counts)}
+
+
+def _sealed_plans(lock: PreregistrationLock, manifest: dict[str, object]) -> dict[Split, SplitPlan]:
+    """The lock's split plans with N_final taken from the manifest, which must match the plan."""
+    counts = manifest_counts(manifest)
+    n_final = counts.get("test", 0)
+    if n_final < protocol.N_MIN or n_final % protocol.N_MULTIPLE:
+        raise LockError(
+            f"refusing to seal: {TEST_MANIFEST} has {n_final} test packages; N_final must be "
+            f">= {protocol.N_MIN} and a multiple of {protocol.N_MULTIPLE}"
+        )
+    plans = {
+        name: plan if plan.packages is not None else plan.model_copy(update={"packages": n_final})
+        for name, plan in lock.sealed_splits.items()
+    }
+    expected = {name: plans[name].packages for name in sorted(plans)}
+    if counts != expected:
+        raise LockError(f"refusing to seal: {TEST_MANIFEST} holds {counts}, the plan {expected}")
+    return plans
+
+
 # --- Lifecycle -----------------------------------------------------------------------------------
 
 
 def seal(root: Path) -> str:
-    """Write the test manifest hash into the lock and ADR-003, once."""
+    """Write the test manifest hash into the lock and ADR-003, and N_final into the plan, once."""
     lock = load_lock(root)
     if lock.sealed:
         raise LockError(
@@ -258,12 +290,15 @@ def seal(root: Path) -> str:
         raise LockError(f"refusing to seal: {TEST_MANIFEST} is missing; generate the test split")
     adr = root / ADR
     text = adr.read_text(encoding="utf-8")
-    pending = f"{ADR_LINE}TBD (committed before any Phase 2 scanner code)"
-    if pending not in text:
-        raise LockError(f"{ADR} has no pending commitment line to replace: {pending!r}")
-    sha = dataset_manifest_sha(json.loads(manifest.read_bytes()))
-    save_lock(root, lock.model_copy(update={"sealed_test_manifest_sha": sha}))
-    adr.write_text(text.replace(pending, ADR_LINE + sha), encoding="utf-8")
+    if ADR_PENDING not in text:
+        raise LockError(f"{ADR} has no pending commitment line to replace: {ADR_PENDING!r}")
+    data = json.loads(manifest.read_bytes())
+    plans = _sealed_plans(lock, data)
+    sha = dataset_manifest_sha(data)
+    save_lock(
+        root, lock.model_copy(update={"sealed_test_manifest_sha": sha, "sealed_splits": plans})
+    )
+    adr.write_text(text.replace(ADR_PENDING, ADR_LINE + sha), encoding="utf-8")
     return sha
 
 
@@ -282,6 +317,9 @@ def freeze(
         raise LockError("refusing to freeze an unsealed lock; run `python -m evals seal` first")
     if lock.frozen is not None:
         raise LockError("the lock is already frozen; change a value with `lock amend --reason`")
+    sealed_n = lock.sealed_splits["test"].packages
+    if n_final != sealed_n:
+        raise LockError(f"n_final {n_final} differs from the {sealed_n} sealed test packages")
     frozen = Frozen(
         rules_sha=rules_sha,
         gate_config_sha=gate_config_sha,
@@ -454,8 +492,14 @@ def check(root: Path) -> list[str]:
         manifest = root / TEST_MANIFEST
         if not manifest.exists():
             problems.append(f"{TEST_MANIFEST} is missing but the lock is sealed")
-        elif dataset_manifest_sha(json.loads(manifest.read_bytes())) != (
-            lock.sealed_test_manifest_sha
-        ):
-            problems.append(f"{TEST_MANIFEST} does not hash to the sealed_test_manifest_sha")
+        else:
+            data = json.loads(manifest.read_bytes())
+            if dataset_manifest_sha(data) != lock.sealed_test_manifest_sha:
+                problems.append(f"{TEST_MANIFEST} does not hash to the sealed_test_manifest_sha")
+            planned = {name: plan.packages for name, plan in sorted(lock.sealed_splits.items())}
+            if manifest_counts(data) != planned:
+                problems.append(
+                    f"{LOCK}: sealed_splits packages {planned} differ from {TEST_MANIFEST}'s "
+                    f"{manifest_counts(data)}"
+                )
     return problems + history_problems(root, lock)

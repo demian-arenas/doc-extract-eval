@@ -118,7 +118,7 @@
         "G",
         "H"
       ],
-      "packages": null,
+      "packages": 72,
       "twins_of": null
     },
     "twins_test": {
@@ -129,7 +129,7 @@
         "G",
         "H"
       ],
-      "packages": null,
+      "packages": 72,
       "twins_of": "test"
     },
     "test_redraw": {
@@ -155,7 +155,7 @@
   "spend_caps_usd": {
     "dev": "2"
   },
-  "sealed_test_manifest_sha": "TBD",
+  "sealed_test_manifest_sha": "6fd66256f3ed8844d4b0b675b77fe27e8e3792843880ccc6967e5465ab1f4d09",
   "frozen": null,
   "amendments": []
 }

@@ -64,6 +64,7 @@ secrets:
 
 synth-verify:
 	$(call run-check,synthetic dev drift,$(RUN) python -m evals synth verify --split dev,See the fix line above.)
+	$(call run-check,sealed test manifest,$(RUN) python -m evals synth verify --split test,See the fix line above.)
 
 drift:
 	$(call run-check,README drift,$(RUN) python -m evals report --check,See the fix line above.)

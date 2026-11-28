@@ -22,7 +22,11 @@ ISOLATED = (
 
 
 class Repo:
-    """A git repository in ``root`` seeded with the committed lock, ADR-003, and ``uv.lock``."""
+    """A git repository in ``root`` seeded with ``uv.lock`` and the committed lock and ADR-003.
+
+    The lock and ADR-003 are reset to their pre-seal state, so each test can seal
+    its own fixture manifest.
+    """
 
     def __init__(self, root: Path) -> None:
         self.root = root
@@ -30,6 +34,27 @@ class Repo:
         git(root, "init", "--quiet", "--initial-branch=main")
         for relative in (lock.LOCK, lock.ADR, Path("uv.lock")):
             self.copy(relative)
+        self.unseal()
+
+    def unseal(self) -> None:
+        committed = lock.load_lock(self.root)
+        if not committed.sealed:
+            return
+        plans = {
+            name: plan.model_copy(update={"packages": None}) if name != "test_redraw" else plan
+            for name, plan in committed.sealed_splits.items()
+        }
+        lock.save_lock(
+            self.root,
+            committed.model_copy(
+                update={"sealed_test_manifest_sha": "TBD", "sealed_splits": plans}
+            ),
+        )
+        adr = self.root / lock.ADR
+        sealed_line = lock.ADR_LINE + committed.sealed_test_manifest_sha
+        adr.write_text(
+            adr.read_text(encoding="utf-8").replace(sealed_line, lock.ADR_PENDING), encoding="utf-8"
+        )
 
     def copy(self, relative: Path) -> None:
         target = self.root / relative

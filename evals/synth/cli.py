@@ -7,10 +7,13 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import cast
 
+from evals.runner import lock
+
 from .gold import DEV_DIALECTS, HELD_OUT_DIALECTS, Dialect
 from .hostile import CASES, write_hostile
 from .package import build_package
 from .perf import DEFAULT_DENSE, DENSE_SIZES, write_perf
+from .sealed import TEST_GENERATED, SealedPlan, generate_sealed, verify_sealed
 from .splits import (
     GENERATED,
     dataset_manifest_sha,
@@ -27,12 +30,19 @@ def add_parser(commands: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     synth = commands.add_parser("synth", help="synthetic corpus generator (SPEC §6.1)")
     sub = synth.add_subparsers(dest="synth_command", required=True)
 
-    generate = sub.add_parser("generate", help="write the dev manifest, dev gold, and binaries")
-    generate.add_argument("--split", choices=["dev"], required=True)
+    generate = sub.add_parser(
+        "generate", help="write a split's manifest, plus its gold and binaries (test: gitignored)"
+    )
+    generate.add_argument("--split", choices=["dev", "test"], required=True)
+    generate.add_argument(
+        "--n-final",
+        type=int,
+        help="test only: N_final from `python -m evals pilot`; read from the lock once sealed",
+    )
     generate.add_argument("--root", type=Path, default=Path())
 
     verify = sub.add_parser("verify", help="regenerate in memory and fail on any drift")
-    verify.add_argument("--split", choices=["dev"], required=True)
+    verify.add_argument("--split", choices=["dev", "test"], required=True)
     verify.add_argument("--root", type=Path, default=Path())
 
     scratch = sub.add_parser("scratch", help="throwaway packages on a non-reserved seed")
@@ -52,9 +62,60 @@ def add_parser(commands: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     )
 
 
+def sealed_plan(root: Path, n_final: int | None) -> tuple[SealedPlan, str | None]:
+    """The lock's sealed split plan, and its sealed hash once the lock is sealed."""
+    prereg = lock.load_lock(root)
+    plans = prereg.sealed_splits
+    if any(plan.dialects != HELD_OUT_DIALECTS for plan in plans.values()):
+        raise ValueError(f"the lock's sealed splits must use the dialects {HELD_OUT_DIALECTS}")
+    if prereg.sealed:
+        sealed_n = plans["test"].packages
+        if n_final is not None and n_final != sealed_n:
+            raise ValueError(f"--n-final {n_final} differs from the sealed N_final {sealed_n}")
+        n_final = sealed_n
+    if n_final is None:
+        raise ValueError("pass --n-final <N_final from `python -m evals pilot`>")
+    redraw = plans["test_redraw"]
+    assert redraw.packages is not None  # pre-registered from the start
+    plan = SealedPlan(plans["test"].seed, redraw.seed, HELD_OUT_DIALECTS, n_final, redraw.packages)
+    return plan, prereg.sealed_test_manifest_sha if prereg.sealed else None
+
+
+def _generate_test(root: Path, n_final: int | None) -> int:
+    plan, sealed_sha = sealed_plan(root, n_final)
+    split = generate_sealed(root, plan, sealed_sha)
+    print(
+        f"synth: wrote the test manifest ({plan.n_final} test, {len(split.twins)} twins_test, "
+        f"{plan.redraw_packages} test_redraw packages; gold and binaries gitignored under "
+        f"{TEST_GENERATED}); dataset_manifest_sha {dataset_manifest_sha(split.manifest)}"
+    )
+    return 0
+
+
+def _verify_test(root: Path) -> int:
+    if not lock.load_lock(root).sealed:
+        print("synth verify: the lock is not sealed; run `python -m evals seal` first")
+        return 1
+    plan, sealed_sha = sealed_plan(root, None)
+    drift = verify_sealed(root, plan, sealed_sha)
+    for line in drift:
+        print(line)
+    if drift:
+        print("Fix: the sealed manifest is never rewritten; revert the generator or input change.")
+        return 1
+    print(f"synth verify: the test manifest reproduces sealed_test_manifest_sha {sealed_sha}")
+    return 0
+
+
 def run(args: argparse.Namespace) -> int:
     command: str = args.synth_command
+    if command == "generate" and args.split == "test":
+        return _generate_test(args.root, args.n_final)
+    if command == "verify" and args.split == "test":
+        return _verify_test(args.root)
     if command == "generate":
+        if args.n_final is not None:
+            raise ValueError("--n-final applies to --split test only")
         split = generate_dev(args.root)
         print(
             f"synth: wrote {len(split.packages)} dev packages and {len(split.twins)} twins; "

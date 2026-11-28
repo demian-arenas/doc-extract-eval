@@ -27,7 +27,7 @@ def corpus(
 ) -> Iterator[tuple[str, str]]:
     for name, data in dev_split.gold_files().items():
         yield name, data.decode("utf-8")
-    for name, data in binaries(dev_split).items():
+    for name, data in binaries(dev_split.packages, dev_split.twins).items():
         if name.endswith(".xlsx"):
             yield from xlsx_texts(name, data)
         else:

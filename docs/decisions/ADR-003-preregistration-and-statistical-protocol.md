@@ -186,7 +186,7 @@ Any claim not listed above is exploratory, and the report labels it that way.
 ## Sealed split commitment protocol
 
 ```text
-sealed_test_manifest_sha: TBD (committed before any Phase 2 scanner code)
+sealed_test_manifest_sha: 6fd66256f3ed8844d4b0b675b77fe27e8e3792843880ccc6967e5465ab1f4d09
 ```
 
 1. **Dialects.** A–D are dev. (C and D served as held-out dialects in the
