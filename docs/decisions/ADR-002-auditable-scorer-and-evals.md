@@ -30,8 +30,11 @@ silently miscounts under reordering and duplicate SKUs.
   agreement 500, and unit-price agreement 500.
 - **Minimum similarity: no generous partial matches.** A pair is admissible
   only if similarity ≥ 2000 **and** (the SKUs are equal **or** description
-  Jaccard ≥ 0.5). Line number, quantity, and price together can never create a
-  match. An inadmissible pair has infinite cost.
+  Jaccard ≥ 0.5). When both prediction and gold lack SKU and description (which
+  occurs only on a delete-conflict row whose identity fields abstained with
+  `AMENDMENT_CONFLICT`), exact source-anchor equality stands in for SKU equality
+  so identity scoring holds. Line number, quantity, and price together can never
+  create a match. An inadmissible pair has infinite cost.
 - **Deterministic tie-breaking.** Inputs are sorted canonically before the
   integer cost matrix is built: gold by source address, predictions by anchor
   address, SKU, then description. A fixed matrix always yields the same

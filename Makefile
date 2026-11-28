@@ -11,13 +11,14 @@ define run-check
 endef
 
 .PHONY: help setup check precommit lock lint format types test boundaries confidentiality secrets \
-	synth-verify demo data eval bench eval-live external
+	synth-verify drift results prereg report demo data eval bench eval-live external
 
 help:
 	@echo "make setup   install the locked dev environment and the git pre-commit hook"
 	@echo "make check   every offline gate (what CI runs)"
 	@echo "make precommit  the fast subset the pre-commit hook runs"
 	@echo "make data    regenerate the dev split (manifest, gold, and gitignored binaries)"
+	@echo "make report  re-render the README generated blocks from evals/results"
 	@echo "Not available yet: demo eval bench eval-live external (each says what is missing)"
 
 setup:
@@ -25,7 +26,8 @@ setup:
 	git config core.hooksPath tools/git-hooks
 	@echo "setup: environment synced; pre-commit hook active (core.hooksPath=tools/git-hooks)"
 
-check: lock lint format types test boundaries confidentiality secrets synth-verify
+check: lock lint format types test boundaries confidentiality secrets synth-verify drift results \
+	prereg
 	@echo "check: all gates passed"
 
 precommit: lint format boundaries confidentiality secrets
@@ -58,6 +60,18 @@ secrets:
 synth-verify:
 	$(call run-check,synthetic dev drift,$(RUN) python -m evals synth verify --split dev,See the fix line above.)
 
+drift:
+	$(call run-check,README drift,$(RUN) python -m evals report --check,See the fix line above.)
+
+results:
+	$(call run-check,results reproduction gate,$(RUN) python -m evals verify-results,See the fix line above.)
+
+prereg:
+	$(call run-check,pre-registration lock,$(RUN) python -m evals lock check,See the fix line above.)
+
+report:
+	$(RUN) python -m evals report
+
 data:
 	$(RUN) python -m evals synth generate --split dev
 
@@ -66,7 +80,7 @@ demo:
 	$(error make demo: not available yet; it needs the deterministic and replayed LLM arms (docs/BUILD_PLAN.md Phase 3))
 
 eval:
-	$(error make eval: not available yet; it needs the scorer and eval runner (docs/BUILD_PLAN.md Phase 1b-1c))
+	$(error make eval: not available yet; it needs the llm_only arms and the run command (docs/BUILD_PLAN.md Phase 1c-1d))
 
 bench:
 	$(error make bench: not available yet; it needs the OOXML scanner and its benchmark (docs/BUILD_PLAN.md Phase 2))

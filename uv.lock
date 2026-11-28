@@ -301,6 +301,7 @@ wheels = [
 name = "doc-extract-eval"
 version = "0.1.0"
 source = { editable = "." }
+default-groups = ["dev", "eval"]
 dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
