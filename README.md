@@ -30,7 +30,10 @@ Every number below is rendered by `python -m evals report` from the stamped resu
 `evals/results/`; CI fails if this section differs from them.
 
 <!-- generated:begin frontier -->
-_No committed results yet._
+| Split | Arm | Field F1 | Row recall | USD per 100 packages | Mode | Result |
+|---|---|---|---|---|---|---|
+| pilot | `llm_only` | 0.943507 | 0.990536 | 1.080425 | replay | `pilot__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| pilot | `llm_only_verified` | 0.931477 | 0.990536 | 1.080425 | replay | `pilot__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
 <!-- generated:end frontier -->
 
 ## Development
