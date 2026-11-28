@@ -16,6 +16,7 @@ from doc_extract_eval.extraction.render import Framing, HiddenRendering
 from doc_extract_eval.llm.cassette import CassetteMissError
 from doc_extract_eval.llm.client import ProviderAuthError
 from evals.bench.ingest import BenchmarkError, run_benchmark
+from evals.external import cli as external_cli
 from evals.runner import lock, report
 from evals.runner.git import GitError
 from evals.runner.pilot import log_pilot, pilot_summary
@@ -113,7 +114,18 @@ def _parser() -> argparse.ArgumentParser:
     amended.add_argument("--value", required=True)
     amended.add_argument("--reason", required=True)
 
-    leaves = (render, verify, sealer, runner, piloting, ingest, *lock_sub.choices.values())
+    external_leaves = external_cli.add_parser(commands)
+
+    leaves = (
+        render,
+        verify,
+        sealer,
+        runner,
+        piloting,
+        ingest,
+        *lock_sub.choices.values(),
+        *external_leaves,
+    )
     for leaf in leaves:
         leaf.add_argument("--root", type=Path, default=Path(), help="repository root")
     return parser
@@ -274,6 +286,8 @@ def run(args: argparse.Namespace) -> int:
         return _pilot(args)
     if command == "bench":
         return _bench(args)
+    if command == "external":
+        return external_cli.run(args)
     raise AssertionError(command)
 
 

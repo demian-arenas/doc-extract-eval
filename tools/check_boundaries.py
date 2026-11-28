@@ -46,6 +46,10 @@ ALLOWED: dict[str, frozenset[str]] = {
 }
 
 STDLIB_ONLY = frozenset({"ingestion", "extraction.deterministic"})
+# SPEC §1: optional `external` extra (`pypdf==7.2.0`) is allowed only lazily in `ingestion.pdf`.
+LAZY_OPTIONAL_EXTRAS: dict[str, frozenset[str]] = {
+    f"{PACKAGE}.ingestion.pdf": frozenset({"pypdf"}),
+}
 
 FIX_HINT = (
     "Fix: move the import behind an allowed layer (layering table: docs/SPEC.md §1; "
@@ -89,13 +93,14 @@ def _module_name(package_dir: Path, path: Path) -> str:
     return ".".join(parts)
 
 
-def _imports(tree: ast.Module, module: str, is_package: bool) -> Iterator[tuple[int, str]]:
-    """Yield (line, absolute imported name) for every static or literal dynamic import."""
+def _imports(tree: ast.Module, module: str, is_package: bool) -> Iterator[tuple[int, str, bool]]:
+    """Yield ``(line, imported_name, in_function)`` for every static or literal dynamic import."""
     package_parts = module.split(".") if is_package else module.split(".")[:-1]
-    for node in ast.walk(tree):
+
+    def walk(node: ast.AST, in_function: bool) -> Iterator[tuple[int, str, bool]]:
         if isinstance(node, ast.Import):
             for alias in node.names:
-                yield node.lineno, alias.name
+                yield node.lineno, alias.name, in_function
         elif isinstance(node, ast.ImportFrom):
             if node.level:
                 base_parts = package_parts[: len(package_parts) - (node.level - 1)]
@@ -103,7 +108,11 @@ def _imports(tree: ast.Module, module: str, is_package: bool) -> Iterator[tuple[
             else:
                 base = node.module or ""
             for alias in node.names:
-                yield node.lineno, base if alias.name == "*" else f"{base}.{alias.name}"
+                yield (
+                    node.lineno,
+                    base if alias.name == "*" else f"{base}.{alias.name}",
+                    in_function,
+                )
         elif isinstance(node, ast.Call) and node.args:
             func = node.func
             name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)
@@ -114,7 +123,12 @@ def _imports(tree: ast.Module, module: str, is_package: bool) -> Iterator[tuple[
                 and isinstance(first.value, str)
                 and not first.value.startswith(".")
             ):
-                yield node.lineno, first.value
+                yield node.lineno, first.value, in_function
+        child_in_fn = in_function or isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef)
+        for child in ast.iter_child_nodes(node):
+            yield from walk(child, child_in_fn)
+
+    yield from walk(tree, False)
 
 
 def check_package(package_dir: Path) -> list[Violation]:
@@ -129,7 +143,8 @@ def check_package(package_dir: Path) -> list[Violation]:
             )
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        for line, imported in _imports(tree, module, path.name == "__init__.py"):
+        optional_extras = LAZY_OPTIONAL_EXTRAS.get(module, frozenset())
+        for line, imported, in_function in _imports(tree, module, path.name == "__init__.py"):
             top = imported.split(".")[0]
             if top in REPO_ONLY_TREES:
                 violations.append(
@@ -142,8 +157,13 @@ def check_package(package_dir: Path) -> list[Violation]:
                     reason = f"{layer} may import only: {allowed}"
                     violations.append(Violation(path, line, module, imported, reason))
             elif layer in STDLIB_ONLY and top not in sys.stdlib_module_names:
-                reason = f"{layer} may import only the standard library outside {PACKAGE}"
-                violations.append(Violation(path, line, module, imported, reason))
+                if top in optional_extras:
+                    if not in_function:
+                        reason = f"optional extra {top} must be imported lazily inside a function"
+                        violations.append(Violation(path, line, module, imported, reason))
+                else:
+                    reason = f"{layer} may import only the standard library outside {PACKAGE}"
+                    violations.append(Violation(path, line, module, imported, reason))
     return violations
 
 

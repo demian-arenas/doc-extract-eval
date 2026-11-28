@@ -69,6 +69,10 @@ def test_rejects_imports_of_repo_only_trees(tmp_path: Path, module: str, source:
         ("ingestion/scanner.py", "from openpyxl import load_workbook\n"),
         ("ingestion/scanner.py", "import python_calamine\n"),
         ("ingestion/scanner.py", "from defusedxml.ElementTree import iterparse\n"),
+        ("ingestion/scanner.py", "import pypdf\n"),
+        ("ingestion/scanner.py", "def f():\n    import pypdf\n"),
+        ("ingestion/pdf.py", "import pypdf\n"),
+        ("ingestion/pdf.py", "def f():\n    import openpyxl\n"),
         ("ingestion/scanner.py", "import importlib\nimportlib.import_module('lxml.etree')\n"),
         ("extraction/deterministic/rules.py", "from ...llm import client\n"),
         ("extraction/deterministic/rules.py", "import doc_extract_eval.ingestion.scanner\n"),
@@ -96,6 +100,12 @@ def test_rejects_layering_violations(tmp_path: Path, module: str, source: str) -
             "ingestion/scanner.py",
             "from __future__ import annotations\nimport zlib\nimport xml.etree.ElementTree as ET\n"
             "from urllib.parse import unquote\nfrom .errors import CorruptZipError\n",
+        ),
+        (
+            "ingestion/pdf.py",
+            "from __future__ import annotations\n"
+            "from doc_extract_eval.domain.models import TextDocIR\n"
+            "def _load():\n    import pypdf\n    return pypdf\n",
         ),
         ("extraction/deterministic/rules.py", "from ...domain import models\n"),
         ("extraction/deterministic/rules.py", "from .headers import match\n"),

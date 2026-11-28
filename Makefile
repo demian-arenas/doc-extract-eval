@@ -13,7 +13,7 @@ define run-check
 endef
 
 .PHONY: help setup check precommit lock lint format types test boundaries confidentiality secrets \
-	synth-verify drift results prereg report demo data eval bench eval-live external
+	external-hygiene synth-verify drift results prereg report demo data eval bench eval-live external
 
 help:
 	@echo "make setup   install the locked dev environment and the git pre-commit hook"
@@ -26,18 +26,20 @@ help:
 	@echo "    needs LLM_BASE_URL and LLM_API_KEY exported, and MAX_USD within the lock's dev cap)"
 	@echo "make bench [SCRATCH=1]  the 10M-cell RSS tests, then the stamped ingestion benchmark"
 	@echo "    (machine-dependent, about 20 minutes; writes evals/results/ingestion-benchmark.json)"
-	@echo "Not available yet: demo external (each says what is missing)"
+	@echo "make external [MODEL=ID PROVIDER_MODE=replay|live MAX_USD=X]  opt-in ExtractBench track"
+	@echo "    (without MODEL: fetch -> screen -> official scorer smoke check at zero API cost)"
+	@echo "Not available yet: demo (says what is missing)"
 
 setup:
 	uv sync --frozen
 	git config core.hooksPath tools/git-hooks
 	@echo "setup: environment synced; pre-commit hook active (core.hooksPath=tools/git-hooks)"
 
-check: lock lint format types test boundaries confidentiality secrets synth-verify drift results \
-	prereg
+check: lock lint format types test boundaries confidentiality secrets external-hygiene synth-verify \
+	drift results prereg
 	@echo "check: all gates passed"
 
-precommit: lint format boundaries confidentiality secrets
+precommit: lint format boundaries confidentiality secrets external-hygiene
 	@echo "precommit: fast checks passed"
 
 lock:
@@ -63,6 +65,9 @@ confidentiality:
 
 secrets:
 	$(call run-check,PII and secret scan,$(RUN) python -m tools.scan_secrets,See the fix line above.)
+
+external-hygiene:
+	$(call run-check,external data hygiene,$(RUN) python -m tools.check_external_hygiene,See the fix line above.)
 
 synth-verify:
 	$(call run-check,synthetic dev drift,$(RUN) python -m evals synth verify --split dev,See the fix line above.)
@@ -105,5 +110,26 @@ eval-live:
 	@test -n "$${LLM_BASE_URL:-}" && test -n "$${LLM_API_KEY:-}" || { echo "make eval-live: export LLM_BASE_URL and LLM_API_KEY (never write them to a file)"; exit 2; }
 	$(RUN) python -m evals run --split $(SPLIT) --arms $(ARMS) --provider-mode live --model $(MODEL) --max-usd $(MAX_USD)
 
+# Opt-in ExtractBench external track (SPEC §6.7); never runs in default CI.
+# Uses --isolated --extra external so default .venv stays free of optional external deps.
+EXTERNAL_RUN := uv run --frozen --isolated --extra external
+PROVIDER_MODE ?= replay
+EXTERNAL_ARMS ?= llm_only,llm_only_verified
 external:
-	$(error make external: not available yet; it needs the ExtractBench track (docs/BUILD_PLAN.md Phase 5))
+	$(EXTERNAL_RUN) python -m evals external fetch
+	$(EXTERNAL_RUN) python -m evals external screen
+	@if [ -n "$(MODEL)" ]; then \
+		if [ "$(PROVIDER_MODE)" = "live" ] && [ -z "$(MAX_USD)" ]; then \
+			echo "make external: live mode requires MAX_USD=<cap>"; exit 2; \
+		fi; \
+		$(EXTERNAL_RUN) python -m evals external run \
+			--arms $(EXTERNAL_ARMS) \
+			--provider-mode $(PROVIDER_MODE) \
+			--model $(MODEL) \
+			$(if $(MAX_USD),--max-usd $(MAX_USD),) \
+			$(if $(LIMIT),--limit $(LIMIT),); \
+		RUN_DIR=$$(ls -1dt data/external/extractbench/runs/external_q60__* | head -n 1); \
+		$(EXTERNAL_RUN) python -m evals external score --run-dir "$$RUN_DIR" $(if $(SCRATCH),--scratch,); \
+	else \
+		$(EXTERNAL_RUN) python -m evals external score --smoke $(if $(LIMIT),--limit $(LIMIT),); \
+	fi
