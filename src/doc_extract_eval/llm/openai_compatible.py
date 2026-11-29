@@ -224,6 +224,7 @@ class OpenAICompatibleClient:
             for guard in budgets:
                 guard.charge(cost)
             recorded = response.extensions.get(LATENCY_EXTENSION)
+            parsed = _message(payload)
             record = self._record(
                 kind,
                 response.status_code,
@@ -233,6 +234,7 @@ class OpenAICompatibleClient:
                 cost=cost,
                 recorded_ms=recorded if isinstance(recorded, int) else None,
                 model=payload.get("model") if isinstance(payload, dict) else None,
+                finish_reason=None if parsed is None else parsed[0],
             )
             return ("ok" if ok else "provider_error"), record, payload
 
@@ -247,6 +249,7 @@ class OpenAICompatibleClient:
         cost: Decimal = Decimal(0),
         recorded_ms: int | None = None,
         model: JsonValue = None,
+        finish_reason: str | None = None,
     ) -> CallRecord:
         local_ms = max(int((self._clock() - started) * 1000), 0)
         return CallRecord(
@@ -258,6 +261,7 @@ class OpenAICompatibleClient:
             latency_ms=local_ms if recorded_ms is None else recorded_ms,
             local_latency_ms=local_ms,
             model_returned=model if isinstance(model, str) else None,
+            finish_reason=finish_reason,
         )
 
     # --- Capability probe ------------------------------------------------------------------

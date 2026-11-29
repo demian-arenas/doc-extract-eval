@@ -4,6 +4,8 @@ The Hypothesis ``ci`` profile is derandomized so property tests are reproducible
 ``make check`` and CI select it with ``--hypothesis-profile=ci``.
 """
 
+import socket
+
 import pytest
 from hypothesis import settings
 
@@ -36,3 +38,14 @@ def held_out() -> dict[str, list[GeneratedPackage]]:
         dialect: [build_package(spec) for spec in scratch_specs(HELD_OUT_SEED, [dialect], 3)]
         for dialect in ("E", "F", "G", "H")
     }
+
+
+@pytest.fixture
+def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail the test on any outbound connection attempt."""
+
+    def refuse(*args: object, **kwargs: object) -> None:
+        raise AssertionError("a network connection was attempted")
+
+    monkeypatch.setattr(socket.socket, "connect", refuse)
+    monkeypatch.setattr(socket, "create_connection", refuse)

@@ -21,11 +21,16 @@ call for the tier 1–2 units, and one `amendments` call for the tier 3 clauses,
 whose line index comes from the unverified merge. `hybrid_verified` sends the
 same calls and differs only in assembly: it verifies the LLM row items before
 the merge, each LLM proposal before application, and the assembled result.
+
+An optional ``stage`` hook wraps each local stage (`StageName`) in a context
+manager, so the service surface can observe stages (for example with spans)
+without this layer importing it. A stage runs at most once per arm.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Literal
@@ -83,6 +88,15 @@ from .schemas import (
 from .verify import DocumentIndex, admit_llm_items, verify
 
 RULE_FREE = frozenset({"llm_only", "llm_only_verified"})
+StageName = Literal["extract.deterministic", "gate", "amendments.apply", "verify", "reconcile"]
+StageHook = Callable[[StageName], AbstractContextManager[object]]
+
+
+def no_stage(name: StageName) -> AbstractContextManager[object]:
+    """The default stage hook: observes nothing."""
+    return nullcontext()
+
+
 UnitOutcome = Literal[
     "sent", "budget_exceeded", "provider_error", "output_truncated", "schema_invalid"
 ]
@@ -274,10 +288,9 @@ def _applied_targets(applied: Applied) -> frozenset[str]:
     )
 
 
-def _deterministic_pass(ir: DocumentIR) -> _DetPass:
-    extraction = extract(ir, header_confidence_floor=gate.GATE_CONFIG.header_confidence_floor)
-    index = DocumentIndex(ir)
-    ops = tuple(deterministic_op(p, index.text_order[p.clause.doc_id]) for p in extraction.ops)
+def _apply_deterministic(
+    extraction: Extraction, index: DocumentIndex, ops: tuple[Op, ...]
+) -> tuple[Applied, tuple[SpanRef, ...], tuple[LineItem, ...]]:
     applied = apply_ops(extraction.items, ops, index)
     unconsumed = _unconsumed(extraction, applied)
     texts = {c.span: c.text for c in extraction.clauses}
@@ -286,6 +299,27 @@ def _deterministic_pass(ir: DocumentIR) -> _DetPass:
         extraction.items,
         [(texts[span], AbstainReason.UNPARSED_AMENDMENT) for span in unconsumed],
     )
+    return applied, unconsumed, items
+
+
+def _deterministic_pass(
+    ir: DocumentIR, stage: StageHook = no_stage, *, final: bool = False
+) -> _DetPass:
+    """The rules, their own amendment ops, and the row signals.
+
+    For the ``deterministic`` arm (``final``) the ops are the arm's amendment
+    application, so they run in the ``amendments.apply`` stage; a hybrid arm
+    applies amendments later, and this pass stays inside ``extract.deterministic``.
+    """
+    with stage("extract.deterministic"):
+        extraction = extract(ir, header_confidence_floor=gate.GATE_CONFIG.header_confidence_floor)
+        index = DocumentIndex(ir)
+        ops = tuple(deterministic_op(p, index.text_order[p.clause.doc_id]) for p in extraction.ops)
+        if not final:
+            applied, unconsumed, items = _apply_deterministic(extraction, index, ops)
+    if final:
+        with stage("amendments.apply"):
+            applied, unconsumed, items = _apply_deterministic(extraction, index, ops)
     signals = row_signals(
         extraction,
         ir,
@@ -296,20 +330,23 @@ def _deterministic_pass(ir: DocumentIR) -> _DetPass:
     return _DetPass(extraction, index, ops, applied, items, unconsumed, signals)
 
 
-def _deterministic_arm(ir: DocumentIR) -> ArmOutcome:
-    det = _deterministic_pass(ir)
+def _deterministic_arm(ir: DocumentIR, stage: StageHook) -> ArmOutcome:
+    det = _deterministic_pass(ir, stage, final=True)
+    with stage("reconcile"):
+        reconciliation = reconcile(det.extraction, det.extraction.items)
     result = ExtractionResult(
         line_items=det.items,
         amendments=det.applied.proposals,
         unconsumed_clauses=det.unconsumed,
         hidden_content=_hidden_findings(ir),
-        reconciliation=reconcile(det.extraction, det.extraction.items),
+        reconciliation=reconciliation,
         det_llm_disagreements=(),
         escalation_units=(),
         dropped_unrequested_items=0,
         row_signals=det.signals,
     )
-    verify(result, ir)  # the invariant check: raises if any deterministic claim fails
+    with stage("verify"):
+        verify(result, ir)  # the invariant check: raises if any deterministic claim fails
     stages = (_local_stage("deterministic"), _local_stage("reconcile"))
     return ArmOutcome(result=result, stages=stages, status="succeeded", models_returned=())
 
@@ -508,14 +545,16 @@ def _hybrid_arm(
     budgets: tuple[BudgetGuard, ...],
     max_output_tokens: int,
     pricing: Pricing | None,
+    stage: StageHook,
 ) -> ArmOutcome:
     assert ir.workbook is not None
     verified = config.verifier
-    det = _deterministic_pass(ir)
+    det = _deterministic_pass(ir, stage)
     extraction, index = det.extraction, det.index
-    ordered = gate.units(extraction, det.signals, det.applied.consumed, index.text_order)
-    cost = _plan_cost(ir, extraction, config, max_output_tokens, pricing)
-    sent, skipped = gate.plan(ordered, cost, config.budget_usd)
+    with stage("gate"):
+        ordered = gate.units(extraction, det.signals, det.applied.consumed, index.text_order)
+        cost = _plan_cost(ir, extraction, config, max_output_tokens, pricing)
+        sent, skipped = gate.plan(ordered, cost, config.budget_usd)
     guards = (BudgetGuard(config.budget_usd), *budgets)
     outcomes: dict[str, UnitOutcome] = {u.unit_id: "budget_exceeded" for u in skipped}
 
@@ -571,25 +610,26 @@ def _hybrid_arm(
         outcomes.update({u.unit_id: outcome for u in clause_units})
 
     # Gate (b): in hybrid_verified, a proposal applies only if it passes the clause checks.
-    applied = amend(arm.items, det.ops, proposals, index, requested=clauses, verified=verified)
-    all_proposals = applied.proposals
-    texts = {c.span: c.text for c in extraction.clauses}
-    clause_reason = {
-        u.span: _OUTCOME_REASON.get(
-            outcomes.get(u.unit_id, "sent"), AbstainReason.UNPARSED_AMENDMENT
+    with stage("amendments.apply"):
+        applied = amend(arm.items, det.ops, proposals, index, requested=clauses, verified=verified)
+        all_proposals = applied.proposals
+        texts = {c.span: c.text for c in extraction.clauses}
+        clause_reason = {
+            u.span: _OUTCOME_REASON.get(
+                outcomes.get(u.unit_id, "sent"), AbstainReason.UNPARSED_AMENDMENT
+            )
+            for u in ordered
+            if u.span is not None
+        }
+        unconsumed = _unconsumed(extraction, applied)
+        items = mark_unconsumed(
+            applied.items,
+            arm.items,
+            [
+                (texts[span], clause_reason.get(span, AbstainReason.UNPARSED_AMENDMENT))
+                for span in unconsumed
+            ],
         )
-        for u in ordered
-        if u.span is not None
-    }
-    unconsumed = _unconsumed(extraction, applied)
-    items = mark_unconsumed(
-        applied.items,
-        arm.items,
-        [
-            (texts[span], clause_reason.get(span, AbstainReason.UNPARSED_AMENDMENT))
-            for span in unconsumed
-        ],
-    )
     escalation = tuple(
         EscalationUnit(
             unit_id=u.unit_id,
@@ -603,12 +643,14 @@ def _hybrid_arm(
         )
         for u in ordered
     )
+    with stage("reconcile"):
+        reconciliation = reconcile(extraction, arm.items)
     result = ExtractionResult(
         line_items=items,
         amendments=all_proposals,
         unconsumed_clauses=unconsumed,
         hidden_content=tuple(findings),
-        reconciliation=reconcile(extraction, arm.items),
+        reconciliation=reconciliation,
         det_llm_disagreements=arm.disagreements,
         escalation_units=escalation,
         dropped_unrequested_items=arm.dropped,
@@ -623,7 +665,8 @@ def _hybrid_arm(
     if verified:
         # Gate (c): the assembled result, in topological order. Proposals were already
         # checked at gate (b) against the clauses they were requested with.
-        result = verify(result, ir).model_copy(update={"amendments": all_proposals})
+        with stage("verify"):
+            result = verify(result, ir).model_copy(update={"amendments": all_proposals})
         stages.append(_local_stage("verify"))
     stages.append(_local_stage("reconcile"))
     records = (*rows.records, *amendment_records)
@@ -645,19 +688,20 @@ def execute_arm(
     budgets: tuple[BudgetGuard, ...] = (),
     max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS,
     pricing: Pricing | None = None,
+    stage: StageHook = no_stage,
 ) -> ArmOutcome:
     """Run one arm on one package; ``budgets`` add invocation-wide guards.
 
     ``pricing`` lets the gate plan its units under the run budget by worst-case
     cost; without it every unit is planned, and the budget guards still bound
-    every call.
+    every call. ``stage`` wraps each local stage that the arm runs.
     """
     if config.arm == "deterministic":
-        return _deterministic_arm(ir)
+        return _deterministic_arm(ir, stage)
     if config.arm not in RULE_FREE:
         if client is None:
             raise ValueError(f"the {config.arm} arm needs an LLM client")
-        return _hybrid_arm(ir, config, client, budgets, max_output_tokens, pricing)
+        return _hybrid_arm(ir, config, client, budgets, max_output_tokens, pricing, stage)
     if client is None:
         raise ValueError(f"the {config.arm} arm needs an LLM client")
     guards = (BudgetGuard(config.budget_usd), *budgets)
@@ -677,7 +721,8 @@ def execute_arm(
     )
     stages = [_llm_stage(calls.records)]
     if config.verifier:
-        result = verify(result, ir)
+        with stage("verify"):
+            result = verify(result, ir)
         stages.append(_local_stage("verify"))
     partial = any(unit.outcome in _PARTIAL for unit in calls.units)
     models = sorted({r.model_returned for r in calls.records if r.model_returned is not None})

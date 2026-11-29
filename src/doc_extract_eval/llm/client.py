@@ -77,6 +77,7 @@ class CallRecord:
     latency_ms: int  # recorded provider latency in replay, measured in live
     local_latency_ms: int
     model_returned: str | None
+    finish_reason: str | None = None  # the first choice's finish_reason, when the reply has one
 
 
 @dataclass(frozen=True)
