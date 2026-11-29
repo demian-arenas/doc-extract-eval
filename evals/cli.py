@@ -16,6 +16,7 @@ from doc_extract_eval.extraction.render import Framing, HiddenRendering
 from doc_extract_eval.llm.cassette import CassetteMissError
 from doc_extract_eval.llm.client import ProviderAuthError
 from evals.bench.ingest import BenchmarkError, run_benchmark
+from evals.demo import run_demo
 from evals.external import cli as external_cli
 from evals.runner import lock, report
 from evals.runner.git import GitError
@@ -84,6 +85,7 @@ def _parser() -> argparse.ArgumentParser:
     render.add_argument("--check", action="store_true", help="fail on drift instead of writing")
     verify = commands.add_parser("verify-results", help="reproduction gate over tracked results")
     sealer = commands.add_parser("seal", help="commit the test manifest hash to the lock, once")
+    demo = commands.add_parser("demo", help="offline end-to-end demo (make demo)")
     runner = _add_run(commands)
     piloting = commands.add_parser("pilot", help="pilot acceptance and power (ADR-003)")
     piloting.add_argument("--report", type=Path, required=True, help="a pilot EvalReport JSON")
@@ -120,6 +122,7 @@ def _parser() -> argparse.ArgumentParser:
         render,
         verify,
         sealer,
+        demo,
         runner,
         piloting,
         ingest,
@@ -288,6 +291,8 @@ def run(args: argparse.Namespace) -> int:
         return _bench(args)
     if command == "external":
         return external_cli.run(args)
+    if command == "demo":
+        return run_demo(args.root)
     raise AssertionError(command)
 
 

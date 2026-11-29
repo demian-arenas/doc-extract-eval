@@ -28,7 +28,8 @@ help:
 	@echo "    (machine-dependent, about 20 minutes; writes evals/results/ingestion-benchmark.json)"
 	@echo "make external [MODEL=ID PROVIDER_MODE=replay|live MAX_USD=X]  opt-in ExtractBench track"
 	@echo "    (without MODEL: fetch -> screen -> official scorer smoke check at zero API cost)"
-	@echo "Not available yet: demo (says what is missing)"
+	@echo "make demo    offline end-to-end demo: ingest, deterministic + replayed LLM extraction,"
+	@echo "    verification, and the dev frontier (no API key, network refused, under a minute)"
 
 setup:
 	uv sync --frozen
@@ -88,9 +89,9 @@ report:
 data:
 	$(RUN) python -m evals synth generate --split dev
 
-# Targets whose behavior lands with later build phases fail loudly instead of passing silently.
+# Offline and free: provider credentials are unset and every socket connection is refused.
 demo:
-	$(error make demo: not available yet; it needs the deterministic and replayed LLM arms (docs/BUILD_PLAN.md Phase 3))
+	env -u LLM_API_KEY -u LLM_BASE_URL -u OTEL_EXPORTER_OTLP_ENDPOINT $(RUN) python -m evals demo
 
 # Offline and free: replays recorded cassettes; MODEL needs an evals/pricing.toml entry.
 eval:

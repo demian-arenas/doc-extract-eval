@@ -32,3 +32,7 @@ jobs:
       # Every gate runs offline, with no secrets and no provider calls.
       - name: make check
         run: make check
+      # Ingestion, the deterministic and replayed LLM arms, verification, and the dev frontier;
+      # no key is set, and the demo refuses every socket connection.
+      - name: make demo
+        run: make demo
