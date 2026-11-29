@@ -134,3 +134,29 @@ class BenchmarkReport(DomainModel):
     speed_ranking: dict[str, tuple[str, ...]] = Field(default_factory=dict)  # fastest first
     scanner_limits: dict[str, JsonValue] = Field(default_factory=dict)
     notes: tuple[str, ...] = ()
+
+
+class SummaryStamp(DomainModel):
+    """Provenance of the confirmatory summary; its analysis is a pure function of its inputs."""
+
+    git_commit: GitCommit
+    git_dirty: bool
+    created_at: datetime
+    reproducible_offline: Literal[True]
+
+
+class SummaryInput(DomainModel):
+    """One committed result the analysis read, bound to the exact bytes of its metrics."""
+
+    report_id: str
+    split: Split
+    metrics_sha: Sha256Hex
+
+
+class ConfirmatorySummary(DomainModel):
+    """H1-H5 verdicts and the ADR-003 descriptive analyses over the committed results."""
+
+    report_id: Literal["confirmatory-summary"]
+    stamp: SummaryStamp
+    inputs: tuple[SummaryInput, ...]
+    analysis: dict[str, JsonValue]

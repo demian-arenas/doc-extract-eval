@@ -4,27 +4,32 @@ Tracked results are written only from a clean tree and stamped with that tree's
 commit; anything else goes to the gitignored `evals/results/scratch/`.
 `verify_results` re-checks every tracked result: schema, clean stamp, ancestry,
 a machine-dependent stamp on benchmarks, and, for offline-reproducible results,
-byte-identical `metrics` after a re-run.
+byte-identical `metrics` after a re-run. The confirmatory summary is
+re-derived from the committed reports it names and must match them exactly.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from pydantic import ValidationError
 
 from doc_extract_eval.domain.canonical import canonical_json
-from evals.schemas import BenchmarkReport, EvalReport, Metrics
+from evals.schemas import BenchmarkReport, ConfirmatorySummary, EvalReport, Metrics
 
 from . import git
 
 RESULTS = Path("evals/results")
 SCRATCH = RESULTS / "scratch"
 
-Report = EvalReport | BenchmarkReport
+Report = EvalReport | BenchmarkReport | ConfirmatorySummary
 Reproducer = Callable[[EvalReport, Path], Metrics]
+# Re-derives the summary's (inputs, analysis) from the committed reports, canonical JSON.
+Summarizer = Callable[[Path, Sequence[EvalReport]], bytes]
+SUMMARY_NAME = "confirmatory-summary.json"
+ANALYZED_SPLITS = frozenset({"test", "twins_test", "test_redraw", "external_q60"})
 
 
 class DirtyTreeError(RuntimeError):
@@ -99,21 +104,63 @@ def no_reproducer(report: EvalReport, root: Path) -> Metrics:
     )
 
 
-def _load(path: Path) -> Report:
+def load_result(path: Path) -> Report:
+    """A result file as its schema: summary, benchmark, or evaluation report."""
     data = json.loads(path.read_bytes())
-    model: type[Report] = BenchmarkReport if "measurements" in data else EvalReport
+    model: type[Report]
+    if path.name == SUMMARY_NAME:
+        model = ConfirmatorySummary
+    elif "measurements" in data:
+        model = BenchmarkReport
+    else:
+        model = EvalReport
     return model.model_validate(data)
 
 
-def verify_results(root: Path, reproduce: Reproducer = no_reproducer) -> list[str]:
-    """Every problem with the tracked results; empty when the gate passes (or has nothing to do)."""
+def summary_problems(
+    root: Path,
+    summary: ConfirmatorySummary | None,
+    evals: Sequence[EvalReport],
+    summarize: Summarizer,
+) -> list[str]:
+    """The committed summary must equal its re-derivation; sealed results need one."""
+    name = f"{RESULTS.as_posix()}/{SUMMARY_NAME}"
+    if summary is None:
+        if any(r.split in ANALYZED_SPLITS for r in evals):
+            return [
+                f"{name} is missing although sealed or external results are committed; run "
+                "`python -m evals analyze` from a clean tree and commit it"
+            ]
+        return []
+    expected = summarize(root, evals)
+    committed = canonical_json({"inputs": summary.inputs, "analysis": summary.analysis})
+    if committed != expected:
+        return [
+            f"{name}: re-deriving it from the committed results gives a different analysis; "
+            "regenerate it with `python -m evals analyze` (never edit it by hand)"
+        ]
+    return []
+
+
+def verify_results(
+    root: Path, reproduce: Reproducer = no_reproducer, summarize: Summarizer | None = None
+) -> list[str]:
+    """Every problem with the tracked results; empty when the gate passes (or has nothing to do).
+
+    With ``summarize``, the confirmatory summary is re-derived as well.
+    """
     problems: list[str] = []
+    evals: list[EvalReport] = []
+    summary: ConfirmatorySummary | None = None
     for name in git.tracked(root, f"{RESULTS.as_posix()}/*.json"):
         try:
-            report = _load(root / name)
+            report = load_result(root / name)
         except (ValidationError, ValueError) as error:
             first = str(error).splitlines()[0]
-            problems.append(f"{name}: does not validate as EvalReport or BenchmarkReport: {first}")
+            problems.append(
+                f"{name}: does not validate as EvalReport, BenchmarkReport, or "
+                f"ConfirmatorySummary: {first}"
+            )
             continue
         stamp = report.stamp
         if stamp.git_dirty:
@@ -130,6 +177,11 @@ def verify_results(root: Path, reproduce: Reproducer = no_reproducer) -> list[st
                 f"{name}: a benchmark is stamped reproducible_offline="
                 f"{stamp.reproducible_offline}; it must be machine-dependent"
             )
+        if isinstance(report, ConfirmatorySummary):
+            summary = report
+            continue
+        if isinstance(report, EvalReport):
+            evals.append(report)
         if isinstance(report, EvalReport) and stamp.reproducible_offline is True:
             try:
                 rerun = reproduce(report, root)
@@ -141,4 +193,6 @@ def verify_results(root: Path, reproduce: Reproducer = no_reproducer) -> list[st
                     f"{name}: re-running gives different metrics; regenerate the result by "
                     "replay (never edit metrics by hand)"
                 )
+    if summarize is not None:
+        problems += summary_problems(root, summary, evals, summarize)
     return problems

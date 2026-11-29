@@ -53,8 +53,12 @@ of `dee extract`.
   admits LLM units in budget order while their planned cost fits; a unit that
   does not fit is skipped and its fields stay abstained.
 - **Per evaluation:** `python -m evals run --provider-mode live` requires
-  `--max-usd`, and refuses a cap above the lock's dev spend cap
-  (`spend_caps_usd` in `evals/preregistration.lock.json`).
+  `--max-usd`, and refuses a cap above the lock's spend cap for its scope
+  (`spend_caps_usd.dev`, `.sealed`, or `.external` in
+  `evals/preregistration.lock.json`; the external track uses `external`). A
+  missing cap refuses the run. After owner approval, set one with
+  `python -m evals lock set-cap --scope dev|sealed|external --usd <amount>` and
+  commit the lock.
 - **Default paths spend nothing:** CI, `make check`, and `make demo` run only
   `deterministic` and `replay`, with no key in the environment. `make demo`
   also refuses every socket connection in its process.
@@ -82,6 +86,32 @@ prompt, and schema hashes. It does not cover `LLM_MAX_OUTPUT_TOKENS` or
 `LLM_REASONING_EFFORT`: after changing either, delete `RUNS_DIR`, or the API
 keeps returning runs made with the old values.
 
+## Sealed evaluation
+
+Sealed runs (`--split test`, `twins_test`, or `test_redraw`) follow ADR-003:
+
+```bash
+uv run python -m evals lock hashes            # the values `lock freeze` records
+uv run python -m evals probe --model <id> --max-usd 0.05   # live capability probe
+uv run python -m evals run --split test --subset repeats --repeat 1 ...   # k = 3 subset
+uv run python -m evals analyze                # H1-H5 summary; --scratch for a dry run
+```
+
+- A sealed run refuses an unfrozen lock, and any `rules_sha`, `gate_config_sha`,
+  `prompt_sha`, `schema_sha`, `scorer_version`, manifest hash, or `N_final`
+  that differs from it. Change a frozen value only with `lock amend --reason`.
+- Every tracked sealed run and every live sealed recording appends one entry to
+  `evals/results/sealed_access_log.jsonl` (`--reason`, default `confirmatory`).
+  Scratch runs and `verify-results` reproductions never append.
+- `probe` sends the capability probe and one tiny structured call through the
+  runner's client, then prints the capabilities, the returned model ID, and each
+  reply's numeric usage block. `--provider-model` routes the request through a
+  router's model name while results keep the clean ID; `--out-fixture` saves the
+  exchange as a cassette, and `--replay` re-reads one offline.
+- `analyze` writes `evals/results/confirmatory-summary.json`; `verify-results`
+  re-derives it and fails on any difference, and `report` publishes it in the
+  README `hypotheses` block beside `docs/assets/frontier.svg`.
+
 ## Checks
 
 Every target runs offline and prints a `Fix:` or `Explain:` line on failure.
@@ -98,8 +128,8 @@ Every target runs offline and prints a `Fix:` or `Explain:` line on failure.
 | `secrets` | a credential, email, phone, or scratch path in a tracked file | remove the value; keep secrets in an untracked `.env` |
 | `external-hygiene` | an external dataset or cassette is tracked | untrack everything under `data/external/` and `evals/cassettes/external/` |
 | `synth-verify` | the regenerated dev split or sealed test manifest drifted | `make data` and commit, or revert the generator change |
-| `drift` | README generated blocks differ from `evals/results/` | `uv run python -m evals report` and commit `README.md`; never edit metrics |
-| `results` | a tracked result does not reproduce by replay | regenerate it from a clean tree by replay, then commit |
+| `drift` | README generated blocks or `docs/assets/frontier.svg` differ from `evals/results/` | `uv run python -m evals report` and commit both; never edit metrics |
+| `results` | a tracked result does not reproduce by replay, or the confirmatory summary differs from its re-derivation | regenerate it from a clean tree by replay (or `python -m evals analyze`), then commit |
 | `prereg` | the pre-registration lock is invalid | fix the lock or the history it names (ADR-003) |
 | `demo` | a step exits non-zero, a socket opened, or the replayed frontier differs from the committed result | the failing `dee` command and its error code are printed; see below |
 

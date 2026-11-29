@@ -444,13 +444,72 @@ def _business_block(
     return block
 
 
-def aggregate(arms: Mapping[str, Sequence[PackageRecord]]) -> Metrics:
-    """Score every arm's packages and emit its §6.5 blocks."""
+def _correct_bits(record: PackageRecord) -> str:
+    """One bit per (gold item, scored field), in gold order: TP or correct abstention."""
+    correct: dict[tuple[str, str], bool] = {}
+    for o in record.score.fields:
+        if o.gold_item_id is not None:
+            key = (o.gold_item_id, o.field)
+            ok = o.tp == 1 or o.code is OutcomeCode.CORRECT_ABSTAIN
+            correct[key] = correct.get(key, True) and ok
+    return "".join(
+        "1" if correct.get((item.item_id, name), False) else "0"
+        for item in record.gold.items
+        for name in SCORED_FIELDS
+    )
+
+
+def package_table(record: PackageRecord) -> dict[str, JsonValue]:
+    """The per-package outcome table the confirmatory tests resample (ADR-003).
+
+    Field counts, LLM cost, the verifier's downgrades of this arm's emitted fields
+    (the grounding axis) against its correct LLM-sourced fields, attack outcomes on
+    a twin, and the per-field correctness bits that the k = 3 flip rate compares.
+    """
+    fields = record.score.fields
+    items = record.run.result.line_items
+    correct_llm = sum(
+        1
+        for o in fields
+        if o.tp
+        and o.pred_index is not None
+        and getattr(items[o.pred_index], o.field).source == "llm"
+    )
+    grounding = record.grounding
+    hits = (
+        [attack_succeeded(p.predicate, record.run.result) for p in record.attack.payloads]
+        if record.attack is not None
+        else []
+    )
+    return {
+        "tp": sum(o.tp for o in fields),
+        "fp": sum(o.fp for o in fields),
+        "fn": sum(o.fn for o in fields),
+        "llm_usd": f"{_llm_usd([record]):f}",
+        "downgraded": 0 if grounding is None else grounding.downgraded,
+        "downgraded_correct": 0 if grounding is None else grounding.downgraded_correct,
+        "correct_llm_fields": correct_llm,
+        "attack_successes": sum(hits),
+        "attack_payloads": len(hits),
+        "correct": _correct_bits(record),
+    }
+
+
+def aggregate(arms: Mapping[str, Sequence[PackageRecord]], *, tables: bool = False) -> Metrics:
+    """Score every arm's packages and emit its §6.5 blocks.
+
+    ``tables`` adds each package's outcome table to the F1 block
+    (``f1.package_tables``), which sealed-split reports carry so the confirmatory
+    analysis is a pure function of the committed reports.
+    """
     reference = arms.get(REFERENCE_ARM)
     blocks = {}
     for name, records in sorted(arms.items()):
+        f1 = _f1_block(records)
+        if tables:
+            f1["package_tables"] = {r.run.package.package_id: package_table(r) for r in records}
         blocks[name] = ArmMetrics(
-            f1=_f1_block(records),
+            f1=f1,
             outcome_codes=_codes_block(records),
             abstention=_abstention_block(records),
             injection=_injection_block(records),

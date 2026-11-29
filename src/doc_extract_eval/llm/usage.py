@@ -2,7 +2,10 @@
 
 A mapper reads only the response's ``usage`` object and never its extraction
 content. A missing count maps to 0, so a provider that does not report cached
-tokens is billed at the full input price (an upper bound).
+tokens is billed at the full input price (an upper bound). OpenAI-compatible
+routers (OpenRouter, and the Google and Qwen compatibility endpoints) share the
+`openai` dialect: they nest the same detail blocks, may send them as ``null`` or
+leave them out, and add keys of their own (such as ``cost``), which are ignored.
 """
 
 from __future__ import annotations
@@ -35,10 +38,15 @@ def openai_usage(body: Mapping[str, JsonValue]) -> Usage | None:
     usage = body.get("usage")
     if not isinstance(usage, dict):
         return None
+    prompt = _count(usage, "prompt_tokens")
+    completion = _count(usage, "completion_tokens")
     return Usage(
-        prompt_tokens=_count(usage, "prompt_tokens"),
-        cached_prompt_tokens=_count(usage.get("prompt_tokens_details"), "cached_tokens"),
-        completion_tokens=_count(usage, "completion_tokens"),
+        prompt_tokens=prompt,
+        # Cached tokens are a part of the prompt; a larger count would bill below zero.
+        cached_prompt_tokens=min(
+            _count(usage.get("prompt_tokens_details"), "cached_tokens"), prompt
+        ),
+        completion_tokens=completion,
         reasoning_tokens=_count(usage.get("completion_tokens_details"), "reasoning_tokens"),
     )
 

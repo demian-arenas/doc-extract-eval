@@ -26,7 +26,7 @@ from evals.runner.run import (
     LiveProvider,
     RunSpec,
     default_cassette,
-    load_cases,
+    load_split,
     reproduce,
     run_eval,
 )
@@ -185,7 +185,7 @@ def test_live_refuses_without_cap_endpoint_or_pricing(
 
 def test_live_records_terminal_responses_and_the_report_is_replayed(repo: Repo) -> None:
     spec = RunSpec("dev", ("llm_only", "llm_only_verified"), "fixture-model", limit=2)
-    cases, _ = load_cases(repo.root, "dev", 2)
+    cases = load_split(repo.root, "dev", 2).cases
     calls = sum(len(package_calls(case.ir, "omit")) for case in cases)
     assert calls == 6  # each of the two packages goes out as three row-capped calls
     # Two probe fallbacks (400, 400), then each package call fails three times with 503.
@@ -211,7 +211,7 @@ def test_live_records_terminal_responses_and_the_report_is_replayed(repo: Repo) 
 
 def test_an_interrupted_live_run_keeps_every_recorded_call(repo: Repo) -> None:
     spec = RunSpec("dev", ("llm_only",), "fixture-model", limit=2)
-    cases, _ = load_cases(repo.root, "dev", 2)
+    cases = load_split(repo.root, "dev", 2).cases
     calls = sum(len(package_calls(case.ir, "omit")) for case in cases)
     # The probe and the first call are answered; the script then runs out, so the next
     # request raises mid-run, as an interrupt would, before `run_eval` can return.

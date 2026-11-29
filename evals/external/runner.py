@@ -51,6 +51,7 @@ from doc_extract_eval.llm.cassette import (
 )
 from doc_extract_eval.llm.client import DEFAULT_MAX_OUTPUT_TOKENS, LlmRequest
 from doc_extract_eval.llm.openai_compatible import ADAPTER_TEMPLATES, OpenAICompatibleClient
+from evals.runner import lock
 from evals.runner.pricing import PRICING, PricingEntry, load_pricing
 from evals.runner.run import DEFAULT_RUN_BUDGET_USD, MODEL_ID, SEPARATOR, LiveProvider, RunMode
 
@@ -312,6 +313,7 @@ def _record_live(
         base_url=live.base_url,
         api_key=live.api_key,
         reasoning_effort=entry.reasoning_effort,
+        provider_model=entry.provider_model,
         sleep=live.sleep,
     )
     invocation_guard = BudgetGuard(max_usd)
@@ -354,6 +356,9 @@ def run_external(
         raise ValueError("--max-usd is required for live external runs (SPEC §5.5)")
     if provider_mode == "live" and live is None:
         raise ValueError("live needs a provider endpoint: set LLM_BASE_URL (and LLM_API_KEY)")
+    if provider_mode == "live":
+        assert max_usd is not None
+        lock.check_spend_cap(lock.load_lock(root), "external", max_usd)
 
     entry = load_pricing(pricing_path or (root / PRICING), spec.model)
     resolved_manifest = manifest_path or (root / DEFAULT_MANIFEST)
@@ -395,6 +400,7 @@ def run_external(
             model=spec.model,
             pricing=entry.pricing,
             reasoning_effort=entry.reasoning_effort,
+            provider_model=entry.provider_model,
         )
         verify_arm = arm == "llm_only_verified"
         arm_docs: list[dict[str, Any]] = []

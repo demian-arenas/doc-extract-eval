@@ -24,7 +24,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import Field, ValidationError, model_validator
+from pydantic import Field, JsonValue, ValidationError, model_validator
 
 from doc_extract_eval.domain.models import Dec, DomainModel, NonNegDec, Sha256Hex
 from evals.schemas import BootstrapParams, Split
@@ -375,6 +375,59 @@ class SealedRunHashes:
     scorer_version: str
 
 
+CapScope = Literal["dev", "sealed", "external"]
+CAP_SCOPES: tuple[CapScope, ...] = ("dev", "sealed", "external")
+N_FINAL_SPLITS: tuple[Split, ...] = ("test", "twins_test")  # sized by N_final
+
+
+def check_sealed_run(
+    lock: PreregistrationLock,
+    *,
+    split: Split,
+    hashes: SealedRunHashes,
+    n_packages: int | None = None,
+    allow_amended: bool = False,
+) -> None:
+    """Refuse a sealed evaluation unless the lock is frozen and every hash matches it.
+
+    ``n_packages`` is the whole split's size (before any subset or limit); `test`
+    and `twins_test` must hold exactly N_final packages. ``allow_amended`` also
+    accepts a value that a later amendment replaced: a reproduction of a
+    pre-amendment result, which ADR-003 keeps reported beside the amended one.
+    """
+    if split not in SEALED_SPLITS:
+        raise LockError(f"{split} is not a sealed split")
+    if lock.frozen is None:
+        raise SealedRunRefused(
+            f"refusing sealed run on {split}: the lock is not frozen. Fix: run "
+            "`python -m evals lock hashes`, then `lock freeze` with those values, and commit "
+            f"{LOCK} before any sealed evaluation (ADR-003)"
+        )
+    frozen = {k: str(v) for k, v in lock.frozen.model_dump(mode="json").items()}
+    accepted: dict[str, set[str]] = {
+        "dataset_manifest_sha": {lock.sealed_test_manifest_sha},
+        **{name: {value} for name, value in frozen.items()},
+    }
+    if allow_amended:
+        for amendment in lock.amendments:
+            accepted[amendment.field].add(amendment.old)
+    observed: dict[str, str] = dict(asdict(hashes))
+    if n_packages is not None and split in N_FINAL_SPLITS:
+        observed["n_final"] = str(n_packages)
+    mismatches = [
+        f"{name}: lock {frozen.get(name, lock.sealed_test_manifest_sha)}, run {value}"
+        for name, value in observed.items()
+        if value not in accepted[name]
+    ]
+    if mismatches:
+        raise SealedRunRefused(
+            f"refusing sealed run on {split}: "
+            + "; ".join(mismatches)
+            + ". Fix: restore the frozen code, or change a frozen value only through "
+            "`python -m evals lock amend --reason` (ADR-003)"
+        )
+
+
 def authorize_sealed_run(
     lock: PreregistrationLock,
     *,
@@ -383,36 +436,54 @@ def authorize_sealed_run(
     reason: str,
     writer: ResultWriter,
     now: datetime | None = None,
-) -> dict[str, str]:
-    """Refuse a sealed evaluation on any mismatch with the lock; otherwise log the access."""
+    n_packages: int | None = None,
+    details: dict[str, JsonValue] | None = None,
+) -> dict[str, JsonValue]:
+    """Refuse a sealed evaluation on any mismatch with the lock; otherwise log the access.
+
+    ``details`` (arms, model, mode, subset, repeat, rendering, report ID) join
+    the entry beside the hashes, so the log says exactly what was looked at.
+    """
     if split not in SEALED_SPLITS:
         raise LockError(f"{split} is not a sealed split")
     if writer.scratch:
         raise SealedRunRefused("a sealed evaluation writes tracked results, never scratch")
     if not reason.strip():
         raise SealedRunRefused("a sealed evaluation needs a written reason for the access log")
-    if lock.frozen is None:
-        raise SealedRunRefused("refusing sealed run: the lock is not sealed and frozen")
-    expected = {
-        "dataset_manifest_sha": lock.sealed_test_manifest_sha,
-        **{k: str(v) for k, v in lock.frozen.model_dump(mode="json").items()},
-    }
-    mismatches = [
-        f"{name}: lock {expected[name]}, run {value}"
-        for name, value in asdict(hashes).items()
-        if expected[name] != value
-    ]
-    if mismatches:
-        raise SealedRunRefused(f"refusing sealed run on {split}: " + "; ".join(mismatches))
-    entry = {
+    check_sealed_run(lock, split=split, hashes=hashes, n_packages=n_packages)
+    entry: dict[str, JsonValue] = {
         "accessed_at": (now or datetime.now(UTC)).isoformat(),
         "git_commit": writer.commit,
         "split": split,
         "reason": reason.strip(),
+        **(details or {}),
         **asdict(hashes),
     }
     writer.append_jsonl(ACCESS_LOG, entry)
     return entry
+
+
+def check_spend_cap(lock: PreregistrationLock, scope: CapScope, max_usd: Decimal) -> None:
+    """Every live invocation runs under its owner-approved cap in the lock (ADR-003)."""
+    cap = lock.spend_caps_usd.get(scope)
+    if cap is None:
+        raise ValueError(
+            f"no owner-approved {scope} spend cap in {LOCK} (spend_caps_usd.{scope}); live "
+            f"{scope} runs need one. Fix: after owner approval, run `python -m evals lock "
+            f"set-cap --scope {scope} --usd <amount>` and commit the lock (docs/decisions/ADR-003)"
+        )
+    if max_usd > cap:
+        raise ValueError(f"--max-usd {max_usd} exceeds the owner-approved {scope} spend cap {cap}")
+
+
+def set_cap(lock: PreregistrationLock, *, scope: CapScope, usd: Decimal) -> PreregistrationLock:
+    """Record an owner-approved live spend cap; the lock's history keeps every change."""
+    if scope not in CAP_SCOPES:
+        raise LockError(f"unknown cap scope {scope!r}; known: {list(CAP_SCOPES)}")
+    if not usd.is_finite() or usd < 0:
+        raise LockError(f"a spend cap must be a non-negative USD amount, not {usd}")
+    caps = {**lock.spend_caps_usd, scope: usd}
+    return lock.model_copy(update={"spend_caps_usd": dict(sorted(caps.items()))})
 
 
 # --- Checks --------------------------------------------------------------------------------------

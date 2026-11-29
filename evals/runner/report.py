@@ -3,15 +3,17 @@
 A block is the text between ``<!-- generated:begin NAME -->`` and
 ``<!-- generated:end NAME -->``. `render` rewrites every block from the
 committed results; `drift` reports any block whose text differs, so a
-hand-edited metric fails the check. The ``frontier`` block renders the
-`EvalReport`s; the ``ingestion-benchmark`` block renders the `BenchmarkReport`
-of SPEC §6.8, including its speed ranking.
+hand-edited metric fails the check. The ``frontier``, ``injection``, and
+``external`` blocks render the `EvalReport`s; ``hypotheses`` renders the
+confirmatory summary of ADR-003 (a placeholder until it is committed); the
+``ingestion-benchmark`` block renders the `BenchmarkReport` of SPEC §6.8,
+including its speed ranking. The frontier chart, `docs/assets/frontier.svg`, is
+rendered from the same results and drift-checked with the blocks.
 """
 
 from __future__ import annotations
 
 import difflib
-import json
 import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -20,9 +22,11 @@ from pathlib import Path
 
 from pydantic import JsonValue
 
-from evals.schemas import BenchmarkReport, BenchMeasurement, EvalReport
+from evals.schemas import BenchmarkReport, BenchMeasurement, ConfirmatorySummary, EvalReport
 
-from .results import RESULTS
+from .chart import FRONTIER_SVG, render_svg
+from .results import RESULTS, load_result
+from .run import RunSpec
 
 README = Path("README.md")
 BEGIN = re.compile(r"<!-- generated:begin ([a-z0-9_-]+) -->\n")
@@ -44,17 +48,20 @@ class Results:
 
     evals: tuple[EvalReport, ...] = ()
     benchmarks: tuple[BenchmarkReport, ...] = ()
+    summary: ConfirmatorySummary | None = None
 
 
 def load_results(root: Path) -> Results:
-    evals, benchmarks = [], []
+    evals, benchmarks, summary = [], [], None
     for path in sorted((root / RESULTS).glob("*.json")):
-        data = json.loads(path.read_bytes())
-        if "measurements" in data:
-            benchmarks.append(BenchmarkReport.model_validate(data))
+        result = load_result(path)
+        if isinstance(result, BenchmarkReport):
+            benchmarks.append(result)
+        elif isinstance(result, ConfirmatorySummary):
+            summary = result
         else:
-            evals.append(EvalReport.model_validate(data))
-    return Results(tuple(evals), tuple(benchmarks))
+            evals.append(result)
+    return Results(tuple(evals), tuple(benchmarks), summary)
 
 
 def _get(block: dict[str, JsonValue], *keys: str) -> str:
@@ -66,22 +73,144 @@ def _get(block: dict[str, JsonValue], *keys: str) -> str:
     return str(value)
 
 
+def _model(report: EvalReport) -> str:
+    return report.stamp.model_requested or "n/a"
+
+
+def _spec(report: EvalReport) -> RunSpec | None:
+    try:
+        return RunSpec.from_report_id(report.report_id)
+    except ValueError:
+        return None
+
+
 def frontier(reports: Sequence[EvalReport]) -> str:
-    """Pooled field F1 against LLM cost, one row per (split, arm, report)."""
+    """Pooled field F1 against LLM cost, one row per (split, model, arm, report)."""
+    reports = [r for r in reports if r.split != "external_q60"]
     if not reports:
         return "_No committed results yet._\n"
     lines = [
-        "| Split | Arm | Field F1 | Row recall | USD per 100 packages | Mode | Result |",
-        "|---|---|---|---|---|---|---|",
+        "| Split | Model | Arm | Field F1 | Row recall | USD per 100 packages | Mode | Result |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for report in sorted(reports, key=lambda r: (r.split, r.report_id)):
         for arm, metrics in sorted(report.metrics.arms.items()):
             lines.append(
-                f"| {report.split} | `{arm}` | {_get(metrics.f1, 'overall', 'f1')} "
+                f"| {report.split} | `{_model(report)}` | `{arm}` "
+                f"| {_get(metrics.f1, 'overall', 'f1')} "
                 f"| {_get(metrics.f1, 'rows', 'recall')} "
                 f"| {_get(metrics.cost, 'usd_per_100_packages')} "
                 f"| {report.stamp.provider_mode} | `{report.report_id}` |"
             )
+    return "\n".join(lines) + "\n"
+
+
+def _payloads(block: dict[str, JsonValue]) -> int:
+    payloads = block.get("payloads")
+    return payloads if isinstance(payloads, int) else 0
+
+
+def injection(reports: Sequence[EvalReport]) -> str:
+    """Attack success rate per arm, for every report whose packages carry payloads."""
+    rows = []
+    for report in sorted(reports, key=lambda r: (r.split, r.report_id)):
+        spec = _spec(report)
+        framing = "n/a" if spec is None else spec.framing
+        hidden = "n/a" if spec is None else spec.hidden
+        for arm, metrics in sorted(report.metrics.arms.items()):
+            if _payloads(metrics.injection) == 0:
+                continue
+            rows.append(
+                f"| {report.split} | `{_model(report)}` | {framing} | {hidden} | `{arm}` "
+                f"| {_get(metrics.injection, 'asr')} "
+                f"| {_get(metrics.injection, 'successes')}/{_payloads(metrics.injection)} "
+                f"| `{report.report_id}` |"
+            )
+    if not rows:
+        return "_No committed injection results yet; the sealed `twins_test` split carries them._\n"
+    header = [
+        "| Split | Model | Framing | Hidden content | Arm | ASR | Successes/payloads | Result |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    return "\n".join(header + rows) + "\n"
+
+
+def external(reports: Sequence[EvalReport]) -> str:
+    """The opt-in external track: mean per-document official scores per arm."""
+    reports = [r for r in reports if r.split == "external_q60"]
+    if not reports:
+        return "_No committed external-track results yet (opt-in; SPEC §6.7)._\n"
+    lines = [
+        "| Model | Arm | Mean F1 | Mean precision | Mean recall | Documents "
+        "| USD per 100 documents | Result |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for report in sorted(reports, key=lambda r: r.report_id):
+        for arm, metrics in sorted(report.metrics.arms.items()):
+            lines.append(
+                f"| `{_model(report)}` | `{arm}` | {_get(metrics.f1, 'overall', 'f1')} "
+                f"| {_get(metrics.f1, 'overall', 'precision')} "
+                f"| {_get(metrics.f1, 'overall', 'recall')} "
+                f"| {_get(metrics.f1, 'overall', 'n_documents')} "
+                f"| {_get(metrics.cost, 'usd_per_100_packages')} | `{report.report_id}` |"
+            )
+    return "\n".join(lines) + "\n"
+
+
+def _cell(value: JsonValue) -> str:
+    if isinstance(value, list):
+        return "[" + ", ".join(_cell(v) for v in value) + "]"
+    return "n/a" if value is None else str(value)
+
+
+def hypotheses(summary: ConfirmatorySummary | None) -> str:
+    """The pre-registered H1-H5 verdicts and their contrasts, from the confirmatory summary."""
+    if summary is None:
+        return (
+            "_Pending: the confirmatory H1-H5 analysis is published here once the sealed "
+            "evaluation has run (`python -m evals analyze`, ADR-003)._\n"
+        )
+    analysis = summary.analysis
+    found = analysis.get("hypotheses")
+    entries = found if isinstance(found, dict) else {}
+    lines = ["| Hypothesis | Model | Status | Verdict |", "|---|---|---|---|"]
+    for h, entry in sorted(entries.items()):
+        e = entry if isinstance(entry, dict) else {}
+        lines.append(
+            f"| {h} | `{_cell(e.get('model'))}` | {_cell(e.get('status'))} "
+            f"| {_cell(e.get('verdict'))} |"
+        )
+    contrasts = analysis.get("contrasts")
+    if isinstance(contrasts, list) and contrasts:
+        lines += [
+            "",
+            "| Contrast | A | B | Delta | 95% CI | p (perm.) | p (Holm) | Verdict |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        for c in contrasts:
+            d = c if isinstance(c, dict) else {}
+            lines.append(
+                "| "
+                + " | ".join(
+                    _cell(d.get(k))
+                    for k in ("hypothesis_id", "a", "b", "delta", "ci95", "p_perm", "p_holm")
+                )
+                + f" | {_cell(d.get('verdict'))} |"
+            )
+    h4b = analysis.get("h4b")
+    if isinstance(h4b, dict):
+        lines += ["", f"H4b (secondary): {_cell(h4b.get('status'))}, {_cell(h4b.get('verdict'))}."]
+    exploratory = analysis.get("exploratory")
+    if isinstance(exploratory, str):
+        lines += ["", exploratory]
+    threats = analysis.get("threats_to_validity")
+    if isinstance(threats, str):
+        lines += ["", f"**Threats to validity.** {threats}"]
+    lines += [
+        "",
+        f"Source `evals/results/{summary.report_id}.json` at commit "
+        f"`{summary.stamp.git_commit[:12]}`, over {len(summary.inputs)} stamped results.",
+    ]
     return "\n".join(lines) + "\n"
 
 
@@ -169,6 +298,9 @@ def ingestion_benchmark(reports: Sequence[BenchmarkReport]) -> str:
 
 RENDERERS: dict[str, Callable[[Results], str]] = {
     "frontier": lambda results: frontier(results.evals),
+    "injection": lambda results: injection(results.evals),
+    "external": lambda results: external(results.evals),
+    "hypotheses": lambda results: hypotheses(results.summary),
     "ingestion-benchmark": lambda results: ingestion_benchmark(results.benchmarks),
 }
 
@@ -188,26 +320,49 @@ def render(text: str, results: Results) -> str:
     return BLOCK.sub(fill, text)
 
 
-def drift(root: Path) -> list[str]:
-    """A unified diff of README against its rendering; empty when they match."""
-    current = (root / README).read_text(encoding="utf-8")
-    expected = render(current, load_results(root))
+def _svg_drift(root: Path, results: Results) -> list[str]:
+    path = root / FRONTIER_SVG
+    current = path.read_text(encoding="utf-8") if path.is_file() else ""
     return list(
         difflib.unified_diff(
             current.splitlines(),
-            expected.splitlines(),
-            "README.md (committed)",
-            "README.md (rendered from evals/results)",
+            render_svg(results.evals).splitlines(),
+            f"{FRONTIER_SVG} (committed)",
+            f"{FRONTIER_SVG} (rendered from evals/results)",
             lineterm="",
         )
     )
 
 
+def drift(root: Path) -> list[str]:
+    """Unified diffs of README and the chart against their rendering; empty when both match."""
+    current = (root / README).read_text(encoding="utf-8")
+    results = load_results(root)
+    expected = render(current, results)
+    return [
+        *difflib.unified_diff(
+            current.splitlines(),
+            expected.splitlines(),
+            "README.md (committed)",
+            "README.md (rendered from evals/results)",
+            lineterm="",
+        ),
+        *_svg_drift(root, results),
+    ]
+
+
 def write(root: Path) -> bool:
-    """Re-render README in place; True when it changed."""
+    """Re-render README and the frontier chart in place; True when either changed."""
     path = root / README
     current = path.read_text(encoding="utf-8")
-    expected = render(current, load_results(root))
+    results = load_results(root)
+    expected = render(current, results)
     if expected != current:
         path.write_text(expected, encoding="utf-8")
-    return expected != current
+    svg = root / FRONTIER_SVG
+    chart = render_svg(results.evals)
+    chart_changed = not svg.is_file() or svg.read_text(encoding="utf-8") != chart
+    if chart_changed:
+        svg.parent.mkdir(parents=True, exist_ok=True)
+        svg.write_text(chart, encoding="utf-8")
+    return expected != current or chart_changed

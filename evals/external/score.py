@@ -141,6 +141,7 @@ def _build_arm_metrics(
     per_split: dict[str, list[dict[str, Any]]] = {}
     per_domain: dict[str, list[dict[str, Any]]] = {}
     per_package: dict[str, JsonValue] = {}
+    per_document: dict[str, JsonValue] = {}  # official per-document scores: the H5 test inputs
     outcomes: dict[str, int] = {}
 
     total_leaves = non_null = verified = downgraded = skipped = 0
@@ -160,6 +161,7 @@ def _build_arm_metrics(
         per_split.setdefault(str(doc["split"]), []).append(scored)
         per_domain.setdefault(str(doc["domain"]), []).append(scored)
         per_package[doc_id] = f"{f:f}"
+        per_document[doc_id] = {"precision": f"{p:f}", "recall": f"{r:f}", "f1": f"{f:f}"}
         outcome = str(doc["outcome"])
         outcomes[outcome] = outcomes.get(outcome, 0) + 1
 
@@ -202,6 +204,7 @@ def _build_arm_metrics(
             "per_split": {k: group_summary(v) for k, v in sorted(per_split.items())},
             "per_domain": {k: group_summary(v) for k, v in sorted(per_domain.items())},
             "per_package": per_package,
+            "per_document": per_document,
             "rows": {"recall": "n/a"},
         },
         outcome_codes={"by_call_outcome": dict(sorted(outcomes.items()))},

@@ -42,6 +42,7 @@ from evals.external.select import (
     select_candidates,
 )
 from evals.external.select import main as select_main
+from evals.runner import lock
 from evals.runner.results import SCRATCH, verify_results
 from evals.runner.run import LiveProvider
 from tests.git_support import ROOT, Repo
@@ -443,6 +444,14 @@ def test_external_run_requires_max_usd_for_live_and_scores_reproducible_false(
         )
 
     cassette_path = tmp_path / "ext_cassette.jsonl.gz"
+    live = LiveProvider(httpx.MockTransport(llm_handler), "https://llm.invalid", "test-key")
+    with pytest.raises(ValueError, match="external spend cap"):
+        run_external(spec, repo.root, provider_mode="live", max_usd=Decimal("0.50"), live=live)
+    capped = lock.set_cap(lock.load_lock(repo.root), scope="external", usd=Decimal("0.50"))
+    lock.save_lock(repo.root, capped)
+    repo.commit("approve the external cap")
+    with pytest.raises(ValueError, match="exceeds the owner-approved external spend cap"):
+        run_external(spec, repo.root, provider_mode="live", max_usd=Decimal("0.51"), live=live)
     summary = run_external(
         spec,
         repo.root,
@@ -451,7 +460,7 @@ def test_external_run_requires_max_usd_for_live_and_scores_reproducible_false(
         data_dir=data_dir,
         cassette_path=cassette_path,
         max_usd=Decimal("0.50"),
-        live=LiveProvider(httpx.MockTransport(llm_handler), "https://llm.invalid", "test-key"),
+        live=live,
         verify_pinned=False,
         extract_pages=_fake_pages,
     )

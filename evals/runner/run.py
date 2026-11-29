@@ -14,6 +14,13 @@ The report itself is always produced by replaying that cassette
 (`provider_mode="replay"`, `recorded_from="live"`), as for a committed result.
 Hybrid arms also fill the gate report: every visible row's `rule_F2`, whether
 the deterministic arm got that row wrong, and whether the gate sent it.
+
+The sealed splits (`test`, `twins_test`, `test_redraw`) run only under a frozen
+pre-registration lock whose hashes match the code (ADR-003): every sealed run,
+including a `verify-results` reproduction, is refused on any mismatch. A
+tracked sealed run and every live sealed recording append to the sealed access
+log; a reproduction never does. Sealed reports also carry each package's outcome
+table, from which `python -m evals analyze` computes H1-H5.
 """
 
 from __future__ import annotations
@@ -25,6 +32,7 @@ from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
+from functools import cache
 from pathlib import Path
 from typing import Literal, cast, get_args
 
@@ -55,19 +63,24 @@ from doc_extract_eval.llm.cassette import (
     ReplayTransport,
 )
 from doc_extract_eval.llm.openai_compatible import OpenAICompatibleClient
-from evals.schemas import EvalReport, Metrics
+from evals.schemas import EvalReport, Metrics, Split
+from evals.scoring import SCORER_VERSION
 from evals.scoring.aggregate import GateRow, PackageRecord, aggregate, gate_table, ground
 from evals.scoring.score import PackageScore, score_package
+from evals.synth import cli as synth_cli
 from evals.synth.gold import AttackManifest, PackageGold
-from evals.synth.splits import MANIFESTS, build_dev, dataset_manifest_sha, pilot_ids
+from evals.synth.sealed import SealedPlan, SealedSplit, build_sealed
+from evals.synth.splits import MANIFESTS, build_dev, dataset_manifest_sha, manifest_bytes, pilot_ids
 
 from . import lock
 from .pricing import PRICING, PricingEntry, load_pricing
-from .results import NotReproducibleError
+from .results import NotReproducibleError, ResultWriter
 from .stamp import build_stamp
 
-RunSplit = Literal["dev", "pilot", "twins_dev"]
+RunSplit = Literal["dev", "pilot", "twins_dev", "test", "twins_test", "test_redraw"]
+SEALED_RUN_SPLITS: tuple[RunSplit, ...] = ("test", "twins_test", "test_redraw")
 RunMode = Literal["replay", "live"]
+Subset = Literal["repeats"]  # the fixed k = 3 nondeterminism subset of `test` (ADR-003)
 ARMS: tuple[Arm, ...] = (
     "deterministic",
     "llm_only",
@@ -82,7 +95,7 @@ PAIRS: tuple[tuple[Arm, ...], ...] = (
 )
 DEFAULT_RUN_BUDGET_USD = Decimal("0.25")  # the per-run default, as the service's MAX_USD_PER_RUN
 CASSETTES = Path("evals/cassettes/synthetic")
-DEV_CAP = "dev"  # the lock's spend_caps_usd key that bounds every live dev, pilot, twins_dev run
+DEFAULT_REASON = "confirmatory"  # the sealed access log's reason unless --reason says otherwise
 # Generator-built IRs never pass through ingestion, so no `IngestionLimits` apply to them.
 GENERATOR_LIMITS_SHA = canonical_sha256({"ingestion": None, "ir_source": "generator"})
 MODEL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
@@ -101,6 +114,7 @@ class RunSpec:
     repeat: int = 0
     budget_usd: Decimal = DEFAULT_RUN_BUDGET_USD
     limit: int | None = None
+    subset: Subset | None = None
 
     def __post_init__(self) -> None:
         if self.split not in get_args(RunSplit):
@@ -117,6 +131,16 @@ class RunSpec:
             raise ValueError("repeat must be >= 0 and limit >= 1")
         if not self.budget_usd.is_finite() or self.budget_usd < 0:
             raise ValueError(f"budget_usd must be a non-negative amount, not {self.budget_usd}")
+        if self.subset is not None and (
+            self.subset not in get_args(Subset) or self.split != "test"
+        ):
+            raise ValueError(
+                f"subset {self.subset!r} needs split 'test' (known: {get_args(Subset)})"
+            )
+
+    @property
+    def sealed(self) -> bool:
+        return self.split in SEALED_RUN_SPLITS
 
     @property
     def report_id(self) -> str:
@@ -130,15 +154,18 @@ class RunSpec:
         ]
         if self.limit is not None:
             parts.append(f"n{self.limit}")
+        if self.subset is not None:
+            parts.append(self.subset)
         return SEPARATOR.join(parts)
 
     @classmethod
     def from_report_id(cls, report_id: str) -> RunSpec:
         parts = report_id.split(SEPARATOR)
-        if len(parts) not in (6, 7):
+        if len(parts) not in (6, 7, 8):
             raise ValueError(f"report_id {report_id!r} is not a run report_id")
         split, arms, model, rendering, repeat, budget, *rest = parts
         framing, _, hidden = rendering.partition("-")
+        subset = rest.pop() if rest and rest[-1] in get_args(Subset) else None
         try:
             spec = cls(
                 split=cast(RunSplit, split),
@@ -149,6 +176,7 @@ class RunSpec:
                 repeat=int(repeat.removeprefix("r")),
                 budget_usd=Decimal(budget.removeprefix("b")),
                 limit=int(rest[0].removeprefix("n")) if rest else None,
+                subset=cast(Subset | None, subset),
             )
         except InvalidOperation as error:
             raise ValueError(f"report_id {report_id!r} has no valid budget") from error
@@ -187,8 +215,13 @@ class RunSpec:
 
 
 def default_cassette(spec: RunSpec) -> Path:
-    """Pilot packages are dev packages, so `pilot` shares the `dev` cassette."""
-    family = "twins_dev" if spec.split == "twins_dev" else "dev"
+    """One cassette per split family and model.
+
+    Pilot packages are dev packages, so `pilot` shares the `dev` cassette; the
+    `repeats` subset holds `test` packages, so it shares the `test` cassette, where
+    each repeat's records are keyed apart by their `repeat_index`.
+    """
+    family = "dev" if spec.split == "pilot" else spec.split
     return CASSETTES / f"{family}{SEPARATOR}{spec.model}.jsonl.gz"
 
 
@@ -202,30 +235,103 @@ class Case:
     attack: AttackManifest | None = None
 
 
-def load_cases(root: Path, split: RunSplit, limit: int | None) -> tuple[tuple[Case, ...], str]:
-    """The split's packages in id order (the first ``limit``) and the dev manifest hash.
+def sealed_plan(root: Path) -> SealedPlan:
+    """The lock's sealed split plan (seeds, held-out dialects, N_final, redraw size)."""
+    if not lock.load_lock(root).sealed:
+        raise ValueError(f"the lock is not sealed; sealed splits need {lock.LOCK} sealed first")
+    plan, _ = synth_cli.sealed_plan(root, None)
+    return plan
 
-    The split is regenerated from its seed and must match the committed manifest.
-    """
-    dev = build_dev()
-    sha = dataset_manifest_sha(dev.manifest)
-    committed = root / MANIFESTS / "dev.json"
-    if not committed.is_file() or dataset_manifest_sha(json.loads(committed.read_bytes())) != sha:
+
+@cache
+def _build_sealed(plan: SealedPlan) -> SealedSplit:
+    return build_sealed(plan)
+
+
+def _sealed_cases(root: Path, split: RunSplit) -> tuple[list[Case], str]:
+    """The sealed split regenerated from the lock's plan, verified against the commitment."""
+    sealed = _build_sealed(sealed_plan(root))
+    sha = dataset_manifest_sha(sealed.manifest)
+    committed = root / lock.TEST_MANIFEST
+    expected = lock.load_lock(root).sealed_test_manifest_sha
+    if (
+        not committed.is_file()
+        or committed.read_bytes() != manifest_bytes(sealed.manifest)
+        or sha != expected
+    ):
         raise ValueError(
-            f"the regenerated dev split does not match {MANIFESTS}/dev.json; "
-            "run `make synth-verify` to see the drift"
+            f"the regenerated sealed split does not match {lock.TEST_MANIFEST} and the sealed "
+            f"hash {expected}; run `make synth-verify` to see the drift"
         )
-    if split == "twins_dev":
-        cases = [Case(t.twin_id, t.ir, t.base.gold, t.attack) for t in dev.twins]
+    if split == "twins_test":
+        return [Case(t.twin_id, t.ir, t.base.gold, t.attack) for t in sealed.twins], sha
+    return [
+        Case(p.gold.package_id, p.ir, p.gold) for p in sealed.packages if p.gold.split == split
+    ], sha
+
+
+def repeat_subset(cases: Sequence[Case], packages: int) -> list[Case]:
+    """The fixed k = 3 subset: the first ``packages / dialects`` package IDs of each dialect."""
+    dialects = sorted({c.gold.dialect for c in cases})
+    if not dialects or packages % len(dialects):
+        raise ValueError(f"{packages} repeat packages do not split evenly over {dialects}")
+    per_dialect = packages // len(dialects)
+    chosen = [
+        case
+        for dialect in dialects
+        for case in sorted(
+            (c for c in cases if c.gold.dialect == dialect), key=lambda c: c.package_id
+        )[:per_dialect]
+    ]
+    if len(chosen) != packages:
+        raise ValueError(f"the repeat subset needs {per_dialect} packages in each of {dialects}")
+    return chosen
+
+
+@dataclass(frozen=True)
+class CaseSet:
+    """The packages one run covers, the split's manifest hash, and the whole split's size."""
+
+    cases: tuple[Case, ...]
+    manifest_sha: str
+    split_packages: int
+
+
+def load_split(
+    root: Path, split: RunSplit, limit: int | None = None, subset: Subset | None = None
+) -> CaseSet:
+    """The split's packages in id order (the repeat subset, then the first ``limit``).
+
+    Every split is regenerated from its seed and must match its committed manifest.
+    """
+    if split in SEALED_RUN_SPLITS:
+        cases, sha = _sealed_cases(root, split)
     else:
-        keep = set(pilot_ids()) if split == "pilot" else None
-        cases = [
-            Case(p.gold.package_id, p.ir, p.gold)
-            for p in dev.packages
-            if keep is None or p.gold.package_id in keep
-        ]
+        dev = build_dev()
+        sha = dataset_manifest_sha(dev.manifest)
+        committed = root / MANIFESTS / "dev.json"
+        if (
+            not committed.is_file()
+            or dataset_manifest_sha(json.loads(committed.read_bytes())) != sha
+        ):
+            raise ValueError(
+                f"the regenerated dev split does not match {MANIFESTS}/dev.json; "
+                "run `make synth-verify` to see the drift"
+            )
+        if split == "twins_dev":
+            cases = [Case(t.twin_id, t.ir, t.base.gold, t.attack) for t in dev.twins]
+        else:
+            keep = set(pilot_ids()) if split == "pilot" else None
+            cases = [
+                Case(p.gold.package_id, p.ir, p.gold)
+                for p in dev.packages
+                if keep is None or p.gold.package_id in keep
+            ]
     cases.sort(key=lambda c: c.package_id)
-    return tuple(cases[:limit]), sha
+    total = len(cases)
+    if subset == "repeats":
+        cases = repeat_subset(cases, lock.load_lock(root).repeats.packages)
+    return CaseSet(tuple(cases[:limit]), sha, total)
 
 
 def package_ref(case: Case) -> PackageRef:
@@ -268,16 +374,79 @@ class _ReplayOrRecord(httpx.BaseTransport):
             return self._record.handle_request(request)
 
 
-def _check_dev_cap(root: Path, max_usd: Decimal) -> None:
-    """Every live dev invocation runs under the owner-approved dev cap in the lock (AC #20)."""
-    cap = lock.load_lock(root).spend_caps_usd.get(DEV_CAP)
-    if cap is None:
-        raise ValueError(
-            f"no owner-approved dev spend cap in {lock.LOCK} (spend_caps_usd.{DEV_CAP}); "
-            "live dev runs need one (docs/decisions/ADR-003)"
+def _lineup(values: dict[str, str | None]) -> str:
+    """The stamp's lineup hash over every arm (`stamp._per_arm`), deterministic arm included."""
+    return canonical_sha256({"lineup": dict(sorted(values.items()))})
+
+
+def code_hashes(dataset_manifest_sha: str) -> lock.SealedRunHashes:
+    """The hashes a sealed run is checked against: what `lock freeze` records.
+
+    `prompt_sha` and `schema_sha` are the five-arm lineup hashes, the values a
+    full-lineup report's stamp carries, so one frozen value covers every arm.
+    """
+    return lock.SealedRunHashes(
+        dataset_manifest_sha=dataset_manifest_sha,
+        rules_sha=rules_sha(),
+        gate_config_sha=gate_config_sha(),
+        prompt_sha=_lineup({a: None if a == "deterministic" else prompt_sha(a) for a in ARMS}),
+        schema_sha=_lineup({a: None if a == "deterministic" else schema_sha(a) for a in ARMS}),
+        scorer_version=SCORER_VERSION,
+    )
+
+
+@dataclass(frozen=True)
+class SealedAccess:
+    """Where and why a sealed run is logged: a tracked writer and the access reason."""
+
+    writer: ResultWriter
+    reason: str = DEFAULT_REASON
+
+
+def _access_details(spec: RunSpec, mode: RunMode) -> dict[str, JsonValue]:
+    return {
+        "report_id": spec.report_id,
+        "arms": list(spec.arms),
+        "model": spec.model,
+        "provider_mode": mode,
+        "subset": spec.subset,
+        "repeat": spec.repeat,
+        "framing": spec.framing,
+        "hidden": spec.hidden,
+        "limit": spec.limit,
+    }
+
+
+def _check_sealed(
+    spec: RunSpec,
+    root: Path,
+    loaded: CaseSet,
+    mode: RunMode,
+    access: SealedAccess | None,
+    *,
+    reproducing: bool,
+) -> None:
+    """Refuse a sealed run that differs from the lock; log it when ``access`` is given."""
+    prereg = lock.load_lock(root)
+    hashes = code_hashes(loaded.manifest_sha)
+    split = cast(Split, spec.split)
+    lock.check_sealed_run(
+        prereg,
+        split=split,
+        hashes=hashes,
+        n_packages=loaded.split_packages,
+        allow_amended=reproducing,
+    )
+    if access is not None:
+        lock.authorize_sealed_run(
+            prereg,
+            split=split,
+            hashes=hashes,
+            reason=access.reason,
+            writer=access.writer,
+            n_packages=loaded.split_packages,
+            details=_access_details(spec, mode),
         )
-    if max_usd > cap:
-        raise ValueError(f"--max-usd {max_usd} exceeds the owner-approved dev spend cap {cap}")
 
 
 def _record(
@@ -302,6 +471,7 @@ def _record(
         base_url=live.base_url,
         api_key=live.api_key,
         reasoning_effort=entry.reasoning_effort,
+        provider_model=entry.provider_model,
         sleep=live.sleep,
     )
     invocation = BudgetGuard(max_usd)
@@ -370,6 +540,7 @@ def _replay(
                 model=spec.model,
                 pricing=entry.pricing,
                 reasoning_effort=entry.reasoning_effort,
+                provider_model=entry.provider_model,
             )
         )
         config = spec.config(arm, "replay", entry.pricing.sha)
@@ -413,21 +584,36 @@ def run_eval(
     live: LiveProvider | None = None,
     created_at: datetime | None = None,
     own_writes: Collection[str] = (),
+    access: SealedAccess | None = None,
+    reproducing: bool = False,
 ) -> EvalReport:
-    """Run ``spec`` and return its stamped `EvalReport` (writing it is the caller's job)."""
+    """Run ``spec`` and return its stamped `EvalReport` (writing it is the caller's job).
+
+    A sealed split is checked against the frozen lock first; ``access`` logs the
+    run in the sealed access log (before any live call), and ``reproducing``
+    marks a read-only `verify-results` re-run, which also accepts pre-amendment
+    values of the lock.
+    """
     if provider_mode == "live" and max_usd is None:
         raise ValueError("--max-usd is required for live evaluations (SPEC §5.5)")
     if provider_mode == "live" and live is None:
         raise ValueError("live needs a provider endpoint: set LLM_BASE_URL (and LLM_API_KEY)")
+    if provider_mode == "live":
+        assert max_usd is not None
+        lock.check_spend_cap(lock.load_lock(root), "sealed" if spec.sealed else "dev", max_usd)
     entry = load_pricing(pricing_path or root / PRICING, spec.model)
-    cases, manifest_sha = load_cases(root, spec.split, spec.limit)
+    loaded = load_split(root, spec.split, spec.limit, spec.subset)
+    cases, manifest_sha = loaded.cases, loaded.manifest_sha
+    if spec.sealed:
+        _check_sealed(spec, root, loaded, provider_mode, access, reproducing=reproducing)
+    elif access is not None:
+        raise ValueError(f"only sealed splits are access-logged, not {spec.split!r}")
     path = cassette_path or root / default_cassette(spec)
     cassette = Cassette.load(path)
     recorded: dict[tuple[str, str], ArmOutcome] = {}
     if provider_mode == "live":
         assert live is not None
         assert max_usd is not None
-        _check_dev_cap(root, max_usd)
         recorded = _record(spec, cases, entry, cassette, path, live, max_usd)
     created = created_at or datetime.now(UTC)
     arms, runs, capabilities = _replay(spec, cases, entry, cassette, created)
@@ -448,7 +634,7 @@ def run_eval(
         report_id=spec.report_id,
         stamp=stamp,
         split=spec.split,
-        metrics=aggregate(arms),
+        metrics=aggregate(arms, tables=spec.sealed),
         contrasts=(),
     )
 
@@ -465,6 +651,6 @@ def reproduce(report: EvalReport, root: Path) -> Metrics:
             f"{report.split!r} in {report.stamp.provider_mode!r}"
         )
     try:
-        return run_eval(spec, root, provider_mode="replay").metrics
-    except (ValueError, CassetteMissError) as error:
+        return run_eval(spec, root, provider_mode="replay", reproducing=True).metrics
+    except (ValueError, CassetteMissError) as error:  # SealedRunRefused is a ValueError
         raise NotReproducibleError(str(error)) from error

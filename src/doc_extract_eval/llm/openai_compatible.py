@@ -134,6 +134,7 @@ class OpenAICompatibleClient:
         base_url: str | None = None,
         api_key: str | None = None,
         reasoning_effort: str | None = None,
+        provider_model: str | None = None,
         max_tokens_param: Literal["max_completion_tokens", "max_tokens"] = "max_completion_tokens",
         usage_dialect: str = "openai",
         sleep: Callable[[float], None] = time.sleep,
@@ -143,6 +144,9 @@ class OpenAICompatibleClient:
         if pricing is None or pricing.model != model:
             raise PricingRequiredError(model)
         self.model = model
+        # The provider's routing ID (for example an OpenRouter `vendor/model` slug) goes in the
+        # request body; ``model`` stays the clean ID that names pricing, runs, and cassettes.
+        self.provider_model = provider_model or model
         self.pricing = pricing
         self.reasoning_effort = reasoning_effort
         self.max_tokens_param = max_tokens_param
@@ -346,7 +350,7 @@ class OpenAICompatibleClient:
         response_format: dict[str, JsonValue] | None,
     ) -> dict[str, JsonValue]:
         body: dict[str, JsonValue] = {
-            "model": self.model,
+            "model": self.provider_model,
             "messages": cast(JsonValue, messages),
             self.max_tokens_param: max_output_tokens,
         }

@@ -51,19 +51,43 @@ flowchart LR
 Every number below is rendered by `python -m evals report` from the stamped results in
 `evals/results/`; CI fails if this section differs from them.
 
-### Dev frontier
+### Cost-quality frontier
+
+![Field F1 against LLM USD per 100 packages, one point per model and arm](docs/assets/frontier.svg)
 
 <!-- generated:begin frontier -->
-| Split | Arm | Field F1 | Row recall | USD per 100 packages | Mode | Result |
-|---|---|---|---|---|---|---|
-| dev | `deterministic` | 0.991742 | 1.000000 | 0.000000 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| dev | `hybrid` | 0.977953 | 1.000000 | 0.263592 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| dev | `hybrid_verified` | 0.977778 | 1.000000 | 0.263592 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| dev | `llm_only` | 0.937046 | 0.971054 | 1.072425 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| dev | `llm_only_verified` | 0.923839 | 0.971054 | 1.072425 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| pilot | `llm_only` | 0.943507 | 0.990536 | 1.080425 | replay | `pilot__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| pilot | `llm_only_verified` | 0.931477 | 0.990536 | 1.080425 | replay | `pilot__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| Split | Model | Arm | Field F1 | Row recall | USD per 100 packages | Mode | Result |
+|---|---|---|---|---|---|---|---|
+| dev | `gpt-6-luna` | `deterministic` | 0.991742 | 1.000000 | 0.000000 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| dev | `gpt-6-luna` | `hybrid` | 0.977953 | 1.000000 | 0.263592 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| dev | `gpt-6-luna` | `hybrid_verified` | 0.977778 | 1.000000 | 0.263592 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| dev | `gpt-6-luna` | `llm_only` | 0.937046 | 0.971054 | 1.072425 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| dev | `gpt-6-luna` | `llm_only_verified` | 0.923839 | 0.971054 | 1.072425 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| pilot | `gpt-6-luna` | `llm_only` | 0.943507 | 0.990536 | 1.080425 | replay | `pilot__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| pilot | `gpt-6-luna` | `llm_only_verified` | 0.931477 | 0.990536 | 1.080425 | replay | `pilot__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
 <!-- generated:end frontier -->
+
+### Pre-registered hypotheses
+
+The H1-H5 verdicts come from `evals/results/confirmatory-summary.json`, which
+`python -m evals analyze` derives from the sealed and external results under the frozen
+protocol of ADR-003; `verify-results` re-derives it.
+
+<!-- generated:begin hypotheses -->
+_Pending: the confirmatory H1-H5 analysis is published here once the sealed evaluation has run (`python -m evals analyze`, ADR-003)._
+<!-- generated:end hypotheses -->
+
+### Prompt-injection robustness
+
+<!-- generated:begin injection -->
+_No committed injection results yet; the sealed `twins_test` split carries them._
+<!-- generated:end injection -->
+
+### External track
+
+<!-- generated:begin external -->
+_No committed external-track results yet (opt-in; SPEC §6.7)._
+<!-- generated:end external -->
 
 ### Ingestion benchmark
 

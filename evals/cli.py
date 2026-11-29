@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 from collections.abc import Sequence
+from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import get_args
@@ -18,9 +19,11 @@ from doc_extract_eval.llm.client import ProviderAuthError
 from evals.bench.ingest import BenchmarkError, run_benchmark
 from evals.demo import run_demo
 from evals.external import cli as external_cli
-from evals.runner import lock, report
+from evals.runner import analyze, lock, report
 from evals.runner.git import GitError
 from evals.runner.pilot import log_pilot, pilot_summary
+from evals.runner.pricing import PRICING, load_pricing
+from evals.runner.probe import run_probe
 from evals.runner.results import (
     DirtyTreeError,
     NotReproducibleError,
@@ -29,10 +32,14 @@ from evals.runner.results import (
 )
 from evals.runner.run import (
     ARMS,
+    DEFAULT_REASON,
     DEFAULT_RUN_BUDGET_USD,
     LiveProvider,
     RunSpec,
     RunSplit,
+    SealedAccess,
+    Subset,
+    code_hashes,
     reproduce,
     run_eval,
 )
@@ -73,7 +80,33 @@ def _add_run(
     runner.add_argument("--pricing", type=Path, help="pricing file (default evals/pricing.toml)")
     runner.add_argument("--cassette", type=Path, help="cassette path (default per split, model)")
     runner.add_argument("--scratch", action="store_true", help="write to evals/results/scratch/")
+    runner.add_argument(
+        "--subset", choices=get_args(Subset), help="test only: the fixed k = 3 repeat subset"
+    )
+    runner.add_argument(
+        "--reason",
+        default=DEFAULT_REASON,
+        help="sealed splits: why this evaluation looks at sealed data (the access log)",
+    )
     return runner
+
+
+def _add_probe(
+    commands: argparse._SubParsersAction[argparse.ArgumentParser],
+) -> argparse.ArgumentParser:
+    probe = commands.add_parser(
+        "probe", help="capability-probe a candidate model live (costs money; ADR-003)"
+    )
+    probe.add_argument("--model", required=True, help="clean model ID with a pricing entry")
+    probe.add_argument("--provider-model", help="the provider's routing ID (e.g. vendor/model)")
+    probe.add_argument("--reasoning-effort", help="override the entry's reasoning_effort")
+    probe.add_argument("--pricing", type=Path, help="pricing file (default evals/pricing.toml)")
+    probe.add_argument(
+        "--max-usd", type=_usd, default=Decimal("0.05"), help="probe spend cap (default 0.05)"
+    )
+    probe.add_argument("--out-fixture", type=Path, help="save the live exchange as a cassette")
+    probe.add_argument("--replay", type=Path, help="re-read a recorded probe cassette offline")
+    return probe
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -87,6 +120,11 @@ def _parser() -> argparse.ArgumentParser:
     sealer = commands.add_parser("seal", help="commit the test manifest hash to the lock, once")
     demo = commands.add_parser("demo", help="offline end-to-end demo (make demo)")
     runner = _add_run(commands)
+    prober = _add_probe(commands)
+    analyzing = commands.add_parser(
+        "analyze", help="H1-H5 confirmatory summary from the committed results (ADR-003)"
+    )
+    analyzing.add_argument("--scratch", action="store_true", help="write to evals/results/scratch/")
     piloting = commands.add_parser("pilot", help="pilot acceptance and power (ADR-003)")
     piloting.add_argument("--report", type=Path, required=True, help="a pilot EvalReport JSON")
     piloting.add_argument(
@@ -115,6 +153,10 @@ def _parser() -> argparse.ArgumentParser:
     amended.add_argument("--field", choices=get_args(lock.FrozenField), required=True)
     amended.add_argument("--value", required=True)
     amended.add_argument("--reason", required=True)
+    capped = lock_sub.add_parser("set-cap", help="record an owner-approved live spend cap")
+    capped.add_argument("--scope", choices=lock.CAP_SCOPES, required=True)
+    capped.add_argument("--usd", type=_usd, required=True)
+    lock_sub.add_parser("hashes", help="print the code's current hashes for `lock freeze`")
 
     external_leaves = external_cli.add_parser(commands)
 
@@ -124,6 +166,8 @@ def _parser() -> argparse.ArgumentParser:
         sealer,
         demo,
         runner,
+        prober,
+        analyzing,
         piloting,
         ingest,
         *lock_sub.choices.values(),
@@ -143,7 +187,10 @@ def _report(args: argparse.Namespace) -> int:
     for line in diff:
         print(line)
     if diff:
-        print("Fix: run `uv run python -m evals report` and commit README.md; never edit metrics.")
+        print(
+            "Fix: run `uv run python -m evals report` and commit README.md and "
+            "docs/assets/frontier.svg; never edit metrics."
+        )
         return 1
     print("report --check: README generated blocks match evals/results")
     return 0
@@ -163,7 +210,22 @@ def _lock(args: argparse.Namespace) -> int:
     command: str = args.lock_command
     if command == "check":
         return _problems("lock check", lock.check(args.root), FIX_LOCK)
+    if command == "hashes":
+        hashes = code_hashes("0" * 64)
+        print(json.dumps({k: v for k, v in vars(hashes).items() if k != "dataset_manifest_sha"}))
+        print(
+            "Next: after owner approval, run `python -m evals lock freeze "
+            f"--rules-sha {hashes.rules_sha} --gate-config-sha {hashes.gate_config_sha} "
+            f"--prompt-sha {hashes.prompt_sha} --schema-sha {hashes.schema_sha} "
+            "--n-final <N_final>` and commit the lock"
+        )
+        return 0
     current = lock.load_lock(args.root)
+    if command == "set-cap":
+        updated = lock.set_cap(current, scope=args.scope, usd=args.usd)
+        lock.save_lock(args.root, updated)
+        print(f"lock set-cap: spend_caps_usd.{args.scope} = {args.usd}; commit {lock.LOCK}")
+        return 0
     if command == "freeze":
         updated = lock.freeze(
             current,
@@ -190,18 +252,24 @@ def _run(args: argparse.Namespace) -> int:
         repeat=args.repeat,
         budget_usd=args.budget_usd,
         limit=args.limit,
+        subset=args.subset,
     )
     live = None
     scratch: bool = args.scratch
+    access = None
     if args.provider_mode == "live":
         base_url = os.environ.get("LLM_BASE_URL")
         if not base_url:
             raise ValueError("live needs LLM_BASE_URL (and LLM_API_KEY) in the environment")
         live = LiveProvider(httpx.HTTPTransport(), base_url, os.environ.get("LLM_API_KEY") or None)
+        if spec.sealed:  # a live sealed recording is logged from the clean tree, before any call
+            access = SealedAccess(ResultWriter(args.root), args.reason)
         if not scratch:
             print("run: live recording changes evals/cassettes/, so this report goes to scratch")
             scratch = True
     writer = ResultWriter(args.root, scratch=scratch)  # a tracked write refuses a dirty tree now
+    if spec.sealed and access is None and not scratch:
+        access = SealedAccess(writer, args.reason)
     try:
         result = run_eval(
             spec,
@@ -212,6 +280,7 @@ def _run(args: argparse.Namespace) -> int:
             max_usd=args.max_usd,
             live=live,
             own_writes=writer.written,
+            access=access,
         )
     except CassetteMissError as error:
         print(f"run: {error}")
@@ -238,6 +307,61 @@ def _run(args: argparse.Namespace) -> int:
     if args.provider_mode == "live":
         print(f"run: record→replay reproduced all {result.stamp.n_packages} recorded runs")
         print("Next: commit the cassette, then rerun with --provider-mode replay to track it.")
+    return 0
+
+
+def _probe(args: argparse.Namespace) -> int:
+    entry = load_pricing(args.pricing or args.root / PRICING, args.model)
+    overrides = {
+        k: v
+        for k, v in (
+            ("provider_model", args.provider_model),
+            ("reasoning_effort", args.reasoning_effort),
+        )
+        if v is not None
+    }
+    entry = replace(entry, **overrides)
+    live = None
+    if args.replay is None:
+        base_url = os.environ.get("LLM_BASE_URL")
+        if not base_url:
+            raise ValueError("a live probe needs LLM_BASE_URL (and LLM_API_KEY) in the environment")
+        live = (httpx.HTTPTransport(), base_url, os.environ.get("LLM_API_KEY") or None)
+    try:
+        probed = run_probe(
+            entry, max_usd=args.max_usd, live=live, replay=args.replay, record_to=args.out_fixture
+        )
+    except CassetteMissError as error:
+        print(f"probe: {error}")
+        print("Fix: --replay needs a cassette recorded by `probe` for the same model and route.")
+        return 2
+    except ProviderAuthError as error:
+        print(f"probe: {error}")
+        print("Fix: check LLM_API_KEY for the configured LLM_BASE_URL.")
+        return 2
+    print(json.dumps(probed.as_json(), indent=2, sort_keys=True))
+    if args.out_fixture is not None and live is not None:
+        print(f"probe: saved the exchange to {args.out_fixture}")
+    return 0 if probed.outcome == "ok" else 1
+
+
+def _analyze(args: argparse.Namespace) -> int:
+    results = report.load_results(args.root)
+    if not args.scratch and not analyze.analyzed_reports(results.evals):
+        print(
+            "analyze: no sealed or external results are committed yet; pass --scratch to write "
+            "an all-not_run summary to evals/results/scratch/"
+        )
+        return 2
+    writer = ResultWriter(args.root, scratch=args.scratch)
+    summary = analyze.summarize(args.root, results.evals, own_writes=writer.written)
+    path = writer.write(summary)
+    hypotheses = summary.analysis["hypotheses"]
+    assert isinstance(hypotheses, dict)
+    for name, entry in sorted(hypotheses.items()):
+        assert isinstance(entry, dict)
+        print(f"analyze: {name}: {entry['verdict']}")
+    print(f"analyze: wrote {path}")
     return 0
 
 
@@ -276,7 +400,8 @@ def run(args: argparse.Namespace) -> int:
         return _report(args)
     if command == "verify-results":
         hint = "Fix: regenerate the named results from a clean tree by replay, then commit them."
-        return _problems("verify-results", verify_results(args.root, reproduce), hint)
+        problems = verify_results(args.root, reproduce, analyze.rederive)
+        return _problems("verify-results", problems, hint)
     if command == "seal":
         sha = lock.seal(args.root)
         print(f"seal: sealed_test_manifest_sha {sha}; commit the lock and ADR-003 together")
@@ -287,6 +412,10 @@ def run(args: argparse.Namespace) -> int:
         return _run(args)
     if command == "pilot":
         return _pilot(args)
+    if command == "probe":
+        return _probe(args)
+    if command == "analyze":
+        return _analyze(args)
     if command == "bench":
         return _bench(args)
     if command == "external":
