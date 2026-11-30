@@ -96,7 +96,7 @@ def test_a_scanner_trial_runs_in_a_fresh_subprocess(tmp_path: Path) -> None:
     for case in (Case("q", "padding", "1x", path), Case("q", "dense", "100k", path)):
         result = run_trial(Trial("scanner", case, False), IngestionLimits())
         assert result.cells == 2
-        assert result.peak_rss_bytes > result.base_rss_bytes > 0
+        assert result.peak_rss_bytes >= result.base_rss_bytes > 0
         assert result.process_ns > result.work_ns > 0
     missing = Case("q", "dense", "1x", tmp_path / "missing.xlsx")
     with pytest.raises(BenchmarkError, match="failed"):

@@ -52,15 +52,35 @@ def run_child(argv: Sequence[str], timeout_s: float, rss_cap_bytes: int | None =
     ``rss_cap_bytes`` needs ``psutil`` (the ``bench`` dependency group).
     """
     process_info = importlib.import_module("psutil").Process if rss_cap_bytes else None
-    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+    with (
+        open(os.devnull, "rb") as devnull,
+        tempfile.TemporaryFile() as out,
+        tempfile.TemporaryFile() as err,
+    ):
         start = time.perf_counter_ns()
-        child = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=out, stderr=err)
+        child: subprocess.Popen[bytes] | None = None
+        if sys.platform == "linux":
+            # Linux fork() copies the parent's hiwater_rss into the child's ru_maxrss even
+            # after execve(); posix_spawn uses vfork/clone so wait4 measures only the child.
+            child_pid = os.posix_spawn(
+                argv[0],
+                list(argv),
+                os.environ,
+                file_actions=[
+                    (os.POSIX_SPAWN_DUP2, devnull.fileno(), 0),
+                    (os.POSIX_SPAWN_DUP2, out.fileno(), 1),
+                    (os.POSIX_SPAWN_DUP2, err.fileno(), 2),
+                ],
+            )
+        else:
+            child = subprocess.Popen(argv, stdin=devnull, stdout=out, stderr=err)
+            child_pid = child.pid
         deadline = start + int(timeout_s * 1e9)
-        watched = process_info(child.pid) if process_info is not None else None
+        watched = process_info(child_pid) if process_info is not None else None
         killed: str | None = None
         polls = 0
         while True:
-            pid, status, usage = os.wait4(child.pid, os.WNOHANG)
+            pid, status, usage = os.wait4(child_pid, os.WNOHANG)
             if pid:
                 break
             polls += 1
@@ -74,14 +94,16 @@ def run_child(argv: Sequence[str], timeout_s: float, rss_cap_bytes: int | None =
                 ):
                     killed = "rss_cap"
                 if killed is not None:
-                    os.kill(child.pid, signal.SIGKILL)  # still unreaped, so still our child
+                    os.kill(child_pid, signal.SIGKILL)  # still unreaped, so still our child
             time.sleep(POLL_S)
         elapsed = time.perf_counter_ns() - start
-        child.returncode = os.waitstatus_to_exitcode(status)  # reaped here, not by Popen
+        returncode = os.waitstatus_to_exitcode(status)
+        if child is not None:
+            child.returncode = returncode  # reaped here, not by Popen
         out.seek(0)
         err.seek(0)
         return ChildRun(
-            returncode=child.returncode,
+            returncode=returncode,
             stdout=out.read().decode("utf-8", "replace"),
             stderr=err.read().decode("utf-8", "replace"),
             peak_rss_bytes=usage.ru_maxrss * RSS_UNIT,
