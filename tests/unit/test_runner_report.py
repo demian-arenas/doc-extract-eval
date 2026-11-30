@@ -177,7 +177,7 @@ def test_full_sealed_and_external_results_render_every_block_and_the_chart(
     assert f"| `{M1}` | `llm_only` | 0.700000 | 0.700000 | 0.700000 | 3 | 2.000000 |" in text
     assert "external_q60" not in text.split("<!-- generated:end frontier -->")[0]
     assert f"| H1 | `{M1}` | evaluated | confirmed |" in text
-    assert "| H4 | `n/a` | not_run | not_run |" in text  # no model holds M2 yet
+    assert "| H4 | `qwen3.8-flash` | not_run | not_run |" in text
     assert "**Threats to validity.** The same author wrote the generator" in text
     svg = (tmp_path / chart.FRONTIER_SVG).read_text(encoding="utf-8")
     assert "Cost-quality frontier: Sealed test split" in svg

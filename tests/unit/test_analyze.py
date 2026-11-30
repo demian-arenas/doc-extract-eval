@@ -10,6 +10,7 @@ The repository root supplies only the frozen protocol text, the M1 lineup in
 from __future__ import annotations
 
 from collections.abc import Mapping
+from pathlib import Path
 
 import pytest
 from pydantic import JsonValue
@@ -242,7 +243,11 @@ def test_the_summary_is_verified_against_its_rederivation(stamp: Stamp) -> None:
     assert summary_problems(ROOT, None, [], analyze.rederive) == []
 
 
-def test_analyze_cli_refuses_a_tracked_summary_without_results() -> None:
+def test_analyze_cli_refuses_a_tracked_summary_without_results(tmp_path: Path) -> None:
     from evals.cli import main
+    from tests.git_support import Repo
 
-    assert main(["analyze", "--root", str(ROOT)]) == 2
+    repo = Repo(tmp_path / "repo")
+    repo.write("evals/pricing.toml", (ROOT / "evals/pricing.toml").read_text(encoding="utf-8"))
+    repo.commit("seed")
+    assert main(["analyze", "--root", str(repo.root)]) == 2

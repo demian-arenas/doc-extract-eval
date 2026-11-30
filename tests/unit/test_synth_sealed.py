@@ -47,7 +47,14 @@ def unit_root(root: Path) -> Path:
         )
         for name, plan in committed.sealed_splits.items()
     }
-    unit = committed.model_copy(update={"sealed_splits": plans, "sealed_test_manifest_sha": "TBD"})
+    unit = committed.model_copy(
+        update={
+            "sealed_splits": plans,
+            "sealed_test_manifest_sha": "TBD",
+            "frozen": None,
+            "amendments": (),
+        }
+    )
     (root / lock.LOCK).parent.mkdir(parents=True, exist_ok=True)
     lock.save_lock(root, unit)
     return root

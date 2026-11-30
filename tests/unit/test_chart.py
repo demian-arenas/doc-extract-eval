@@ -32,7 +32,7 @@ def test_the_committed_chart_is_well_formed_deterministic_and_from_dev_until_sea
     assert svg.startswith("<svg ")
     assert svg.endswith("</svg>\n")
     title, points = frontier_points(evals)
-    assert title == "Dev split"
+    assert title == "Sealed test split"
     assert {p.arm for p in points} == {
         "deterministic",
         "llm_only",
