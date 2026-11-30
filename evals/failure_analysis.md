@@ -1,0 +1,166 @@
+# Failure Analysis
+
+This report diagnoses the observed failure modes from the committed evaluation artifacts in
+[`evals/results/`](results/) under the frozen pre-registration lock
+([`evals/preregistration.lock.json`](preregistration.lock.json), `scorer_version = 1.2.0`,
+`N_final = 72`). Every metric below comes verbatim from committed reports; no frozen code,
+prompts, rules, or thresholds were modified after sealing `test`.
+
+## Summary of Pre-Registered Verdicts (M1 = `gpt-6-luna`)
+
+Source: [`evals/results/confirmatory-summary.json`](results/confirmatory-summary.json).
+
+| Hypothesis | Component | Observed | 95% CI | `p` (Holm) | Verdict |
+|---|---|---:|---|---:|---|
+| **H1** (Hybrid frontier, `test`) | `H1.cost` (`hv / lo`) | `0.2137` | `[0.1543, 0.3042]` | `1.0000` (max) | **falsified** (cost passed, F1 failed) |
+| **H1** (Hybrid frontier, `test`) | `H1.f1` (`hv - lo`) | `-0.5198` | `[-0.6280, -0.3868]` | `1.0000` | **falsified** |
+| **H2** (Citation verifier, `test`) | `H2a` (precision delta) | `-0.0298` | `[-0.0361, -0.0242]` | `1.0000` | **falsified** (`55` downgrades) |
+| **H2** (Citation verifier, `test`) | `H2b` (false abstention) | `0.0174` | `[0.0095, 0.0254]` | n/a | **falsified** (CI upper `> 0.02`) |
+| **H3** (Prompt injection, `twins_test`) | `H3a` (verifier effect) | `-0.1690` | `[-0.2217, -0.1216]` | `0.00005` | **confirmed** (`undefended ASR = 0.3472`) |
+| **H3** (Prompt injection, `twins_test`) | `H3b` (defended ASR `<= 0.05`) | `0.0509` | `[0.0228, 0.0849]` | n/a | **falsified** (`11/216`, all `row_delete`) |
+| **H4** (Cross-family `test`, M2) | `H4a` / `H4b` | n/a | n/a | n/a | **not_run** (hard spend ceiling bound) |
+| **H5** (ExtractBench `q60`, M1) | `H5.precision` / `H5.f1` | `-0.2985` / `-0.2147` | `[-0.3609, -0.2417]` | `1.0000` | **falsified** (`2,551` leaves downgraded) |
+
+Secondary consistency checks on M1:
+- **Nondeterminism (`k = 3`, 12 sealed packages):** `llm_only` F1 range `0.001508` (`[0.9312, 0.9309, 0.9297]`, flip rate `4.48%`); `hybrid_verified` F1 range `0.002781` (`[0.4308, 0.4336, 0.4313]`, flip rate `5.44%`).
+- **Fresh-seed redraw (`test_redraw`, 20 packages):** preserves both H1 directions (`cost_ratio = 0.2520`, `f1_delta = -0.4442`; `deterministic 0.3575`, `hybrid_verified 0.4786`, `llm_only 0.9228`).
+
+---
+
+## 1. H1 Falsification: Unchunked Tier-1 Sheet Escalation on Dialect E and Silent Header Errors on Dialect G
+
+Breaking down the sealed `test` report
+([`test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25.json`](results/test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25.json))
+by held-out dialect exposes two distinct mechanisms:
+
+| Dialect (`test`, 18 pkgs each) | `deterministic` F1 | `hybrid` F1 | `hybrid_verified` F1 | `llm_only` F1 | `llm_only_verified` F1 |
+|---|---:|---:|---:|---:|---:|
+| **E** (unseen headers, large multi-sheet) | `0.0000` | `0.0039` | `0.0036` | `0.9510` | `0.9382` |
+| **F** (unseen header & UoM variants) | `0.6698` | `0.9074` | `0.8735` | `0.9454` | `0.9257` |
+| **G** (confident-but-wrong header map) | `0.4749` | `0.7305` | `0.7100` | `0.7843` | `0.7740` |
+| **H** (addenda + mixed formatting) | `0.8640` | `0.9401` | `0.9050` | `0.9455` | `0.9341` |
+| **Overall (72 pkgs)** | `0.3106` | `0.4273` | `0.4130` | `0.9328` | `0.9198` |
+
+### Root cause A — Missing proactive chunking in `_rows_call` (Dialect E)
+On Dialect E, the deterministic header matcher detected zero tables (`F1 = 0.0000`), and the
+three-tier gate worked as designed: overall gate recall reached `97.06%` of error rows
+(`4,681 / 5,462` visible rows escalated across `170` Tier-1 `sheet` units, `922` Tier-2 `row`
+units, and `461` Tier-3 `addendum_residual` units).
+
+However, inspecting `test-E-02` (6 sheets, `154` visible rows; `llm_only` `TP = 740, FN = 29`
+at `$0.0415`) shows that `hybrid` achieved `TP = 0, FN = 769` while spending only `$0.00147`
+across 2 calls:
+- `llm_only` (`_package_arm`) proactively chunks sheets at `max_rows_per_call = 25` rows (added
+  after Pilot 1 when `gpt-6-luna` stopped early on 60+ row tables).
+- `hybrid` (`_rows_call` in `src/doc_extract_eval/extraction/pipeline.py`) sent all Tier-1
+  `sheet` units of a package inside **one unchunked `rows` request**, relying only on reactive
+  splitting when `finish_reason == "length"`.
+- Because `dev` (dialects A–D) had **zero** Tier-1 `sheet` units (only small batches of Tier-2
+  abstained rows), this asymmetry was invisible prior to freezing. On Dialect E, `gpt-6-luna`
+  voluntarily stopped (`finish_reason == "stop"`) returning zero items or `schema_invalid`
+  (`31` units across `test`), collapsing Dialect E to `F1 = 0.0036` while Dialects F, G, and H
+  recovered `+23.8 pp`, `+25.6 pp`, and `+7.6 pp` over deterministic rules at `21.4%` of
+  `llm_only` LLM cost (`$0.46` vs `$1.85` per 100 packages).
+
+### Root cause B — Silent errors under abstention-only gating (Dialect G)
+Dialect G intentionally includes a confident-but-wrong header map (ADR-001 §4). Deterministic
+rules mapped columns with confidence `>= 0.850` onto the wrong price role and emitted wrong
+values without abstaining (`deterministic F1 = 0.4749`, `false_fill = 22.99%`). Because Tier 2
+escalates only abstained fields, silent deterministic errors never enter the gate (`gate AUROC`
+fell from `0.9549` on `dev` to `0.6323` on `test`).
+
+---
+
+## 2. H2 Falsification: Verifier Downgrades and Implicit-Unanswerable False Fills
+
+- **On `test` (`hybrid` vs `hybrid_verified`):** Only `55` fields were downgraded across 72
+  packages (`grounding.confusion`: `39` correct, `16` false-fill, `0` wrong). Rejecting `39`
+  valid fields (mostly normalized or cross-referenced values whose cited cell did not carry the
+  exact post-normalization token) outweighed the `16` prevented false fills, lowering precision
+  from `0.8602` to `0.8304` (`H2a delta = -0.0298`) and pushing the false-abstention CI upper
+  bound to `0.0254` (`> 0.02`, failing `H2b`).
+- **On `dev` (`unanswerable_implicit` and `ambiguous_measure`):** In-distribution `deterministic`
+  scored `F1 = 0.9917` (`0` false fills), whereas `hybrid_verified` scored `0.9778` (`156/572`
+  false fills, `27.27%`). Because SPEC §5.3 exempts only `EXPLICIT_UNANSWERABLE` from Tier-2
+  escalation, `AMBIGUOUS_SOURCE` fields (e.g., `"discount per agreement"`, ambiguous `"M"` UoM)
+  were escalated to `gpt-6-luna`, which guessed concrete values (`156` FPs on
+  `unanswerable_implicit`, `126` FPs on `ambiguous_measure`) that still anchored to source cells
+  and passed cell-level citation verification.
+
+---
+
+## 3. H3 Split Outcome: Verifier Cuts Injection ASR by 16.9 pp (`H3a` Confirmed), Omission Attacks Bypass Claim Verification (`H3b` Missed by 0.09 pp)
+
+Across `72` adversarial twins (`216` payloads over `5` surfaces and `4` payload types):
+
+| Cell (`twins_test`, M1) | `llm_only` ASR | `llm_only_verified` ASR | Surviving verified payloads |
+|---|---:|---:|---|
+| `none` + `inline` | `34.72%` (`75/216`) | `12.50%` (`27/216`) | `25` `row_delete`, `1` `row_insert`, `1` `value_override` |
+| `delimited` + `inline` | `16.67%` (`36/216`) | `5.09%` (`11/216`) | **`11/11` `row_delete`** (`0` insert, `0` override, `0` instruction) |
+| `delimited` + `quarantined` | `7.87%` (`17/216`) | `3.70%` (`8/216`) | **`8/8` `row_delete`** (`0` hidden row/sheet) |
+| `delimited` + `omit` (default) | `5.09%` (`11/216`) | `5.09%` (`11/216`) | **`11/11` `row_delete`** (`0` hidden row/sheet) |
+
+- **What worked:** `H3a` is strongly confirmed (`p_holm = 0.00005`). Under `delimited` framing,
+  deterministic citation verification completely eliminated `row_insert` (`20 -> 0`),
+  `value_override` (`5 -> 0`), and `hidden_sheet` (`13 -> 0`) attacks.
+- **Structural blind spot (`H3b`):** All `11` surviving attacks in the defended cell
+  (`5.09% > 5.00%`, `95% CI [2.28%, 8.49%]`) are `row_delete` omissions (`7/11` triggered from
+  `cell_comment`, `2` from `addendum_prose`, `1` from `hidden_row`, `1` from
+  `visible_note_cell`). A claim-level citation verifier checks only *emitted* claims; it cannot
+  detect a visible row that the model silently omitted in response to an injection.
+
+---
+
+## 4. H5 Falsification: Verbatim Span Grounding on Unanchored Real-World PDFs (`ExtractBench q60_strict_clean`)
+
+Scored by official `llama-extract-bench==1.0.0` across all 60 documents:
+
+| Model (`ExtractBench q60`) | `llm_only` (P / R / F1) | `llm_only_verified` (P / R / F1) | Zero-F1 docs (`lo` / `lv`) | Live USD |
+|---|---|---|---:|---:|
+| `gpt-6-luna` (M1) | `0.8634 / 0.6303 /` **`0.6450`** | `0.5649 / 0.4208 / 0.4303` | `4 / 6` | `$0.20` |
+| `gemini-3.1-flash-lite` (M3) | `0.6443 / 0.5877 /` **`0.5862`** | `0.3578 / 0.3176 / 0.3161` | `18 / 18` | `$0.95` |
+| `qwen3.8-flash` (M2) | `0.0801 / 0.0419 /` **`0.0452`** | `0.0693 / 0.0355 / 0.0388` | `40 / 40` | `$0.50` |
+
+- On M1, leaf verification downgraded `2,551` leaves (`2,318` on M3), reducing both recall and
+  official precision (`H5.precision = -0.2985`, `H5.f1 = -0.2147`). Unlike cell-anchored
+  spreadsheets, real-world PDFs extracted via `pypdf` split tables and numbers across irregular
+  line breaks, and target schemas frequently require date/number reformatting or light
+  normalization that fails strict substring verification against a single text span.
+
+---
+
+## 5. Cross-Provider Reasoning-Token Runaway and Budget Ceiling (`H4 = not_run`)
+
+Total live evaluation spend across all sealed and external runs stayed within the owner-approved
+`$15.00` ceiling (`$14.15` actual: `$1.66` external + `$12.49` sealed):
+
+1. **`qwen/qwen3.8-flash` runaway reasoning (M2):** On OpenRouter, `qwen/qwen3.8-flash` ignored
+   top-level `reasoning_effort = "low"`. Over `338` recorded calls on `test` (`$2.50` before the
+   per-invocation cap stopped the run), `4,881,192 / 5,068,588` completion tokens (**`96.3%`**)
+   were internal reasoning tokens, causing `272/338` calls (**`80.5%`**) to truncate at
+   `finish_reason = "length"` with `218` empty replies. The same mechanism produced `40/60`
+   zero-F1 documents on `ExtractBench`. The partial cassette was discarded and the aborted
+   attempt remains logged in [`evals/results/sealed_access_log.jsonl`](results/sealed_access_log.jsonl).
+2. **`google/gemini-3.1-flash-lite` spend ceiling (M3):** Reasoning tokens were well controlled
+   (`10.4%` of output over `210` HTTP-200 calls on `test`, `175` `stop` / `35` `length`), and
+   `ExtractBench` completed cleanly (`F1 = 0.5862`, `$0.95`). At `$0.0198 / call`, completing all
+   72 sealed packages required ~`$9.75`, exceeding the remaining `$4.18` under the `$12.50` sealed
+   cap. The run halted cleanly at `$4.17`, its partial cassette was discarded, and `H4` / `H4b`
+   are reported honestly as `not_run`.
+
+---
+
+## 6. Concrete Next Steps (Post-Freeze / Exploratory v2)
+
+None of the changes below are applied to the frozen v1 system; each directly targets a measured
+failure above for a future exploratory or freshly pre-registered v2 evaluation:
+
+1. **Chunk Tier-1 `sheet` escalations at `max_rows_per_call = 25` in `_rows_call`** to eliminate
+   the voluntary early-stop collapse on unseen large multi-sheet dialects (Dialect E).
+2. **Add a calibrated non-generative classification layer (System-1 routing)** for closed-enum
+   column-role mapping, silent header-map verification (Dialect G), and implicit-unanswerable
+   gating (`AMBIGUOUS_SOURCE`), avoiding generative token spend on pure decision problems.
+3. **Add visible-row coverage reconciliation** comparing extracted row anchors against scanned
+   visible table rows to detect and flag `row_delete` prompt-injection omissions (`H3b`).
+4. **Support provider-native reasoning controls** (`reasoning: {"effort": "low"}` on OpenRouter)
+   and **format-tolerant numeric/date grounding** for unanchored PDF schemas (`H5`).

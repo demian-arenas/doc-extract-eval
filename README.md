@@ -49,7 +49,8 @@ flowchart LR
 ## Results
 
 Every number below is rendered by `python -m evals report` from the stamped results in
-`evals/results/`; CI fails if this section differs from them.
+`evals/results/`; CI fails if this section differs from them. Root-cause diagnosis of every
+confirmed and falsified hypothesis is in [`evals/failure_analysis.md`](evals/failure_analysis.md).
 
 ### Cost-quality frontier
 
