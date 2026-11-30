@@ -163,7 +163,14 @@ below is rendered from `evals/results/exploratory/` and labeled **exploratory** 
 under ADR-003). Total USD per 100 packages includes both System-1 and System-2 calls.
 
 <!-- generated:begin exploratory -->
-_No committed exploratory v2 results yet._
+| Split | System-1 + System-2 | Arm | Field F1 | Row recall | USD per 100 packages | Injection ASR | Status | Result |
+|---|---|---|---|---|---|---|---|---|
+| dev | `jev-1.14` + `gpt-6-luna` | `hybrid_jev` | 0.986777 | 1.000000 | 0.134843 | n/a | **exploratory** | `dev__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
+| dev | `jev-1.14` + `gpt-6-luna` | `hybrid_jev_verified` | 0.986828 | 1.000000 | 0.134843 | n/a | **exploratory** | `dev__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
+| test | `jev-1.14` + `gpt-6-luna` | `hybrid_jev` | 0.940811 | 1.000000 | 0.526692 | n/a | **exploratory** | `test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
+| test | `jev-1.14` + `gpt-6-luna` | `hybrid_jev_verified` | 0.929551 | 0.992543 | 0.526692 | n/a | **exploratory** | `test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
+| twins_test | `jev-1.14` + `gpt-6-luna` | `hybrid_jev` | 0.938735 | 1.000000 | 0.511349 | 0.000000 (0/216) | **exploratory** | `twins_test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
+| twins_test | `jev-1.14` + `gpt-6-luna` | `hybrid_jev_verified` | 0.928507 | 0.992029 | 0.511349 | 0.000000 (0/216) | **exploratory** | `twins_test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
 <!-- generated:end exploratory -->
 
 ### Ingestion benchmark

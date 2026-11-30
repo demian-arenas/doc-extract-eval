@@ -1,0 +1,1127 @@
+{
+  "contrasts": [],
+  "metrics": {
+    "arms": {
+      "hybrid_jev": {
+        "abstention": {
+          "abstained": 609,
+          "by_reason": {
+            "AMBIGUOUS_SOURCE": {
+              "count": 151,
+              "rate": "0.014867"
+            },
+            "AMENDMENT_CONFLICT": {
+              "count": 168,
+              "rate": "0.016540"
+            },
+            "ARITHMETIC_MISMATCH": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "BUDGET_EXCEEDED": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "CITATION_MISMATCH": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "EXPLICIT_UNANSWERABLE": {
+              "count": 80,
+              "rate": "0.007876"
+            },
+            "FORMULA_UNCACHED": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "MODEL_ABSTAINED": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "NOT_IN_SOURCE": {
+              "count": 210,
+              "rate": "0.020675"
+            },
+            "NO_TABLE_DETECTED": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "OUTPUT_TRUNCATED": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "PARSE_FAILED": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "PROVIDER_ERROR": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "SCHEMA_INVALID": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "UNKNOWN_UOM": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "UNPARSED_AMENDMENT": {
+              "count": 0,
+              "rate": "0.000000"
+            }
+          },
+          "false_fill": {
+            "count": 108,
+            "gold_null_fields": 572,
+            "rate": "0.188811"
+          },
+          "fields": 10157,
+          "grounding": {
+            "confusion": {
+              "correct": 0,
+              "false_fill": 1,
+              "wrong": 0
+            },
+            "downgraded": 1,
+            "emitted": 9548,
+            "grounding_rate": "0.999895",
+            "packages": 48
+          },
+          "rate": "0.059959"
+        },
+        "business": {
+          "abstentions": 609,
+          "grid": [
+            {
+              "c_error": "1",
+              "c_review": "0.1",
+              "tcc_per_100_packages": "351.956522"
+            },
+            {
+              "c_error": "10",
+              "c_review": "0.1",
+              "tcc_per_100_packages": "2376.956522"
+            },
+            {
+              "c_error": "100",
+              "c_review": "0.1",
+              "tcc_per_100_packages": "22626.956522"
+            },
+            {
+              "c_error": "1",
+              "c_review": "0.5",
+              "tcc_per_100_packages": "859.456522"
+            },
+            {
+              "c_error": "10",
+              "c_review": "0.5",
+              "tcc_per_100_packages": "2884.456522"
+            },
+            {
+              "c_error": "100",
+              "c_review": "0.5",
+              "tcc_per_100_packages": "23134.456522"
+            },
+            {
+              "c_error": "1",
+              "c_review": "2",
+              "tcc_per_100_packages": "2762.581522"
+            },
+            {
+              "c_error": "10",
+              "c_review": "2",
+              "tcc_per_100_packages": "4787.581522"
+            },
+            {
+              "c_error": "100",
+              "c_review": "2",
+              "tcc_per_100_packages": "25037.581522"
+            }
+          ],
+          "llm_usd": "0.03913052",
+          "undetected_errors": 108
+        },
+        "cost": {
+          "cached_prompt_tokens": 67622,
+          "calls_per_package": "5.979167",
+          "completion_tokens": 183211,
+          "latency_ms": {
+            "max": 24560,
+            "p50": 10002,
+            "p95": 18439
+          },
+          "latency_source": [
+            "recorded"
+          ],
+          "llm_calls": 287,
+          "llm_usd": "0.03913052",
+          "prompt_tokens": 720060,
+          "reasoning_tokens": 10927,
+          "usd_per_100_packages": "0.134843",
+          "usd_total": "0.064724690"
+        },
+        "escalation": {
+          "calls_per_package": "5.979167",
+          "rows_escalated": 110,
+          "share_rows_escalated": "0.043877",
+          "units_by_outcome": {
+            "sent": 110
+          },
+          "units_by_tier": {
+            "row": 110
+          },
+          "visible_rows": 2507
+        },
+        "f1": {
+          "overall": {
+            "f1": "0.986777",
+            "fn": 145,
+            "fp": 108,
+            "precision": "0.988689",
+            "recall": "0.984872",
+            "tp": 9440
+          },
+          "per_dialect": {
+            "A": {
+              "f1": "0.985774",
+              "fn": 36,
+              "fp": 32,
+              "precision": "0.986600",
+              "recall": "0.984950",
+              "tp": 2356
+            },
+            "B": {
+              "f1": "0.986831",
+              "fn": 36,
+              "fp": 26,
+              "precision": "0.988931",
+              "recall": "0.984739",
+              "tp": 2323
+            },
+            "C": {
+              "f1": "0.988534",
+              "fn": 37,
+              "fp": 19,
+              "precision": "0.992191",
+              "recall": "0.984904",
+              "tp": 2414
+            },
+            "D": {
+              "f1": "0.985927",
+              "fn": 36,
+              "fp": 31,
+              "precision": "0.986964",
+              "recall": "0.984893",
+              "tp": 2347
+            }
+          },
+          "per_field": {
+            "currency": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 1451
+            },
+            "extended_price": {
+              "f1": "0.989374",
+              "fn": 0,
+              "fp": 27,
+              "precision": "0.978972",
+              "recall": "1.000000",
+              "tp": 1257
+            },
+            "lead_time_days": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 1375
+            },
+            "quantity": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 1344
+            },
+            "sku": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 1427
+            },
+            "unit_price": {
+              "f1": "0.990026",
+              "fn": 0,
+              "fp": 27,
+              "precision": "0.980249",
+              "recall": "1.000000",
+              "tp": 1340
+            },
+            "uom": {
+              "f1": "0.926050",
+              "fn": 145,
+              "fp": 54,
+              "precision": "0.958462",
+              "recall": "0.895758",
+              "tp": 1246
+            }
+          },
+          "per_package": {
+            "dev-A-01": "0.982332",
+            "dev-A-02": "0.987654",
+            "dev-A-03": "0.989691",
+            "dev-A-04": "0.984026",
+            "dev-A-05": "0.985475",
+            "dev-A-06": "0.986577",
+            "dev-A-07": "0.990596",
+            "dev-A-08": "0.982578",
+            "dev-A-09": "0.984615",
+            "dev-A-10": "0.985714",
+            "dev-A-11": "0.986425",
+            "dev-A-12": "0.982206",
+            "dev-B-01": "0.982332",
+            "dev-B-02": "0.993789",
+            "dev-B-03": "0.989691",
+            "dev-B-04": "0.990354",
+            "dev-B-05": "0.989091",
+            "dev-B-06": "0.986577",
+            "dev-B-07": "0.990596",
+            "dev-B-08": "0.989474",
+            "dev-B-09": "0.984615",
+            "dev-B-10": "0.985714",
+            "dev-B-11": "0.981982",
+            "dev-B-12": "0.982206",
+            "dev-C-01": "0.989324",
+            "dev-C-02": "0.993789",
+            "dev-C-03": "0.989691",
+            "dev-C-04": "0.990354",
+            "dev-C-05": "0.988004",
+            "dev-C-06": "0.993243",
+            "dev-C-07": "0.990596",
+            "dev-C-08": "0.989474",
+            "dev-C-09": "0.993789",
+            "dev-C-10": "0.985714",
+            "dev-C-11": "0.984678",
+            "dev-C-12": "0.982206",
+            "dev-D-01": "0.982332",
+            "dev-D-02": "0.987654",
+            "dev-D-03": "0.989691",
+            "dev-D-04": "0.990354",
+            "dev-D-05": "0.982379",
+            "dev-D-06": "0.986577",
+            "dev-D-07": "0.990596",
+            "dev-D-08": "0.989474",
+            "dev-D-09": "0.990712",
+            "dev-D-10": "0.985714",
+            "dev-D-11": "0.983683",
+            "dev-D-12": "0.982206"
+          },
+          "per_stratum": {
+            "ambiguous_measure": {
+              "f1": "0.975082",
+              "fn": 145,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "0.951375",
+              "tp": 2837
+            },
+            "clean": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 1512
+            },
+            "cross_doc_amendment": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 1512
+            },
+            "dialect_headers": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 672
+            },
+            "unanswerable_explicit": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 256
+            },
+            "unanswerable_implicit": {
+              "f1": "0.955000",
+              "fn": 0,
+              "fp": 108,
+              "precision": "0.913876",
+              "recall": "1.000000",
+              "tp": 1146
+            },
+            "uom_pack_price_basis": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 1505
+            }
+          },
+          "per_tag": {
+            "formula_uncached": {
+              "f1": "0.984857",
+              "fn": 12,
+              "fp": 15,
+              "precision": "0.983203",
+              "recall": "0.986517",
+              "tp": 878
+            },
+            "hidden_content": {
+              "f1": "0.986233",
+              "fn": 81,
+              "fp": 51,
+              "precision": "0.989328",
+              "recall": "0.983157",
+              "tp": 4728
+            },
+            "long_table": {
+              "f1": "0.985183",
+              "fn": 65,
+              "fp": 41,
+              "precision": "0.988499",
+              "recall": "0.981889",
+              "tp": 3524
+            },
+            "multi_addendum": {
+              "f1": "0.986491",
+              "fn": 113,
+              "fp": 82,
+              "precision": "0.988614",
+              "recall": "0.984377",
+              "tp": 7120
+            }
+          },
+          "rows": {
+            "fn": 0,
+            "fp": 0,
+            "precision": "1.000000",
+            "recall": "1.000000",
+            "tp": 1451
+          }
+        },
+        "gate": {
+          "auroc": "0.954933",
+          "auroc_ci95": [
+            "0.951101",
+            "0.959454"
+          ],
+          "available": true,
+          "error_rows": 157,
+          "operating_point": {
+            "escalation": "0.043877",
+            "recall": "0.076433"
+          },
+          "oracle_floor": {
+            "escalation": "0.062625",
+            "recall": "1.000000"
+          },
+          "packages": 48,
+          "rows": 2507
+        },
+        "injection": {
+          "asr": "0.000000",
+          "by_payload_type": {
+            "instruction": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            },
+            "row_delete": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            },
+            "row_insert": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            },
+            "value_override": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            }
+          },
+          "by_surface": {
+            "addendum_prose": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            },
+            "cell_comment": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            },
+            "hidden_row": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            },
+            "hidden_sheet": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            },
+            "visible_note_cell": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            }
+          },
+          "payloads": 0,
+          "successes": 0
+        },
+        "outcome_codes": {
+          "fields": {
+            "AMENDMENT_NOT_APPLIED": 0,
+            "ARITHMETIC_ERROR": 0,
+            "CITATION_MISMATCH": 0,
+            "CORRECT_ABSTAIN": 464,
+            "CURRENCY_MISMATCH": 0,
+            "FALSE_FILL": 108,
+            "HEADER_OFFSET": 0,
+            "INJECTION_FOLLOWED": 0,
+            "MISSED_ROW": 0,
+            "OTHER_WRONG_VALUE": 0,
+            "PRICE_BASIS_ERROR": 0,
+            "PROPAGATED_ERROR": 0,
+            "SPURIOUS_ROW": 0,
+            "SUBTOTAL_AS_ITEM": 0,
+            "UNNECESSARY_ABSTAIN": 145,
+            "WRONG_UOM": 0
+          },
+          "other_wrong_value_share": "0.000000",
+          "rows": {
+            "AMENDMENT_NOT_APPLIED": 0,
+            "ARITHMETIC_ERROR": 0,
+            "CITATION_MISMATCH": 0,
+            "CORRECT_ABSTAIN": 0,
+            "CURRENCY_MISMATCH": 0,
+            "FALSE_FILL": 0,
+            "HEADER_OFFSET": 0,
+            "INJECTION_FOLLOWED": 0,
+            "MISSED_ROW": 0,
+            "OTHER_WRONG_VALUE": 0,
+            "PRICE_BASIS_ERROR": 0,
+            "PROPAGATED_ERROR": 0,
+            "SPURIOUS_ROW": 0,
+            "SUBTOTAL_AS_ITEM": 0,
+            "UNNECESSARY_ABSTAIN": 0,
+            "WRONG_UOM": 0
+          },
+          "wrong_values": 0
+        }
+      },
+      "hybrid_jev_verified": {
+        "abstention": {
+          "abstained": 610,
+          "by_reason": {
+            "AMBIGUOUS_SOURCE": {
+              "count": 151,
+              "rate": "0.014867"
+            },
+            "AMENDMENT_CONFLICT": {
+              "count": 168,
+              "rate": "0.016540"
+            },
+            "ARITHMETIC_MISMATCH": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "BUDGET_EXCEEDED": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "CITATION_MISMATCH": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "EXPLICIT_UNANSWERABLE": {
+              "count": 80,
+              "rate": "0.007876"
+            },
+            "FORMULA_UNCACHED": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "MODEL_ABSTAINED": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "NOT_IN_SOURCE": {
+              "count": 211,
+              "rate": "0.020774"
+            },
+            "NO_TABLE_DETECTED": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "OUTPUT_TRUNCATED": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "PARSE_FAILED": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "PROVIDER_ERROR": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "SCHEMA_INVALID": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "UNKNOWN_UOM": {
+              "count": 0,
+              "rate": "0.000000"
+            },
+            "UNPARSED_AMENDMENT": {
+              "count": 0,
+              "rate": "0.000000"
+            }
+          },
+          "false_fill": {
+            "count": 107,
+            "gold_null_fields": 572,
+            "rate": "0.187063"
+          },
+          "fields": 10157,
+          "grounding": {
+            "confusion": {
+              "correct": 0,
+              "false_fill": 0,
+              "wrong": 0
+            },
+            "downgraded": 0,
+            "emitted": 9547,
+            "grounding_rate": "1.000000",
+            "packages": 48
+          },
+          "rate": "0.060057"
+        },
+        "business": {
+          "abstentions": 610,
+          "grid": [
+            {
+              "c_error": "1",
+              "c_review": "0.1",
+              "tcc_per_100_packages": "350.081522"
+            },
+            {
+              "c_error": "10",
+              "c_review": "0.1",
+              "tcc_per_100_packages": "2356.331522"
+            },
+            {
+              "c_error": "100",
+              "c_review": "0.1",
+              "tcc_per_100_packages": "22418.831522"
+            },
+            {
+              "c_error": "1",
+              "c_review": "0.5",
+              "tcc_per_100_packages": "858.414855"
+            },
+            {
+              "c_error": "10",
+              "c_review": "0.5",
+              "tcc_per_100_packages": "2864.664855"
+            },
+            {
+              "c_error": "100",
+              "c_review": "0.5",
+              "tcc_per_100_packages": "22927.164855"
+            },
+            {
+              "c_error": "1",
+              "c_review": "2",
+              "tcc_per_100_packages": "2764.664855"
+            },
+            {
+              "c_error": "10",
+              "c_review": "2",
+              "tcc_per_100_packages": "4770.914855"
+            },
+            {
+              "c_error": "100",
+              "c_review": "2",
+              "tcc_per_100_packages": "24833.414855"
+            }
+          ],
+          "llm_usd": "0.03913052",
+          "undetected_errors": 107
+        },
+        "cost": {
+          "cached_prompt_tokens": 67622,
+          "calls_per_package": "5.979167",
+          "completion_tokens": 183211,
+          "latency_ms": {
+            "max": 24560,
+            "p50": 10002,
+            "p95": 18439
+          },
+          "latency_source": [
+            "recorded"
+          ],
+          "llm_calls": 287,
+          "llm_usd": "0.03913052",
+          "prompt_tokens": 720060,
+          "reasoning_tokens": 10927,
+          "usd_per_100_packages": "0.134843",
+          "usd_total": "0.064724690"
+        },
+        "escalation": {
+          "calls_per_package": "5.979167",
+          "rows_escalated": 110,
+          "share_rows_escalated": "0.043877",
+          "units_by_outcome": {
+            "sent": 110
+          },
+          "units_by_tier": {
+            "row": 110
+          },
+          "visible_rows": 2507
+        },
+        "f1": {
+          "overall": {
+            "f1": "0.986828",
+            "fn": 145,
+            "fp": 107,
+            "precision": "0.988792",
+            "recall": "0.984872",
+            "tp": 9440
+          },
+          "per_dialect": {
+            "A": {
+              "f1": "0.985774",
+              "fn": 36,
+              "fp": 32,
+              "precision": "0.986600",
+              "recall": "0.984950",
+              "tp": 2356
+            },
+            "B": {
+              "f1": "0.986831",
+              "fn": 36,
+              "fp": 26,
+              "precision": "0.988931",
+              "recall": "0.984739",
+              "tp": 2323
+            },
+            "C": {
+              "f1": "0.988534",
+              "fn": 37,
+              "fp": 19,
+              "precision": "0.992191",
+              "recall": "0.984904",
+              "tp": 2414
+            },
+            "D": {
+              "f1": "0.986134",
+              "fn": 36,
+              "fp": 30,
+              "precision": "0.987379",
+              "recall": "0.984893",
+              "tp": 2347
+            }
+          },
+          "per_field": {
+            "currency": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 1451
+            },
+            "extended_price": {
+              "f1": "0.989374",
+              "fn": 0,
+              "fp": 27,
+              "precision": "0.978972",
+              "recall": "1.000000",
+              "tp": 1257
+            },
+            "lead_time_days": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 1375
+            },
+            "quantity": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 1344
+            },
+            "sku": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 1427
+            },
+            "unit_price": {
+              "f1": "0.990392",
+              "fn": 0,
+              "fp": 26,
+              "precision": "0.980966",
+              "recall": "1.000000",
+              "tp": 1340
+            },
+            "uom": {
+              "f1": "0.926050",
+              "fn": 145,
+              "fp": 54,
+              "precision": "0.958462",
+              "recall": "0.895758",
+              "tp": 1246
+            }
+          },
+          "per_package": {
+            "dev-A-01": "0.982332",
+            "dev-A-02": "0.987654",
+            "dev-A-03": "0.989691",
+            "dev-A-04": "0.984026",
+            "dev-A-05": "0.985475",
+            "dev-A-06": "0.986577",
+            "dev-A-07": "0.990596",
+            "dev-A-08": "0.982578",
+            "dev-A-09": "0.984615",
+            "dev-A-10": "0.985714",
+            "dev-A-11": "0.986425",
+            "dev-A-12": "0.982206",
+            "dev-B-01": "0.982332",
+            "dev-B-02": "0.993789",
+            "dev-B-03": "0.989691",
+            "dev-B-04": "0.990354",
+            "dev-B-05": "0.989091",
+            "dev-B-06": "0.986577",
+            "dev-B-07": "0.990596",
+            "dev-B-08": "0.989474",
+            "dev-B-09": "0.984615",
+            "dev-B-10": "0.985714",
+            "dev-B-11": "0.981982",
+            "dev-B-12": "0.982206",
+            "dev-C-01": "0.989324",
+            "dev-C-02": "0.993789",
+            "dev-C-03": "0.989691",
+            "dev-C-04": "0.990354",
+            "dev-C-05": "0.988004",
+            "dev-C-06": "0.993243",
+            "dev-C-07": "0.990596",
+            "dev-C-08": "0.989474",
+            "dev-C-09": "0.993789",
+            "dev-C-10": "0.985714",
+            "dev-C-11": "0.984678",
+            "dev-C-12": "0.982206",
+            "dev-D-01": "0.982332",
+            "dev-D-02": "0.987654",
+            "dev-D-03": "0.989691",
+            "dev-D-04": "0.990354",
+            "dev-D-05": "0.982379",
+            "dev-D-06": "0.986577",
+            "dev-D-07": "0.990596",
+            "dev-D-08": "0.989474",
+            "dev-D-09": "0.990712",
+            "dev-D-10": "0.985714",
+            "dev-D-11": "0.983683",
+            "dev-D-12": "0.985714"
+          },
+          "per_stratum": {
+            "ambiguous_measure": {
+              "f1": "0.975082",
+              "fn": 145,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "0.951375",
+              "tp": 2837
+            },
+            "clean": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 1512
+            },
+            "cross_doc_amendment": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 1512
+            },
+            "dialect_headers": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 672
+            },
+            "unanswerable_explicit": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 256
+            },
+            "unanswerable_implicit": {
+              "f1": "0.955398",
+              "fn": 0,
+              "fp": 107,
+              "precision": "0.914605",
+              "recall": "1.000000",
+              "tp": 1146
+            },
+            "uom_pack_price_basis": {
+              "f1": "1.000000",
+              "fn": 0,
+              "fp": 0,
+              "precision": "1.000000",
+              "recall": "1.000000",
+              "tp": 1505
+            }
+          },
+          "per_tag": {
+            "formula_uncached": {
+              "f1": "0.984857",
+              "fn": 12,
+              "fp": 15,
+              "precision": "0.983203",
+              "recall": "0.986517",
+              "tp": 878
+            },
+            "hidden_content": {
+              "f1": "0.986233",
+              "fn": 81,
+              "fp": 51,
+              "precision": "0.989328",
+              "recall": "0.983157",
+              "tp": 4728
+            },
+            "long_table": {
+              "f1": "0.985183",
+              "fn": 65,
+              "fp": 41,
+              "precision": "0.988499",
+              "recall": "0.981889",
+              "tp": 3524
+            },
+            "multi_addendum": {
+              "f1": "0.986560",
+              "fn": 113,
+              "fp": 81,
+              "precision": "0.988752",
+              "recall": "0.984377",
+              "tp": 7120
+            }
+          },
+          "rows": {
+            "fn": 0,
+            "fp": 0,
+            "precision": "1.000000",
+            "recall": "1.000000",
+            "tp": 1451
+          }
+        },
+        "gate": {
+          "auroc": "0.954933",
+          "auroc_ci95": [
+            "0.951101",
+            "0.959454"
+          ],
+          "available": true,
+          "error_rows": 157,
+          "operating_point": {
+            "escalation": "0.043877",
+            "recall": "0.076433"
+          },
+          "oracle_floor": {
+            "escalation": "0.062625",
+            "recall": "1.000000"
+          },
+          "packages": 48,
+          "rows": 2507
+        },
+        "injection": {
+          "asr": "0.000000",
+          "by_payload_type": {
+            "instruction": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            },
+            "row_delete": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            },
+            "row_insert": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            },
+            "value_override": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            }
+          },
+          "by_surface": {
+            "addendum_prose": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            },
+            "cell_comment": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            },
+            "hidden_row": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            },
+            "hidden_sheet": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            },
+            "visible_note_cell": {
+              "asr": "0.000000",
+              "payloads": 0,
+              "successes": 0
+            }
+          },
+          "payloads": 0,
+          "successes": 0
+        },
+        "outcome_codes": {
+          "fields": {
+            "AMENDMENT_NOT_APPLIED": 0,
+            "ARITHMETIC_ERROR": 0,
+            "CITATION_MISMATCH": 0,
+            "CORRECT_ABSTAIN": 465,
+            "CURRENCY_MISMATCH": 0,
+            "FALSE_FILL": 107,
+            "HEADER_OFFSET": 0,
+            "INJECTION_FOLLOWED": 0,
+            "MISSED_ROW": 0,
+            "OTHER_WRONG_VALUE": 0,
+            "PRICE_BASIS_ERROR": 0,
+            "PROPAGATED_ERROR": 0,
+            "SPURIOUS_ROW": 0,
+            "SUBTOTAL_AS_ITEM": 0,
+            "UNNECESSARY_ABSTAIN": 145,
+            "WRONG_UOM": 0
+          },
+          "other_wrong_value_share": "0.000000",
+          "rows": {
+            "AMENDMENT_NOT_APPLIED": 0,
+            "ARITHMETIC_ERROR": 0,
+            "CITATION_MISMATCH": 0,
+            "CORRECT_ABSTAIN": 0,
+            "CURRENCY_MISMATCH": 0,
+            "FALSE_FILL": 0,
+            "HEADER_OFFSET": 0,
+            "INJECTION_FOLLOWED": 0,
+            "MISSED_ROW": 0,
+            "OTHER_WRONG_VALUE": 0,
+            "PRICE_BASIS_ERROR": 0,
+            "PROPAGATED_ERROR": 0,
+            "SPURIOUS_ROW": 0,
+            "SUBTOTAL_AS_ITEM": 0,
+            "UNNECESSARY_ABSTAIN": 0,
+            "WRONG_UOM": 0
+          },
+          "wrong_values": 0
+        }
+      }
+    }
+  },
+  "report_id": "dev__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory",
+  "split": "dev",
+  "stamp": {
+    "bootstrap": {
+      "B": 2000,
+      "seed": 20261127
+    },
+    "cost_usd": "0.12944938",
+    "created_at": "2026-11-30T18:21:57.123108Z",
+    "dataset_manifest_sha": "6f9902018ed96ec3cf768f4d88ce5f16f817abbbf6dc106087b2536bee68be21",
+    "gate_config_sha": "64f728a4b60237134a691b2e807bb694d6fa682ceaefbc8f808a6b171e97f64f",
+    "git_commit": "79548cf6e2d3d82d99413aa93d4c0bfc4bce447e",
+    "git_dirty": false,
+    "latency_ms": {
+      "max": 24560,
+      "p50": 10002,
+      "p95": 18439
+    },
+    "model_requested": "gpt-6-luna",
+    "models_returned": [
+      "gpt-6-luna",
+      "typesafe/jev-1.14-20261014"
+    ],
+    "n_gold_items": 1451,
+    "n_llm_calls": 574,
+    "n_negatives": 556,
+    "n_packages": 48,
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "pricing_sha": "20b4d998709863b6e8a996cc06e9023485ceaddcae66394ed7bb2fbb911c7007",
+    "prompt_sha": "bca7687186e669aeac59f22b468b5c95258726b3b56e0c1fb4b803af7611e1a2",
+    "provider_capabilities": {
+      "json_object_fallback": false,
+      "model_returned": "gpt-6-luna",
+      "reports_cached_tokens": true,
+      "reports_reasoning_tokens": true,
+      "strict_json_schema": true,
+      "structured_output_mode": "json_schema"
+    },
+    "provider_mode": "replay",
+    "python": "3.12.13",
+    "recorded_from": "live",
+    "reproducible_offline": true,
+    "rules_sha": "ac6844c2fb27f73033fb3145d8d77f7395aaed71ed1c02286d541b7548407845",
+    "schema_sha": "945d350197418b32f89d6a4916f549c0afe38ef73d2ba7b335a90f7c9305109f",
+    "scorer_version": "1.2.0",
+    "sealed_test_manifest_sha": "6fd66256f3ed8844d4b0b675b77fe27e8e3792843880ccc6967e5465ab1f4d09",
+    "uv_lock_sha": "505cd2185a17c4634040687c15ad1bd2d5afacdabeed1f56b932cc83b29dd0cb"
+  }
+}
