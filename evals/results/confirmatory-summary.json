@@ -5,10 +5,10 @@
         "a": "hybrid_verified",
         "b": "llm_only",
         "ci95": [
-          "0.154276",
-          "0.304222"
+          "0.181793",
+          "0.347199"
         ],
-        "delta": "0.213712",
+        "delta": "0.248092",
         "hypothesis_id": "H1.cost",
         "p_holm": "1",
         "p_perm": "0.0000099999",
@@ -350,10 +350,10 @@
       },
       "h1_on_redraw": {
         "cost_holds": true,
-        "cost_ratio": "0.251991",
+        "cost_ratio": "0.292977",
         "cost_ratio_ci95": [
-          "0.145437",
-          "0.468501"
+          "0.173247",
+          "0.536966"
         ],
         "cost_ratio_max": "0.750000",
         "f1_ci95": [
@@ -494,17 +494,17 @@
         "break_even_vs_llm_only": [
           {
             "a_beats_b_when": "ratio_below",
-            "break_even_ratio": "0.004185",
+            "break_even_ratio": "0.004158",
             "c_review": "0.1"
           },
           {
             "a_beats_b_when": "ratio_below",
-            "break_even_ratio": "0.003688",
+            "break_even_ratio": "0.003682",
             "c_review": "0.5"
           },
           {
             "a_beats_b_when": "ratio_below",
-            "break_even_ratio": "0.003594",
+            "break_even_ratio": "0.003593",
             "c_review": "2"
           }
         ],
@@ -512,47 +512,47 @@
           {
             "c_error": "1",
             "c_review": "0.1",
-            "tcc_per_100_packages": "26496.089798"
+            "tcc_per_100_packages": "26496.153401"
           },
           {
             "c_error": "10",
             "c_review": "0.1",
-            "tcc_per_100_packages": "264058.589798"
+            "tcc_per_100_packages": "264058.653401"
           },
           {
             "c_error": "100",
             "c_review": "0.1",
-            "tcc_per_100_packages": "2639683.589798"
+            "tcc_per_100_packages": "2639683.653401"
           },
           {
             "c_error": "1",
             "c_review": "0.5",
-            "tcc_per_100_packages": "26895.534243"
+            "tcc_per_100_packages": "26895.597845"
           },
           {
             "c_error": "10",
             "c_review": "0.5",
-            "tcc_per_100_packages": "264458.034243"
+            "tcc_per_100_packages": "264458.097845"
           },
           {
             "c_error": "100",
             "c_review": "0.5",
-            "tcc_per_100_packages": "2640083.034243"
+            "tcc_per_100_packages": "2640083.097845"
           },
           {
             "c_error": "1",
             "c_review": "2",
-            "tcc_per_100_packages": "28393.450909"
+            "tcc_per_100_packages": "28393.514512"
           },
           {
             "c_error": "10",
             "c_review": "2",
-            "tcc_per_100_packages": "265955.950909"
+            "tcc_per_100_packages": "265956.014512"
           },
           {
             "c_error": "100",
             "c_review": "2",
-            "tcc_per_100_packages": "2641580.950909"
+            "tcc_per_100_packages": "2641581.014512"
           }
         ],
         "model": "gpt-6-luna",
@@ -579,27 +579,27 @@
       "split": "external_q60"
     },
     {
-      "metrics_sha": "fad32f628ac25e7fb250f145b79e155c7f638c2ef263e0fa5e2b55719d695638",
+      "metrics_sha": "383786ea49b636179a35aed612e5c1cc3aca3d219e27c7a0a2038e61dd1e97c6",
       "report_id": "test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25",
       "split": "test"
     },
     {
-      "metrics_sha": "92f5c097360ec27d8568c73274743f82a4bfe47391c0e5b0c3cdd56a004aff08",
+      "metrics_sha": "4e78a65af74c2b9548fdbac5e5e4102f81db924dfbb1ed02ba5aa0d6ae90a540",
       "report_id": "test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25__repeats",
       "split": "test"
     },
     {
-      "metrics_sha": "50d44949d04121e1817524d739e273040b0963d61a7b766528b19340243bd3c5",
+      "metrics_sha": "8b92ab7ad4ebdfc84c314392cfc51422497fc7b8323510c0565f35e24fa2c153",
       "report_id": "test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r1__b0.25__repeats",
       "split": "test"
     },
     {
-      "metrics_sha": "e728f5050c25db9e2b0778e8b01c586299ce04553f28243c30f19dcca784d26e",
+      "metrics_sha": "3a7712277fdd4424eb0c8f2395327de84788e3e369124853732bacfbaa229e27",
       "report_id": "test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r2__b0.25__repeats",
       "split": "test"
     },
     {
-      "metrics_sha": "e5c3652463120591c4a2f26d103e7acf84a65cc9c03b8ecd325d4e91d0886593",
+      "metrics_sha": "af2503395de0e16c6440f3a56a93b66ee3adcf9d5c4226161db61df546039f73",
       "report_id": "test_redraw__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25",
       "split": "test_redraw"
     },
@@ -626,8 +626,8 @@
   ],
   "report_id": "confirmatory-summary",
   "stamp": {
-    "created_at": "2026-11-30T16:28:28.397627Z",
-    "git_commit": "13efc7a0950a6af8c1fe0d37a151b8761fbd4a0d",
+    "created_at": "2026-11-30T21:28:24.173137Z",
+    "git_commit": "2a091b16cd55f9cb36d1c13f311826e9a22db89e",
     "git_dirty": false,
     "reproducible_offline": true
   }

@@ -12,7 +12,7 @@ Source: [`evals/results/confirmatory-summary.json`](results/confirmatory-summary
 
 | Hypothesis | Component | Observed | 95% CI | `p` (Holm) | Verdict |
 |---|---|---:|---|---:|---|
-| **H1** (Hybrid frontier, `test`) | `H1.cost` (`hv / lo`) | `0.2137` | `[0.1543, 0.3042]` | `1.0000` (max) | **falsified** (cost passed, F1 failed) |
+| **H1** (Hybrid frontier, `test`) | `H1.cost` (`hv / lo`) | `0.2481` | `[0.1818, 0.3472]` | `1.0000` (max) | **falsified** (cost passed, F1 failed) |
 | **H1** (Hybrid frontier, `test`) | `H1.f1` (`hv - lo`) | `-0.5198` | `[-0.6280, -0.3868]` | `1.0000` | **falsified** |
 | **H2** (Citation verifier, `test`) | `H2a` (precision delta) | `-0.0298` | `[-0.0361, -0.0242]` | `1.0000` | **falsified** (`55` downgrades) |
 | **H2** (Citation verifier, `test`) | `H2b` (false abstention) | `0.0174` | `[0.0095, 0.0254]` | n/a | **falsified** (CI upper `> 0.02`) |
@@ -21,9 +21,15 @@ Source: [`evals/results/confirmatory-summary.json`](results/confirmatory-summary
 | **H4** (Cross-family `test`, M2) | `H4a` / `H4b` | n/a | n/a | n/a | **not_run** (hard spend ceiling bound) |
 | **H5** (ExtractBench `q60`, M1) | `H5.precision` / `H5.f1` | `-0.2985` / `-0.2147` | `[-0.3609, -0.2417]` | `1.0000` | **falsified** (`2,551` leaves downgraded) |
 
+> **Cost-accounting correction note:** An earlier revision of `evals/scoring/aggregate.py` summed only
+> `stage == "llm"` in `_llm_usd()`, omitting the Tier-3 `amendments` stage (understating `H1.cost` as
+> `0.2137` and `test_redraw` cost ratio as `0.2520`). Fixing `_llm_usd()` to sum all model stages
+> (`llm`, `amendments`, `systemone`) and rescoring offline from the **untouched frozen v1 cassettes**
+> yields the exact `0.2481` and `0.2930` ratios above, with zero change to any F1 score or verdict.
+
 Secondary consistency checks on M1:
 - **Nondeterminism (`k = 3`, 12 sealed packages):** `llm_only` F1 range `0.001508` (`[0.9312, 0.9309, 0.9297]`, flip rate `4.48%`); `hybrid_verified` F1 range `0.002781` (`[0.4308, 0.4336, 0.4313]`, flip rate `5.44%`).
-- **Fresh-seed redraw (`test_redraw`, 20 packages):** preserves both H1 directions (`cost_ratio = 0.2520`, `f1_delta = -0.4442`; `deterministic 0.3575`, `hybrid_verified 0.4786`, `llm_only 0.9228`).
+- **Fresh-seed redraw (`test_redraw`, 20 packages):** preserves both H1 directions (`cost_ratio = 0.2930`, `f1_delta = -0.4442`; `deterministic 0.3575`, `hybrid_verified 0.4786`, `llm_only 0.9228`).
 
 ---
 
@@ -59,7 +65,7 @@ across 2 calls:
   abstained rows), this asymmetry was invisible prior to freezing. On Dialect E, `gpt-6-luna`
   voluntarily stopped (`finish_reason == "stop"`) returning zero items or `schema_invalid`
   (`31` units across `test`), collapsing Dialect E to `F1 = 0.0036` while Dialects F, G, and H
-  recovered `+23.8 pp`, `+25.6 pp`, and `+7.6 pp` over deterministic rules at `21.4%` of
+  recovered `+23.8 pp`, `+25.6 pp`, and `+7.6 pp` over deterministic rules at `24.8%` of
   `llm_only` LLM cost (`$0.46` vs `$1.85` per 100 packages).
 
 ### Root cause B — Silent errors under abstention-only gating (Dialect G)

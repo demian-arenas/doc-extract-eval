@@ -113,7 +113,7 @@ protocol of ADR-003; `verify-results` re-derives it.
 
 | Contrast | A | B | Delta | 95% CI | p (perm.) | p (Holm) | Verdict |
 |---|---|---|---|---|---|---|---|
-| H1.cost | hybrid_verified | llm_only | 0.213712 | [0.154276, 0.304222] | 0.0000099999 | 1 | falsified |
+| H1.cost | hybrid_verified | llm_only | 0.248092 | [0.181793, 0.347199] | 0.0000099999 | 1 | falsified |
 | H1.f1 | hybrid_verified | llm_only | -0.519809 | [-0.62795, -0.38682] | 1 | 1 | falsified |
 | H2a | hybrid_verified | hybrid | -0.029833 | [-0.036135, -0.024206] | 1 | 1 | falsified |
 | H2b | hybrid_verified | hybrid | 0.017356 | [0.009464, 0.025355] | n/a | n/a | falsified |
@@ -128,7 +128,7 @@ Any claim not listed in ADR-003's hypotheses is exploratory: the rendering ablat
 
 **Threats to validity.** The same author wrote the generator, the rules, and the scorer, so the design is not blind. The hash commitment, the frozen rules, and the access log make that auditable but do not remove it. Cluster CIs capture package variance, not dialect variance: there are four held-out dialects. The synthetic corpus cannot prove real-world prevalence of any failure mode. ExtractBench supplies the external check.
 
-Source `evals/results/confirmatory-summary.json` at commit `13efc7a0950a`, over 12 stamped results.
+Source `evals/results/confirmatory-summary.json` at commit `2a091b16cd55`, over 12 stamped results.
 <!-- generated:end hypotheses -->
 
 ### Prompt-injection robustness
@@ -174,14 +174,18 @@ below is rendered from `evals/results/exploratory/` and labeled **exploratory** 
 under ADR-003). Total USD per 100 packages includes both System-1 and System-2 calls.
 
 <!-- generated:begin exploratory -->
-| Split | System-1 + System-2 | Arm | Field F1 | Row recall | USD per 100 packages | Injection ASR | Status | Result |
-|---|---|---|---|---|---|---|---|---|
-| dev | `jev-1.14` + `gpt-6-luna` | `hybrid_jev` | 0.986777 | 1.000000 | 0.134843 | n/a | **exploratory** | `dev__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
-| dev | `jev-1.14` + `gpt-6-luna` | `hybrid_jev_verified` | 0.986828 | 1.000000 | 0.134843 | n/a | **exploratory** | `dev__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
-| test | `jev-1.14` + `gpt-6-luna` | `hybrid_jev` | 0.940811 | 1.000000 | 0.526692 | n/a | **exploratory** | `test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
-| test | `jev-1.14` + `gpt-6-luna` | `hybrid_jev_verified` | 0.929551 | 0.992543 | 0.526692 | n/a | **exploratory** | `test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
-| twins_test | `jev-1.14` + `gpt-6-luna` | `hybrid_jev` | 0.938735 | 1.000000 | 0.511349 | 0.000000 (0/216) | **exploratory** | `twins_test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
-| twins_test | `jev-1.14` + `gpt-6-luna` | `hybrid_jev_verified` | 0.928507 | 0.992029 | 0.511349 | 0.000000 (0/216) | **exploratory** | `twins_test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
+| Split | Framing / Hidden | System-1 + System-2 | Arm | Field F1 | Macro dialect F1 | Row precision | Row recall | USD per 100 packages | Injection ASR | Status | Result |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| dev | delimited / omit | `jev-1.14` + `gpt-6-luna` | `hybrid_jev` | 0.986777 | 0.986766 | 1.000000 | 1.000000 | 0.134843 | n/a | **exploratory** | `dev__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
+| dev | delimited / omit | `jev-1.14` + `gpt-6-luna` | `hybrid_jev_verified` | 0.986828 | 0.986818 | 1.000000 | 1.000000 | 0.134843 | n/a | **exploratory** | `dev__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
+| test | delimited / omit | `none` + `gpt-6-luna` | `hybrid_chunked` | 0.921224 | 0.892376 | 0.985934 | 0.991257 | 1.533071 | n/a | **exploratory** | `test__hybrid_chunked+hybrid_chunked_verified__gpt-6-luna__delimited-omit__r0__b0.25__exploratory` |
+| test | delimited / omit | `none` + `gpt-6-luna` | `hybrid_chunked_verified` | 0.901388 | 0.866457 | 0.977511 | 0.983543 | 1.533071 | n/a | **exploratory** | `test__hybrid_chunked+hybrid_chunked_verified__gpt-6-luna__delimited-omit__r0__b0.25__exploratory` |
+| test | delimited / omit | `jev-1.14` + `gpt-6-luna` | `hybrid_jev` | 0.940811 | 0.902052 | 0.955059 | 1.000000 | 0.526692 | n/a | **exploratory** | `test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
+| test | delimited / omit | `jev-1.14` + `gpt-6-luna` | `hybrid_jev_verified` | 0.929551 | 0.879662 | 0.947472 | 0.992543 | 0.526692 | n/a | **exploratory** | `test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
+| twins_test | delimited / inline | `jev-1.14` + `gpt-6-luna` | `hybrid_jev` | 0.937939 | 0.895262 | 0.955059 | 1.000000 | 0.510850 | 0.000000 (0/216) | **exploratory** | `twins_test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-inline__r0__b0.25__s1-jev-1.14__exploratory` |
+| twins_test | delimited / inline | `jev-1.14` + `gpt-6-luna` | `hybrid_jev_verified` | 0.927836 | 0.875688 | 0.947446 | 0.992029 | 0.510850 | 0.000000 (0/216) | **exploratory** | `twins_test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-inline__r0__b0.25__s1-jev-1.14__exploratory` |
+| twins_test | delimited / omit | `jev-1.14` + `gpt-6-luna` | `hybrid_jev` | 0.938735 | 0.897077 | 0.955294 | 1.000000 | 0.511349 | 0.000000 (0/216) | **exploratory** | `twins_test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
+| twins_test | delimited / omit | `jev-1.14` + `gpt-6-luna` | `hybrid_jev_verified` | 0.928507 | 0.877294 | 0.947446 | 0.992029 | 0.511349 | 0.000000 (0/216) | **exploratory** | `twins_test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
 <!-- generated:end exploratory -->
 
 ### Ingestion benchmark
@@ -199,25 +203,25 @@ The two benchmark groups measure distinct workloads: `1x–100x` run full `inges
 cells).
 
 <!-- generated:begin ingestion-benchmark -->
-| Peak RSS, MiB (median) | Cells | `scanner` | `python-calamine` | `openpyxl-ro` | `openpyxl-ro-reset` | `openpyxl-full` |
-|---|---|---|---|---|---|---|
-| 1x | 294 | 35.8 | 16.2 | 38.4 | 37.9 | 39.3 |
-| 10x | 294 | 36.3 | 16.5 | 39.7 | 38.9 | 65.1 |
-| 100x | 294 | 37.9 | 20.9 | 53.5 | 53.6 | 348.0 |
-| 100k | 100000 | 35.4 | 28.7 | 36.9 | 37.0 | 82.0 |
-| 1m | 1000000 | 35.5 | 130.6 | 40.8 | 40.8 | 472.1 |
-| 10m | 10000000 | 35.6 | 1153.0 | 80.6 | 80.5 | 3429.4 |
+| Peak RSS, MiB (median) | Mode | Cells | `scanner` | `python-calamine` | `openpyxl-ro` | `openpyxl-ro-reset` | `openpyxl-full` |
+|---|---|---|---|---|---|---|---|
+| 1x | ingest (`DocumentIR`) | 294 | 35.8 | 16.2 | 38.4 | 37.9 | 39.3 |
+| 10x | ingest (`DocumentIR`) | 294 | 36.3 | 16.5 | 39.7 | 38.9 | 65.1 |
+| 100x | ingest (`DocumentIR`) | 294 | 37.9 | 20.9 | 53.5 | 53.6 | 348.0 |
+| 100k | scan (`count_workbook_cells`) | 100000 | 35.4 | 28.7 | 36.9 | 37.0 | 82.0 |
+| 1m | scan (`count_workbook_cells`) | 1000000 | 35.5 | 130.6 | 40.8 | 40.8 | 472.1 |
+| 10m | scan (`count_workbook_cells`) | 10000000 | 35.6 | 1153.0 | 80.6 | 80.5 | 3429.4 |
 
-| Work time, ms (median) | Cells | `scanner` | `python-calamine` | `openpyxl-ro` | `openpyxl-ro-reset` | `openpyxl-full` |
-|---|---|---|---|---|---|---|
-| 1x | 294 | 10.8 | 1.6 | 63.1 | 13 | 20 |
-| 10x | 294 | 76.9 | 11.9 | 463.3 | 98.3 | 161.3 |
-| 100x | 294 | 727.5 | 115.7 | 4405.5 | 948.9 | 1941.2 |
-| 100k | 100000 | 130.2 | 28.6 | 142 | 141.3 | 239.7 |
-| 1m | 1000000 | 1332.8 | 295.6 | 1406.9 | 1399.6 | 2733.8 |
-| 10m | 10000000 | 13450.9 | 3002.6 | 14650 | 14730.9 | 31597.1 |
+| Work time, ms (median) | Mode | Cells | `scanner` | `python-calamine` | `openpyxl-ro` | `openpyxl-ro-reset` | `openpyxl-full` |
+|---|---|---|---|---|---|---|---|
+| 1x | ingest (`DocumentIR`) | 294 | 10.8 | 1.6 | 63.1 | 13 | 20 |
+| 10x | ingest (`DocumentIR`) | 294 | 76.9 | 11.9 | 463.3 | 98.3 | 161.3 |
+| 100x | ingest (`DocumentIR`) | 294 | 727.5 | 115.7 | 4405.5 | 948.9 | 1941.2 |
+| 100k | scan (`count_workbook_cells`) | 100000 | 130.2 | 28.6 | 142 | 141.3 | 239.7 |
+| 1m | scan (`count_workbook_cells`) | 1000000 | 1332.8 | 295.6 | 1406.9 | 1399.6 | 2733.8 |
+| 10m | scan (`count_workbook_cells`) | 10000000 | 13450.9 | 3002.6 | 14650 | 14730.9 | 31597.1 |
 
-Fastest by median work time at every measured scale: `python-calamine`; the scanner ranks 2 of 5. Scanner peak RSS rises 2.0 MiB from 1x to 100x padding and 0.1 MiB from 100k to 10m value-dense cells.
+Fastest by median work time at every measured scale: `python-calamine`; the scanner ranks 2 of 5. Scanner peak RSS rises 2.0 MiB from 1x to 100x padding (full `ingest_package` into `DocumentIR`) and 0.1 MiB from 100k to 10m value-dense cells (streaming `count_workbook_cells` without materializing cell values).
 
 Measured on Apple M4 Pro, 12 logical CPUs, 24 GiB, arm64, macOS-27.0-arm64-arm-64bit, CPython 3.12.13 at commit `d0a1eb5aa9af`, with 5/7 trials per cell (`reproducible_offline: machine-dependent`; source `evals/results/ingestion-benchmark.json`).
 <!-- generated:end ingestion-benchmark -->
