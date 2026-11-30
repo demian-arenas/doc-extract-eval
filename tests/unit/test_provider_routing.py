@@ -185,3 +185,53 @@ def test_a_live_probe_needs_an_endpoint(
 def test_usage_dialect_keeps_numbers_and_drops_text() -> None:
     block: JsonValue = {"prompt_tokens": 7, "note": "x", "details": {"cached": None, "id": "y"}}
     assert usage_dialect(block) == {"details": {"cached": None}, "prompt_tokens": 7}
+
+
+@pytest.mark.parametrize(
+    ("model", "request_model", "fixture"),
+    [
+        ("qwen3.8-flash", "qwen/qwen3.8-flash", "probe__qwen3.8-flash.jsonl.gz"),
+        (
+            "gemini-3.1-flash-lite",
+            "google/gemini-3.1-flash-lite",
+            "probe__gemini-3.1-flash-lite.jsonl.gz",
+        ),
+        ("gemini-4-hydrogen", "google/gemini-4-hydrogen", "probe__gemini-4-hydrogen.jsonl.gz"),
+    ],
+)
+def test_openrouter_probe_fixtures_replay_strict_json_schema_and_usage(
+    model: str,
+    request_model: str,
+    fixture: str,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
+    path = ROOT / "tests/fixtures/llm" / fixture
+    args = ["probe", "--model", model, "--replay", str(path), "--root", str(ROOT)]
+    assert main(args) == 0
+    probed = json.loads(capsys.readouterr().out)
+    assert probed["model"] == model
+    assert probed["request_model"] == request_model
+    assert probed["outcome"] == "ok"
+    assert probed["capabilities"]["strict_json_schema"] is True
+    assert probed["capabilities"]["structured_output_mode"] == "json_schema"
+    assert probed["capabilities"]["reports_cached_tokens"] is True
+    assert probed["capabilities"]["reports_reasoning_tokens"] is True
+    assert probed["models_returned"] == [request_model]
+    assert len(probed["usage_dialect"]) >= 2
+
+
+def test_openrouter_probe_fixture_exercises_reasoning_ceiling_retry() -> None:
+    """Real recorded qwen3.8-flash probe hits length at 32 tokens and retries at 512."""
+    from doc_extract_eval.llm.cassette import Cassette
+
+    path = ROOT / "tests/fixtures/llm/probe__qwen3.8-flash.jsonl.gz"
+    max_tokens: list[int] = []
+    for record in Cassette.load(path):
+        body = record.request.get("body")
+        assert isinstance(body, dict)
+        limit = body.get("max_completion_tokens")
+        assert isinstance(limit, int)
+        max_tokens.append(limit)
+    assert sorted(max_tokens) == [32, 512, 2000]

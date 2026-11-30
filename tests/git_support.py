@@ -44,10 +44,17 @@ class Repo:
             name: plan.model_copy(update={"packages": None}) if name != "test_redraw" else plan
             for name, plan in committed.sealed_splits.items()
         }
+        dev_caps = {k: v for k, v in committed.spend_caps_usd.items() if k == "dev"}
         lock.save_lock(
             self.root,
             committed.model_copy(
-                update={"sealed_test_manifest_sha": "TBD", "sealed_splits": plans}
+                update={
+                    "sealed_test_manifest_sha": "TBD",
+                    "sealed_splits": plans,
+                    "spend_caps_usd": dev_caps,
+                    "frozen": None,
+                    "amendments": (),
+                }
             ),
         )
         adr = self.root / lock.ADR

@@ -75,7 +75,8 @@ def test_the_committed_lock_is_valid_and_pins_the_code_constants() -> None:
     assert n_final >= 68
     assert n_final % 4 == 0
     assert committed.sealed_splits["twins_test"].packages == n_final
-    assert committed.frozen is None
+    assert committed.frozen is not None
+    assert committed.frozen.n_final == n_final
     assert [h.id for h in committed.hypotheses] == ["H1", "H2", "H3", "H4", "H5"]
     assert committed.protocol == lock.expected_protocol()
     assert committed.protocol.confirmatory_family == ("H1", "H2a", "H3a", "H4a", "H5")

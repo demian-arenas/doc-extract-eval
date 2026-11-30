@@ -27,3 +27,38 @@ reasoning_effort = "low"
 role = "M1"
 source = "https://developers.openai.com/api/docs/pricing (standard tier) and https://developers.openai.com/api/docs/models/gpt-6-luna"
 verified_on = "2026-11-28"
+
+# M2 (ADR-003): small model from a distinct family (Qwen); strict json_schema probe passed via
+# OpenRouter, 1,000,000-token context window, `low` effort pinned for reasoning-token control.
+["qwen3.8-flash"]
+input_per_1m = "0.15"
+cached_input_per_1m = "0.016"
+output_per_1m = "0.47"
+reasoning_effort = "low"
+provider_model = "qwen/qwen3.8-flash"
+role = "M2"
+source = "https://openrouter.ai/api/v1/models (qwen/qwen3.8-flash)"
+verified_on = "2026-11-29"
+
+# M3 (ADR-003): Google Gemini 3.x reference; both gemini-3.1-flash-lite and gemini-4-hydrogen
+# passed the strict json_schema probe via OpenRouter (1,048,576-token context window). Selected
+# by the ADR-003 lowest-cost rule among passing candidates within the approved sealed budget.
+["gemini-3.1-flash-lite"]
+input_per_1m = "0.25"
+cached_input_per_1m = "0.025"
+output_per_1m = "1.50"
+reasoning_effort = "low"
+provider_model = "google/gemini-3.1-flash-lite"
+role = "M3"
+source = "https://openrouter.ai/api/v1/models (google/gemini-3.1-flash-lite)"
+verified_on = "2026-11-29"
+
+# Probed M3 candidate (strict json_schema passed via OpenRouter, retained as pricing reference).
+["gemini-4-hydrogen"]
+input_per_1m = "1.50"
+cached_input_per_1m = "0.075"
+output_per_1m = "7.50"
+reasoning_effort = "low"
+provider_model = "google/gemini-4-hydrogen"
+source = "https://openrouter.ai/api/v1/models (google/gemini-4-hydrogen)"
+verified_on = "2026-11-29"

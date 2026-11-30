@@ -51,6 +51,7 @@ from .usage import REPORT_PROBES, USAGE_MAPPERS, ZERO_USAGE
 # Replay needs no endpoint: a `.invalid` host never resolves, and keys never include it.
 UNSET_BASE_URL: Final = "https://llm.invalid"
 PROBE_MAX_TOKENS: Final = 32
+PROBE_REASONING_MAX_TOKENS: Final = 512
 PROBE_PROMPT: Final = 'Reply with the JSON object {"ok": true} and nothing else.'
 PROBE_SCHEMA: Final[dict[str, JsonValue]] = {
     "type": "object",
@@ -270,7 +271,9 @@ class OpenAICompatibleClient:
 
     # --- Capability probe ------------------------------------------------------------------
 
-    def _probe_body(self, mode: Literal["json_schema", "json_object"]) -> dict[str, JsonValue]:
+    def _probe_body(
+        self, mode: Literal["json_schema", "json_object"], max_tokens: int = PROBE_MAX_TOKENS
+    ) -> dict[str, JsonValue]:
         response_format: dict[str, JsonValue] = (
             {
                 "type": "json_schema",
@@ -280,7 +283,7 @@ class OpenAICompatibleClient:
             else {"type": "json_object"}
         )
         return self._base_body(
-            [{"role": "user", "content": PROBE_PROMPT}], PROBE_MAX_TOKENS, response_format
+            [{"role": "user", "content": PROBE_PROMPT}], max_tokens, response_format
         )
 
     @staticmethod
@@ -306,7 +309,7 @@ class OpenAICompatibleClient:
         payload: JsonValue = None
         for candidate in ("json_schema", "json_object"):
             outcome, record, answer = self._exchange(
-                self._probe_body(candidate),
+                self._probe_body(candidate, PROBE_MAX_TOKENS),
                 repeat_index=0,
                 budgets=budgets,
                 kind="probe",
@@ -316,6 +319,20 @@ class OpenAICompatibleClient:
                 return _Probe(None, "budget_exceeded"), records
             assert record is not None
             records.append(record)
+            if outcome == "ok" and not self._probe_ok(answer) and record.finish_reason == "length":
+                # Reasoning models can spend all 32 probe tokens on internal thinking; retry once
+                # with a larger token ceiling before concluding structured outputs are unsupported.
+                outcome, record, answer = self._exchange(
+                    self._probe_body(candidate, PROBE_REASONING_MAX_TOKENS),
+                    repeat_index=0,
+                    budgets=budgets,
+                    kind="probe",
+                    max_output_tokens=PROBE_REASONING_MAX_TOKENS,
+                )
+                if outcome == "budget_exceeded":
+                    return _Probe(None, "budget_exceeded"), records
+                assert record is not None
+                records.append(record)
             if outcome == "ok" and self._probe_ok(answer):
                 payload = answer
                 mode = candidate
