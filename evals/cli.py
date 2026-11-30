@@ -31,7 +31,7 @@ from evals.runner.results import (
     verify_results,
 )
 from evals.runner.run import (
-    ARMS,
+    ALL_ARMS,
     DEFAULT_REASON,
     DEFAULT_RUN_BUDGET_USD,
     LiveProvider,
@@ -64,9 +64,18 @@ def _add_run(
 ) -> argparse.ArgumentParser:
     runner = commands.add_parser("run", help="run arms on a synthetic split, write an EvalReport")
     runner.add_argument("--split", choices=get_args(RunSplit), required=True)
-    runner.add_argument("--arms", required=True, help=f"comma-separated, from {','.join(ARMS)}")
+    runner.add_argument("--arms", required=True, help=f"comma-separated, from {','.join(ALL_ARMS)}")
     runner.add_argument("--provider-mode", choices=("replay", "live"), required=True)
     runner.add_argument("--model", required=True, help="public model ID with a pricing entry")
+    runner.add_argument(
+        "--systemone-model",
+        help="System-1 model ID in pricing.toml for hybrid_jev arms (default jev-1.14)",
+    )
+    runner.add_argument(
+        "--exploratory",
+        action="store_true",
+        help="write tracked report to evals/results/exploratory/ (ADR-004)",
+    )
     runner.add_argument(
         "--max-usd", type=_usd, help="invocation spend cap; required for live, unused by replay"
     )
@@ -259,8 +268,11 @@ def _run(args: argparse.Namespace) -> int:
         budget_usd=args.budget_usd,
         limit=args.limit,
         subset=args.subset,
+        systemone_model=args.systemone_model,
+        exploratory=args.exploratory,
     )
     live = None
+    systemone_live = None
     scratch: bool = args.scratch
     access = None
     if args.provider_mode == "live":
@@ -268,13 +280,22 @@ def _run(args: argparse.Namespace) -> int:
         if not base_url:
             raise ValueError("live needs LLM_BASE_URL (and LLM_API_KEY) in the environment")
         live = LiveProvider(httpx.HTTPTransport(), base_url, os.environ.get("LLM_API_KEY") or None)
-        if spec.sealed:  # a live sealed recording is logged from the clean tree, before any call
+        if spec.uses_jev:
+            s1_url = os.environ.get("SYSTEMONE_BASE_URL") or "https://openrouter.ai/api"
+            s1_key = os.environ.get("SYSTEMONE_API_KEY") or os.environ.get("OPENROUTER_API_KEY")
+            if not s1_key:
+                raise ValueError(
+                    "live hybrid_jev runs need SYSTEMONE_API_KEY or OPENROUTER_API_KEY"
+                )
+            systemone_live = LiveProvider(httpx.HTTPTransport(), s1_url, s1_key)
+        if spec.sealed and not spec.exploratory:
+            # a live sealed recording is logged from the clean tree, before any call
             access = SealedAccess(ResultWriter(args.root), args.reason)
         if not scratch:
             print("run: live recording changes evals/cassettes/, so this report goes to scratch")
             scratch = True
     writer = ResultWriter(args.root, scratch=scratch)  # a tracked write refuses a dirty tree now
-    if spec.sealed and access is None and not scratch:
+    if spec.sealed and not spec.exploratory and access is None and not scratch:
         access = SealedAccess(writer, args.reason)
     try:
         result = run_eval(
@@ -285,6 +306,7 @@ def _run(args: argparse.Namespace) -> int:
             cassette_path=args.cassette,
             max_usd=args.max_usd,
             live=live,
+            systemone_live=systemone_live,
             own_writes=writer.written,
             access=access,
             workers=max(1, args.workers),
@@ -304,7 +326,7 @@ def _run(args: argparse.Namespace) -> int:
         print(f"run: {error}")
         print("Explain: the cassette was saved; compare its records with the replayed runs.")
         return 2
-    path = writer.write(result)
+    path = writer.write(result, exploratory=spec.exploratory)
     for arm, metrics in sorted(result.metrics.arms.items()):
         f1 = metrics.f1["overall"]
         units = metrics.escalation["units_by_outcome"]

@@ -62,3 +62,13 @@ reasoning_effort = "low"
 provider_model = "google/gemini-4-hydrogen"
 source = "https://openrouter.ai/api/v1/models (google/gemini-4-hydrogen)"
 verified_on = "2026-11-29"
+
+# Exploratory v2 System-1 classifier (TypeSafe AI Jev via OpenRouter /api/v1/systemone; ADR-004).
+# Non-generative decision model: bills input tokens only ($0.042/1M input, $0 output).
+["jev-1.14"]
+input_per_1m = "0.042"
+cached_input_per_1m = "0.042"
+output_per_1m = "0.00"
+provider_model = "typesafe/jev-1.14"
+source = "https://openrouter.ai/api/v1/systemone (typesafe/jev-1.14-20261014)"
+verified_on = "2026-11-30"

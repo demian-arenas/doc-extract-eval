@@ -440,14 +440,24 @@ def proposal_id_for(proposal: AmendmentProposal | dict[str, Any]) -> str:
 
 # --- Runs ------------------------------------------------------------------------------
 
-Arm = Literal["deterministic", "llm_only", "llm_only_verified", "hybrid", "hybrid_verified"]
+Arm = Literal[
+    "deterministic",
+    "llm_only",
+    "llm_only_verified",
+    "hybrid",
+    "hybrid_verified",
+    "hybrid_jev",
+    "hybrid_jev_verified",
+]
 ProviderMode = Literal["deterministic", "replay", "live"]
-VERIFIED_ARMS = frozenset({"llm_only_verified", "hybrid_verified"})
+VERIFIED_ARMS = frozenset({"llm_only_verified", "hybrid_verified", "hybrid_jev_verified"})
 RULE_FREE_ARMS = frozenset({"llm_only", "llm_only_verified"})
 
 
 class StageCost(DomainModel):
-    stage: Literal["ingest", "deterministic", "gate", "llm", "amendments", "verify", "reconcile"]
+    stage: Literal[
+        "ingest", "deterministic", "gate", "systemone", "llm", "amendments", "verify", "reconcile"
+    ]
     latency_ms: NonNegInt
     llm_calls: NonNegInt
     prompt_tokens: NonNegInt
@@ -648,6 +658,7 @@ def run_id_for(semantic_sha256: str, config: RunConfig) -> str:
 # --- Cassettes -------------------------------------------------------------------------
 
 CASSETTE_ENDPOINT = "/chat/completions"
+SYSTEMONE_ENDPOINT = "/v1/systemone"
 
 
 class Usage(DomainModel):
@@ -672,8 +683,13 @@ class CassetteRecord(DomainModel):
     recorded_at: datetime
 
 
-def cassette_key(request_body: dict[str, JsonValue], repeat_index: int) -> str:
-    """sha256(canonical {endpoint: "/chat/completions", request_body, repeat_index})."""
+def cassette_key(
+    request_body: dict[str, JsonValue],
+    repeat_index: int,
+    *,
+    endpoint: str = CASSETTE_ENDPOINT,
+) -> str:
+    """sha256(canonical {endpoint, request_body, repeat_index})."""
     return canonical_sha256(
-        {"endpoint": CASSETTE_ENDPOINT, "request_body": request_body, "repeat_index": repeat_index}
+        {"endpoint": endpoint, "request_body": request_body, "repeat_index": repeat_index}
     )

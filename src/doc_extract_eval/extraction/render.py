@@ -33,6 +33,8 @@ ARM_CALL_TYPES: Final[Mapping[str, tuple[str, ...]]] = {
     "llm_only_verified": ("package",),
     "hybrid": ("rows", "amendments"),
     "hybrid_verified": ("rows", "amendments"),
+    "hybrid_jev": ("rows", "amendments"),
+    "hybrid_jev_verified": ("rows", "amendments"),
 }
 CONTEXT_ROWS: Final = 10
 MAX_SPLIT_DEPTH: Final = 3
@@ -386,6 +388,10 @@ def prompt_sha(arm: Arm) -> str:
     }
     if "rows" in ARM_CALL_TYPES[arm]:
         content["rows_render_version"] = ROWS_RENDER_VERSION
+    if arm in {"hybrid_jev", "hybrid_jev_verified"}:
+        from .jev import jev_prompt_sha
+
+        content["jev_systemone"] = jev_prompt_sha()
     return canonical_sha256(content)
 
 

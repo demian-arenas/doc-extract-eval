@@ -153,6 +153,19 @@ Source `evals/results/confirmatory-summary.json` at commit `13efc7a0950a`, over 
 | `qwen3.8-flash` | `llm_only_verified` | 0.038834 | 0.069250 | 0.035539 | 60 | 0.837245 | `external_q60__llm_only+llm_only_verified__qwen3.8-flash__delimited__r0__b0.25` |
 <!-- generated:end external -->
 
+### Exploratory v2: System-1 routing (`hybrid_jev`)
+
+Post-freeze exploratory spike ([`ADR-004`](docs/decisions/ADR-004-exploratory-systemone-routing.md))
+pairing a calibrated non-generative System-1 decision model (`typesafe/jev-1.14`) with System-2
+(`gpt-6-luna`) to address the v1 failure modes in [`evals/failure_analysis.md`](evals/failure_analysis.md).
+The frozen v1 pre-registration lock and confirmatory results above remain untouched; every row
+below is rendered from `evals/results/exploratory/` and labeled **exploratory** (not confirmatory
+under ADR-003). Total USD per 100 packages includes both System-1 and System-2 calls.
+
+<!-- generated:begin exploratory -->
+_No committed exploratory v2 results yet._
+<!-- generated:end exploratory -->
+
 ### Ingestion benchmark
 
 `python-calamine` is faster than this scanner, and the table says by how much. The scanner is

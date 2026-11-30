@@ -22,6 +22,7 @@ from evals.schemas import BenchmarkReport, ConfirmatorySummary, EvalReport, Metr
 from . import git
 
 RESULTS = Path("evals/results")
+EXPLORATORY = RESULTS / "exploratory"
 SCRATCH = RESULTS / "scratch"
 
 Report = EvalReport | BenchmarkReport | ConfirmatorySummary
@@ -78,7 +79,7 @@ class ResultWriter:
         self.written.add(relative.as_posix())
         return path
 
-    def write(self, report: Report) -> Path:
+    def write(self, report: Report, *, exploratory: bool = False) -> Path:
         name = f"{report.report_id}.json"
         if self.scratch:
             return self._write(SCRATCH / name, report_bytes(report))
@@ -89,7 +90,8 @@ class ResultWriter:
                 f"git_commit={self.commit} (got {report.stamp.git_dirty}, "
                 f"{report.stamp.git_commit}). Rebuild the stamp from this tree."
             )
-        return self._write(RESULTS / name, report_bytes(report))
+        target = EXPLORATORY / name if exploratory else RESULTS / name
+        return self._write(target, report_bytes(report))
 
     def append_jsonl(self, relative: Path, entry: object) -> Path:
         if not self.scratch:
@@ -152,7 +154,10 @@ def verify_results(
     problems: list[str] = []
     evals: list[EvalReport] = []
     summary: ConfirmatorySummary | None = None
-    for name in git.tracked(root, f"{RESULTS.as_posix()}/*.json"):
+    tracked_files = [
+        (name, False) for name in git.tracked(root, f"{RESULTS.as_posix()}/*.json")
+    ] + [(name, True) for name in git.tracked(root, f"{EXPLORATORY.as_posix()}/*.json")]
+    for name, is_exploratory in tracked_files:
         try:
             report = load_result(root / name)
         except (ValidationError, ValueError) as error:
@@ -180,7 +185,7 @@ def verify_results(
         if isinstance(report, ConfirmatorySummary):
             summary = report
             continue
-        if isinstance(report, EvalReport):
+        if isinstance(report, EvalReport) and not is_exploratory:
             evals.append(report)
         if isinstance(report, EvalReport) and stamp.reproducible_offline is True:
             try:

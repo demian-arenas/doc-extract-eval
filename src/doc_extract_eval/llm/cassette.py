@@ -57,13 +57,23 @@ class ReplayedTransportError(httpx.TransportError):
 
 def request_meta(request: httpx.Request) -> tuple[dict[str, JsonValue], int, int]:
     """The JSON body, repeat index, and attempt number of an adapter request."""
+    body, repeat_index, attempt, _ = request_meta_with_endpoint(request)
+    return body, repeat_index, attempt
+
+
+def request_meta_with_endpoint(
+    request: httpx.Request,
+) -> tuple[dict[str, JsonValue], int, int, str]:
+    """The JSON body, repeat index, attempt number, and relative endpoint of a request."""
     meta = request.extensions.get(EXTENSION)
     if not isinstance(meta, Mapping):
         raise ValueError("cassette transports need the adapter's request extension")
     body = json.loads(request.content)
     if not isinstance(body, dict):
-        raise ValueError("a chat completion request body is a JSON object")
-    return body, int(meta["repeat_index"]), int(meta["attempt"])
+        raise ValueError("a cassette request body is a JSON object")
+    endpoint = meta.get("endpoint")
+    resolved_endpoint = endpoint if isinstance(endpoint, str) and endpoint else CASSETTE_ENDPOINT
+    return body, int(meta["repeat_index"]), int(meta["attempt"]), resolved_endpoint
 
 
 def _json_body(content: bytes) -> JsonValue:
@@ -92,7 +102,13 @@ class Cassette:
 
     def add(self, record: CassetteRecord) -> bool:
         body = record.request.get("body")
-        if not isinstance(body, dict) or record.key != cassette_key(body, record.repeat_index):
+        raw_endpoint = record.request.get("endpoint")
+        endpoint = (
+            raw_endpoint if isinstance(raw_endpoint, str) and raw_endpoint else CASSETTE_ENDPOINT
+        )
+        if not isinstance(body, dict) or record.key != cassette_key(
+            body, record.repeat_index, endpoint=endpoint
+        ):
             raise ValueError("cassette record key does not match its request body")
         with self._lock:
             if record.key in self._records:
@@ -156,8 +172,8 @@ class ReplayTransport(httpx.BaseTransport):
         return self._cassette
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:
-        body, repeat_index, _ = request_meta(request)
-        key = cassette_key(body, repeat_index)
+        body, repeat_index, _, endpoint = request_meta_with_endpoint(request)
+        key = cassette_key(body, repeat_index, endpoint=endpoint)
         record = self.cassette.get(key)
         if record is None:
             raise CassetteMissError(key)
@@ -208,7 +224,7 @@ class RecordingTransport(httpx.BaseTransport):
         self._now = now
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:
-        body, repeat_index, attempt = request_meta(request)
+        body, repeat_index, attempt, endpoint = request_meta_with_endpoint(request)
         started = self._clock()
         try:
             response = self.inner.handle_request(request)
@@ -220,7 +236,7 @@ class RecordingTransport(httpx.BaseTransport):
                     "body": None,
                     "error": type(exc).__name__,
                 }
-                self._record(body, repeat_index, attempt, outcome, started)
+                self._record(body, repeat_index, attempt, outcome, started, endpoint=endpoint)
             raise
         disposition = classify(response.status_code)
         # A 401/403 describes the credential, not the request: never content-address it.
@@ -230,7 +246,7 @@ class RecordingTransport(httpx.BaseTransport):
                 "body": _json_body(response.content),
                 "error": None,
             }
-            self._record(body, repeat_index, attempt, outcome, started)
+            self._record(body, repeat_index, attempt, outcome, started, endpoint=endpoint)
         return response
 
     def _record(
@@ -240,6 +256,8 @@ class RecordingTransport(httpx.BaseTransport):
         attempt: int,
         outcome: dict[str, JsonValue],
         started: float,
+        *,
+        endpoint: str = CASSETTE_ENDPOINT,
     ) -> None:
         latency_ms = max(int((self._clock() - started) * 1000), 0)
         raw = outcome["body"]
@@ -247,8 +265,8 @@ class RecordingTransport(httpx.BaseTransport):
         model = raw.get("model") if isinstance(raw, dict) else None
         record: dict[str, Any] = {
             "schema_version": SCHEMA_VERSION,
-            "key": cassette_key(body, repeat_index),
-            "request": {"endpoint": CASSETTE_ENDPOINT, "body": body},
+            "key": cassette_key(body, repeat_index, endpoint=endpoint),
+            "request": {"endpoint": endpoint, "body": body},
             "response": outcome,
             "model_returned": model if isinstance(model, str) else None,
             "usage": usage,

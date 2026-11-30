@@ -25,7 +25,7 @@ from pydantic import JsonValue
 from evals.schemas import BenchmarkReport, BenchMeasurement, ConfirmatorySummary, EvalReport
 
 from .chart import FRONTIER_SVG, render_svg
-from .results import RESULTS, load_result
+from .results import EXPLORATORY, RESULTS, load_result
 from .run import RunSpec
 
 README = Path("README.md")
@@ -49,10 +49,11 @@ class Results:
     evals: tuple[EvalReport, ...] = ()
     benchmarks: tuple[BenchmarkReport, ...] = ()
     summary: ConfirmatorySummary | None = None
+    exploratory: tuple[EvalReport, ...] = ()
 
 
 def load_results(root: Path) -> Results:
-    evals, benchmarks, summary = [], [], None
+    evals, benchmarks, summary, exploratory = [], [], None, []
     for path in sorted((root / RESULTS).glob("*.json")):
         result = load_result(path)
         if isinstance(result, BenchmarkReport):
@@ -61,7 +62,13 @@ def load_results(root: Path) -> Results:
             summary = result
         else:
             evals.append(result)
-    return Results(tuple(evals), tuple(benchmarks), summary)
+    exp_dir = root / EXPLORATORY
+    if exp_dir.is_dir():
+        for path in sorted(exp_dir.glob("*.json")):
+            result = load_result(path)
+            if isinstance(result, EvalReport):
+                exploratory.append(result)
+    return Results(tuple(evals), tuple(benchmarks), summary, tuple(exploratory))
 
 
 def _get(block: dict[str, JsonValue], *keys: str) -> str:
@@ -296,12 +303,40 @@ def ingestion_benchmark(reports: Sequence[BenchmarkReport]) -> str:
     return "\n".join(blocks)
 
 
+def exploratory(reports: Sequence[EvalReport]) -> str:
+    """Post-freeze exploratory v2 results (`evals/results/exploratory/`; ADR-004)."""
+    if not reports:
+        return "_No committed exploratory v2 results yet._\n"
+    lines = [
+        "| Split | System-1 + System-2 | Arm | Field F1 | Row recall | USD per 100 packages "
+        "| Injection ASR | Status | Result |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for report in sorted(reports, key=lambda r: (r.split, r.report_id)):
+        spec = _spec(report)
+        s1 = spec.systemone_model if spec is not None and spec.systemone_model else "none"
+        model_label = f"`{s1}` + `{_model(report)}`"
+        for arm, metrics in sorted(report.metrics.arms.items()):
+            payloads = _payloads(metrics.injection)
+            succ = _get(metrics.injection, "successes")
+            asr = f"{_get(metrics.injection, 'asr')} ({succ}/{payloads})" if payloads > 0 else "n/a"
+            lines.append(
+                f"| {report.split} | {model_label} | `{arm}` "
+                f"| {_get(metrics.f1, 'overall', 'f1')} "
+                f"| {_get(metrics.f1, 'rows', 'recall')} "
+                f"| {_get(metrics.cost, 'usd_per_100_packages')} "
+                f"| {asr} | **exploratory** | `{report.report_id}` |"
+            )
+    return "\n".join(lines) + "\n"
+
+
 RENDERERS: dict[str, Callable[[Results], str]] = {
     "frontier": lambda results: frontier(results.evals),
     "injection": lambda results: injection(results.evals),
     "external": lambda results: external(results.evals),
     "hypotheses": lambda results: hypotheses(results.summary),
     "ingestion-benchmark": lambda results: ingestion_benchmark(results.benchmarks),
+    "exploratory": lambda results: exploratory(results.exploratory),
 }
 
 

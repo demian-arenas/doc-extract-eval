@@ -17,7 +17,7 @@ from pydantic import JsonValue
 
 from doc_extract_eval.domain.models import Usage
 
-UsageDialect = Literal["openai"]
+UsageDialect = Literal["openai", "systemone"]
 UsageMapper = Callable[[Mapping[str, JsonValue]], Usage | None]
 
 
@@ -64,8 +64,30 @@ def openai_reports(body: Mapping[str, JsonValue]) -> tuple[bool, bool]:
     )
 
 
-USAGE_MAPPERS: dict[str, UsageMapper] = {"openai": openai_usage}
+def systemone_usage(body: Mapping[str, JsonValue]) -> Usage | None:
+    """Map a System One (Jev) ``usage`` block (``input_tokens`` / ``output_tokens``)."""
+    usage = body.get("usage")
+    if not isinstance(usage, dict):
+        return None
+    return Usage(
+        prompt_tokens=_count(usage, "input_tokens"),
+        cached_prompt_tokens=0,
+        completion_tokens=_count(usage, "output_tokens"),
+        reasoning_tokens=0,
+    )
+
+
+def systemone_reports(body: Mapping[str, JsonValue]) -> tuple[bool, bool]:
+    del body
+    return False, False
+
+
+USAGE_MAPPERS: dict[str, UsageMapper] = {
+    "openai": openai_usage,
+    "systemone": systemone_usage,
+}
 REPORT_PROBES: dict[str, Callable[[Mapping[str, JsonValue]], tuple[bool, bool]]] = {
-    "openai": openai_reports
+    "openai": openai_reports,
+    "systemone": systemone_reports,
 }
 ZERO_USAGE = Usage(prompt_tokens=0, cached_prompt_tokens=0, completion_tokens=0, reasoning_tokens=0)

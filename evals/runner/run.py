@@ -50,11 +50,12 @@ from doc_extract_eval.domain.models import (
     ExtractionRun,
     PackageRef,
     RunConfig,
+    cassette_key,
     run_id_for,
 )
 from doc_extract_eval.extraction.deterministic import rules_sha
 from doc_extract_eval.extraction.gate import gate_config_sha
-from doc_extract_eval.extraction.pipeline import RULE_FREE, ArmOutcome, execute_arm
+from doc_extract_eval.extraction.pipeline import JEV_ARMS, RULE_FREE, ArmOutcome, execute_arm
 from doc_extract_eval.extraction.render import Framing, HiddenRendering, prompt_sha, schema_sha
 from doc_extract_eval.llm.budget import BudgetGuard
 from doc_extract_eval.llm.cassette import (
@@ -62,8 +63,10 @@ from doc_extract_eval.llm.cassette import (
     CassetteMissError,
     RecordingTransport,
     ReplayTransport,
+    request_meta_with_endpoint,
 )
 from doc_extract_eval.llm.openai_compatible import OpenAICompatibleClient
+from doc_extract_eval.llm.systemone import HttpSystemOneClient
 from evals.schemas import EvalReport, Metrics, Split
 from evals.scoring import SCORER_VERSION
 from evals.scoring.aggregate import GateRow, PackageRecord, aggregate, gate_table, ground
@@ -89,10 +92,14 @@ ARMS: tuple[Arm, ...] = (
     "hybrid",
     "hybrid_verified",
 )
+EXPLORATORY_ARMS: tuple[Arm, ...] = ("hybrid_jev", "hybrid_jev_verified")
+ALL_ARMS: tuple[Arm, ...] = (*ARMS, *EXPLORATORY_ARMS)
+DEFAULT_SYSTEMONE_MODEL = "jev-1.14"
 # A verified arm replays its sibling's requests; live runs record the first arm of each pair.
 PAIRS: tuple[tuple[Arm, ...], ...] = (
     ("llm_only", "llm_only_verified"),
     ("hybrid", "hybrid_verified"),
+    ("hybrid_jev", "hybrid_jev_verified"),
 )
 DEFAULT_RUN_BUDGET_USD = Decimal("0.25")  # the per-run default, as the service's MAX_USD_PER_RUN
 CASSETTES = Path("evals/cassettes/synthetic")
@@ -116,16 +123,28 @@ class RunSpec:
     budget_usd: Decimal = DEFAULT_RUN_BUDGET_USD
     limit: int | None = None
     subset: Subset | None = None
+    systemone_model: str | None = None
+    exploratory: bool = False
 
     def __post_init__(self) -> None:
         if self.split not in get_args(RunSplit):
             raise ValueError(f"run supports splits {list(get_args(RunSplit))}, not {self.split!r}")
-        unknown = sorted(set(self.arms) - set(ARMS))
+        unknown = sorted(set(self.arms) - set(ALL_ARMS))
         if not self.arms or unknown:
-            raise ValueError(f"run supports arms {list(ARMS)}; got {unknown or 'none'}")
-        object.__setattr__(self, "arms", tuple(a for a in ARMS if a in self.arms))
+            raise ValueError(f"run supports arms {list(ALL_ARMS)}; got {unknown or 'none'}")
+        object.__setattr__(self, "arms", tuple(a for a in ALL_ARMS if a in self.arms))
         if not MODEL_ID.match(self.model) or SEPARATOR in self.model:
             raise ValueError(f"model ID {self.model!r} must match {MODEL_ID.pattern} without '__'")
+        if self.uses_jev:
+            s1 = self.systemone_model or DEFAULT_SYSTEMONE_MODEL
+            if not MODEL_ID.match(s1) or SEPARATOR in s1:
+                raise ValueError(
+                    f"systemone_model {s1!r} must match {MODEL_ID.pattern} without '__'"
+                )
+            object.__setattr__(self, "systemone_model", s1)
+            object.__setattr__(self, "exploratory", True)
+        elif self.systemone_model is not None:
+            raise ValueError("systemone_model is valid only with hybrid_jev / hybrid_jev_verified")
         if self.framing not in get_args(Framing) or self.hidden not in get_args(HiddenRendering):
             raise ValueError(f"unknown framing {self.framing!r} or hidden {self.hidden!r}")
         if self.repeat < 0 or (self.limit is not None and self.limit < 1):
@@ -138,6 +157,10 @@ class RunSpec:
             raise ValueError(
                 f"subset {self.subset!r} needs split 'test' (known: {get_args(Subset)})"
             )
+
+    @property
+    def uses_jev(self) -> bool:
+        return any(a in JEV_ARMS for a in self.arms)
 
     @property
     def sealed(self) -> bool:
@@ -157,16 +180,29 @@ class RunSpec:
             parts.append(f"n{self.limit}")
         if self.subset is not None:
             parts.append(self.subset)
+        if self.systemone_model is not None:
+            parts.append(f"s1-{self.systemone_model}")
+        if self.exploratory:
+            parts.append("exploratory")
         return SEPARATOR.join(parts)
 
     @classmethod
     def from_report_id(cls, report_id: str) -> RunSpec:
         parts = report_id.split(SEPARATOR)
-        if len(parts) not in (6, 7, 8):
+        if len(parts) < 6 or len(parts) > 10:
             raise ValueError(f"report_id {report_id!r} is not a run report_id")
         split, arms, model, rendering, repeat, budget, *rest = parts
         framing, _, hidden = rendering.partition("-")
+        exploratory = False
+        if rest and rest[-1] == "exploratory":
+            rest.pop()
+            exploratory = True
+        systemone_model: str | None = None
+        if rest and rest[-1].startswith("s1-"):
+            systemone_model = rest.pop().removeprefix("s1-")
         subset = rest.pop() if rest and rest[-1] in get_args(Subset) else None
+        if len(rest) > 1:
+            raise ValueError(f"report_id {report_id!r} has unexpected trailing tokens {rest!r}")
         try:
             spec = cls(
                 split=cast(RunSplit, split),
@@ -178,6 +214,8 @@ class RunSpec:
                 budget_usd=Decimal(budget.removeprefix("b")),
                 limit=int(rest[0].removeprefix("n")) if rest else None,
                 subset=cast(Subset | None, subset),
+                systemone_model=systemone_model,
+                exploratory=exploratory,
             )
         except InvalidOperation as error:
             raise ValueError(f"report_id {report_id!r} has no valid budget") from error
@@ -185,10 +223,17 @@ class RunSpec:
             raise ValueError(f"report_id {report_id!r} is not canonical ({spec.report_id!r})")
         return spec
 
-    def config(self, arm: Arm, mode: RunMode, pricing_sha: str) -> RunConfig:
+    def config(
+        self, arm: Arm, mode: RunMode, pricing_sha: str, systemone_pricing_sha: str | None = None
+    ) -> RunConfig:
         """``arm``'s config; the deterministic arm runs offline, with no model or prompt."""
         llm = arm != "deterministic"
         rules = arm not in RULE_FREE
+        effective_pricing = pricing_sha
+        if arm in JEV_ARMS and systemone_pricing_sha is not None:
+            effective_pricing = canonical_sha256(
+                {"llm": pricing_sha, "systemone": systemone_pricing_sha}
+            )
         return RunConfig(
             arm=arm,
             provider_mode=mode if llm else "deterministic",
@@ -202,7 +247,7 @@ class RunSpec:
             gate_config_sha=gate_config_sha() if rules else None,
             prompt_sha=prompt_sha(arm) if llm else None,
             schema_sha=schema_sha(arm) if llm else None,
-            pricing_sha=pricing_sha if llm else None,
+            pricing_sha=effective_pricing if llm else None,
         )
 
     @property
@@ -220,9 +265,16 @@ def default_cassette(spec: RunSpec) -> Path:
 
     Pilot packages are dev packages, so `pilot` shares the `dev` cassette; the
     `repeats` subset holds `test` packages, so it shares the `test` cassette, where
-    each repeat's records are keyed apart by their `repeat_index`.
+    each repeat's records are keyed apart by their `repeat_index`. Exploratory Jev
+    runs store their System-1 + System-2 exchanges in a separate self-contained
+    cassette so frozen v1 cassettes remain byte-identical.
     """
     family = "dev" if spec.split == "pilot" else spec.split
+    if spec.systemone_model is not None:
+        return (
+            CASSETTES
+            / f"{family}{SEPARATOR}{spec.model}{SEPARATOR}s1-{spec.systemone_model}.jsonl.gz"
+        )
     return CASSETTES / f"{family}{SEPARATOR}{spec.model}.jsonl.gz"
 
 
@@ -362,16 +414,31 @@ class LiveProvider:
 
 
 class _ReplayOrRecord(httpx.BaseTransport):
-    """Replay what the cassette holds; send and record the rest, so a re-run never pays twice."""
+    """Replay what the cassette holds; copy read-only seed hits; send and record the rest."""
 
-    def __init__(self, replay: ReplayTransport, record: RecordingTransport) -> None:
+    def __init__(
+        self,
+        replay: ReplayTransport,
+        record: RecordingTransport,
+        *,
+        seed: Cassette | None = None,
+    ) -> None:
         self._replay = replay
         self._record = record
+        self._seed = seed
 
     def handle_request(self, request: httpx.Request) -> httpx.Response:
         try:
             return self._replay.handle_request(request)
         except CassetteMissError:
+            if self._seed is not None:
+                body, repeat_index, _, endpoint = request_meta_with_endpoint(request)
+                key = cassette_key(body, repeat_index, endpoint=endpoint)
+                seeded = self._seed.get(key)
+                if seeded is not None:
+                    if self._record.cassette.add(seeded) and self._record.persist_to:
+                        self._record.cassette.save(self._record.persist_to)
+                    return self._replay.handle_request(request)
             return self._record.handle_request(request)
 
 
@@ -469,6 +536,10 @@ def _record(
     live: LiveProvider,
     max_usd: Decimal,
     workers: int = 1,
+    *,
+    systemone_entry: PricingEntry | None = None,
+    systemone_live: LiveProvider | None = None,
+    seed_cassette: Cassette | None = None,
 ) -> dict[tuple[str, str], ArmOutcome]:
     """Run the recording arms live, saving each new record to ``path``.
 
@@ -477,8 +548,19 @@ def _record(
     the capability probe serially and the rest execute concurrently.
     """
     recorder = RecordingTransport(live.transport, cassette, entry.pricing, persist_to=path)
-    transport = _ReplayOrRecord(ReplayTransport(cassette), recorder)
+    transport = _ReplayOrRecord(ReplayTransport(cassette), recorder, seed=seed_cassette)
     invocation = BudgetGuard(max_usd)
+
+    s1_transport: httpx.BaseTransport | None = None
+    if systemone_entry is not None and systemone_live is not None:
+        s1_recorder = RecordingTransport(
+            systemone_live.transport,
+            cassette,
+            systemone_entry.pricing,
+            usage_dialect="systemone",
+            persist_to=path,
+        )
+        s1_transport = _ReplayOrRecord(ReplayTransport(cassette), s1_recorder)
 
     def make_client() -> OpenAICompatibleClient:
         return OpenAICompatibleClient(
@@ -492,32 +574,62 @@ def _record(
             sleep=live.sleep,
         )
 
+    def make_systemone() -> HttpSystemOneClient | None:
+        if systemone_entry is None or systemone_live is None or s1_transport is None:
+            return None
+        return HttpSystemOneClient(
+            transport=_BorrowedTransport(s1_transport),
+            model=systemone_entry.pricing.model,
+            pricing=systemone_entry.pricing,
+            base_url=systemone_live.base_url,
+            api_key=systemone_live.api_key,
+            provider_model=systemone_entry.provider_model,
+            sleep=systemone_live.sleep,
+        )
+
+    s1_sha = None if systemone_entry is None else systemone_entry.pricing.sha
     recorded: dict[tuple[str, str], ArmOutcome] = {}
     if workers <= 1 or len(cases) <= 1:
         client = make_client()
+        s1_client = make_systemone()
         try:
             for arm in spec.recording_arms:
-                config = spec.config(arm, "live", entry.pricing.sha)
+                config = spec.config(arm, "live", entry.pricing.sha, s1_sha)
                 for case in cases:
                     recorded[(arm, case.package_id)] = execute_arm(
-                        case.ir, config, client, budgets=(invocation,), pricing=entry.pricing
+                        case.ir,
+                        config,
+                        client,
+                        systemone=s1_client,
+                        budgets=(invocation,),
+                        pricing=entry.pricing,
                     )
         finally:
             client.close()
+            if s1_client is not None:
+                s1_client.close()
         return recorded
 
     def run_case(arm: Arm, config: RunConfig, case: Case) -> tuple[str, str, ArmOutcome]:
         worker_client = make_client()
+        worker_s1 = make_systemone()
         try:
             outcome = execute_arm(
-                case.ir, config, worker_client, budgets=(invocation,), pricing=entry.pricing
+                case.ir,
+                config,
+                worker_client,
+                systemone=worker_s1,
+                budgets=(invocation,),
+                pricing=entry.pricing,
             )
             return arm, case.package_id, outcome
         finally:
             worker_client.close()
+            if worker_s1 is not None:
+                worker_s1.close()
 
     for arm in spec.recording_arms:
-        config = spec.config(arm, "live", entry.pricing.sha)
+        config = spec.config(arm, "live", entry.pricing.sha, s1_sha)
         # Warm the capability probe serially on the first package so workers replay it.
         a0, p0, o0 = run_case(arm, config, cases[0])
         recorded[(a0, p0)] = o0
@@ -569,11 +681,14 @@ def _replay(
     entry: PricingEntry,
     cassette: Cassette,
     created_at: datetime,
+    *,
+    systemone_entry: PricingEntry | None = None,
 ) -> tuple[dict[str, list[PackageRecord]], list[ExtractionRun], dict[str, JsonValue]]:
     arms: dict[str, list[PackageRecord]] = {}
     runs: list[ExtractionRun] = []
     capabilities: dict[str, JsonValue] = {}
     reference = _GateReference(spec, entry.pricing.sha)
+    s1_sha = None if systemone_entry is None else systemone_entry.pricing.sha
     for arm in spec.arms:
         # One client per LLM arm: each pays the capability probe once, on its first package.
         client = (
@@ -587,10 +702,22 @@ def _replay(
                 provider_model=entry.provider_model,
             )
         )
-        config = spec.config(arm, "replay", entry.pricing.sha)
+        s1_client = (
+            HttpSystemOneClient(
+                transport=ReplayTransport(cassette),
+                model=systemone_entry.pricing.model,
+                pricing=systemone_entry.pricing,
+                provider_model=systemone_entry.provider_model,
+            )
+            if arm in JEV_ARMS and systemone_entry is not None
+            else None
+        )
+        config = spec.config(arm, "replay", entry.pricing.sha, s1_sha)
         records = []
         for case in cases:
-            outcome = execute_arm(case.ir, config, client, pricing=entry.pricing)
+            outcome = execute_arm(
+                case.ir, config, client, systemone=s1_client, pricing=entry.pricing
+            )
             run = ExtractionRun(
                 run_id=run_id_for(case.ir.semantic_sha256, config),
                 created_at=created_at,
@@ -614,6 +741,10 @@ def _replay(
         arms[arm] = records
         if client is not None and client.capabilities is not None and not capabilities:
             capabilities = client.capabilities.model_dump(mode="json")
+        if client is not None:
+            client.close()
+        if s1_client is not None:
+            s1_client.close()
     return arms, runs, capabilities
 
 
@@ -626,6 +757,7 @@ def run_eval(
     cassette_path: Path | None = None,
     max_usd: Decimal | None = None,
     live: LiveProvider | None = None,
+    systemone_live: LiveProvider | None = None,
     created_at: datetime | None = None,
     own_writes: Collection[str] = (),
     access: SealedAccess | None = None,
@@ -637,21 +769,33 @@ def run_eval(
     A sealed split is checked against the frozen lock first; ``access`` logs the
     run in the sealed access log (before any live call), and ``reproducing``
     marks a read-only `verify-results` re-run, which also accepts pre-amendment
-    values of the lock.
+    values of the lock. Exploratory v2 arms (ADR-004) never alter the v1 lock
+    or confirmatory summary; they still verify the sealed manifest hash and
+    spend cap.
     """
     if provider_mode == "live" and max_usd is None:
         raise ValueError("--max-usd is required for live evaluations (SPEC §5.5)")
     if provider_mode == "live" and live is None:
         raise ValueError("live needs a provider endpoint: set LLM_BASE_URL (and LLM_API_KEY)")
+    if provider_mode == "live" and spec.uses_jev and systemone_live is None:
+        raise ValueError(
+            "live hybrid_jev runs need SYSTEMONE_API_KEY (or OPENROUTER_API_KEY) in the environment"
+        )
     if provider_mode == "live":
         assert max_usd is not None
         lock.check_spend_cap(lock.load_lock(root), "sealed" if spec.sealed else "dev", max_usd)
-    entry = load_pricing(pricing_path or root / PRICING, spec.model)
+    prices = pricing_path or root / PRICING
+    entry = load_pricing(prices, spec.model)
+    s1_entry = (
+        load_pricing(prices, spec.systemone_model)
+        if spec.uses_jev and spec.systemone_model is not None
+        else None
+    )
     loaded = load_split(root, spec.split, spec.limit, spec.subset)
     cases, manifest_sha = loaded.cases, loaded.manifest_sha
-    if spec.sealed:
+    if spec.sealed and not spec.exploratory:
         _check_sealed(spec, root, loaded, provider_mode, access, reproducing=reproducing)
-    elif access is not None:
+    elif access is not None and not spec.sealed:
         raise ValueError(f"only sealed splits are access-logged, not {spec.split!r}")
     path = cassette_path or root / default_cassette(spec)
     cassette = Cassette.load(path)
@@ -659,9 +803,29 @@ def run_eval(
     if provider_mode == "live":
         assert live is not None
         assert max_usd is not None
-        recorded = _record(spec, cases, entry, cassette, path, live, max_usd, workers=workers)
+        seed: Cassette | None = None
+        if spec.uses_jev:
+            family = "dev" if spec.split == "pilot" else spec.split
+            v1_path = root / CASSETTES / f"{family}{SEPARATOR}{spec.model}.jsonl.gz"
+            if v1_path.is_file() and v1_path != path:
+                seed = Cassette.load(v1_path)
+        recorded = _record(
+            spec,
+            cases,
+            entry,
+            cassette,
+            path,
+            live,
+            max_usd,
+            workers=workers,
+            systemone_entry=s1_entry,
+            systemone_live=systemone_live,
+            seed_cassette=seed,
+        )
     created = created_at or datetime.now(UTC)
-    arms, runs, capabilities = _replay(spec, cases, entry, cassette, created)
+    arms, runs, capabilities = _replay(
+        spec, cases, entry, cassette, created, systemone_entry=s1_entry
+    )
     _check_record_replay(recorded, runs)
     replayed = any(s.llm_calls for run in runs for s in run.cost.stages)
     stamp = build_stamp(

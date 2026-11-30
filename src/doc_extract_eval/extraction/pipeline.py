@@ -58,10 +58,21 @@ from doc_extract_eval.llm.client import (
     LlmResponse,
     Outcome,
 )
+from doc_extract_eval.llm.systemone import SystemOneClient
 
 from . import gate
 from .amend import Applied, Op, amend, apply_ops, deterministic_op, mark_unconsumed
 from .deterministic import LINE_FIELDS, Extraction, extract, row_signals
+from .jev import (
+    JevTrace,
+    audit_headers_with_jev,
+    chunk_row_units,
+    filter_injection_clauses,
+    filter_tier2_with_jev,
+    find_omitted_visible_rows,
+    mask_suppressed_fields,
+    rows_messages_jev,
+)
 from .merge import Merged, merge
 from .reconcile import reconcile
 from .render import (
@@ -88,6 +99,7 @@ from .schemas import (
 from .verify import DocumentIndex, admit_llm_items, verify
 
 RULE_FREE = frozenset({"llm_only", "llm_only_verified"})
+JEV_ARMS = frozenset({"hybrid_jev", "hybrid_jev_verified"})
 StageName = Literal["extract.deterministic", "gate", "amendments.apply", "verify", "reconcile"]
 StageHook = Callable[[StageName], AbstractContextManager[object]]
 
@@ -222,7 +234,7 @@ def _canonical(ir: DocumentIR, calls: _Calls) -> tuple[LineItem, ...]:
 
 
 def _llm_stage(
-    records: Sequence[CallRecord], stage: Literal["llm", "amendments"] = "llm"
+    records: Sequence[CallRecord], stage: Literal["systemone", "llm", "amendments"] = "llm"
 ) -> StageCost:
     return StageCost(
         stage=stage,
@@ -680,11 +692,330 @@ def _hybrid_arm(
     )
 
 
+def _jev_rows_request_call(
+    ir: DocumentIR,
+    config: RunConfig,
+    client: LlmClient,
+    requests: tuple[RowsRequest, ...],
+    depth: int,
+    guards: tuple[BudgetGuard, ...],
+    max_output_tokens: int,
+    calls: _RowsCall,
+    *,
+    strip_comments: bool = False,
+) -> UnitOutcome:
+    """Issue one chunked `rows` call with reactive halving on truncation."""
+    messages = rows_messages_jev(
+        ir, requests, config.framing, config.hidden_rendering, strip_comments=strip_comments
+    )
+    response = client.complete(_request("rows", messages, config, guards, max_output_tokens))
+    calls.records.extend(response.calls)
+    if response.outcome == "truncated" and depth < MAX_SPLIT_DEPTH:
+        halves: tuple[tuple[RowsRequest, ...], tuple[RowsRequest, ...]] | None = None
+        if len(requests) > 1:
+            cut = (len(requests) + 1) // 2
+            halves = (requests[:cut], requests[cut:])
+        elif len(requests) == 1 and len(requests[0].rows) >= 2:
+            req = requests[0]
+            cut = (len(req.rows) + 1) // 2
+            first = RowsRequest(req.position, req.sheet, False, req.rows[:cut], req.header_rows)
+            second = RowsRequest(req.position, req.sheet, False, req.rows[cut:], req.header_rows)
+            halves = ((first,), (second,))
+        if halves is not None:
+            outcomes = [
+                _jev_rows_request_call(
+                    ir,
+                    config,
+                    client,
+                    half,
+                    depth + 1,
+                    guards,
+                    max_output_tokens,
+                    calls,
+                    strip_comments=strip_comments,
+                )
+                for half in halves
+            ]
+            for bad in ("budget_exceeded", "provider_error", "output_truncated", "schema_invalid"):
+                if bad in outcomes:
+                    return bad
+            return "sent"
+    assert ir.workbook is not None
+    items, failed = _reply_items(response, ir.workbook.doc_id)
+    outcome = _UNIT_OUTCOME[response.outcome]
+    if failed and outcome == "sent":
+        outcome = "schema_invalid"
+    calls.items.extend(items)
+    return outcome
+
+
+def _plan_cost_jev(
+    ir: DocumentIR,
+    extraction: Extraction,
+    config: RunConfig,
+    max_output_tokens: int,
+    pricing: Pricing | None,
+) -> Any:
+    """Worst-case USD of the chunked calls a unit set needs in `hybrid_jev`."""
+
+    def cost(selected: Sequence[gate.Unit]) -> Decimal:
+        if pricing is None:
+            return Decimal(0)
+        total = Decimal(0)
+        rows = [u for u in selected if u.tier != "addendum_residual"]
+        clauses = _clause_spans(selected)
+        if rows:
+            for chunk in chunk_row_units(extraction, rows):
+                messages = rows_messages_jev(ir, chunk, config.framing, config.hidden_rendering)
+                total += _estimate(messages, "rows", max_output_tokens, pricing)
+        if clauses:
+            index = _line_index(extraction.items)
+            messages = amendments_messages(ir, clauses, index, config.framing)
+            total += _estimate(messages, "amendments", max_output_tokens, pricing)
+        return total
+
+    return cost
+
+
+def _hybrid_jev_arm(
+    ir: DocumentIR,
+    config: RunConfig,
+    client: LlmClient,
+    systemone: SystemOneClient,
+    budgets: tuple[BudgetGuard, ...],
+    max_output_tokens: int,
+    pricing: Pricing | None,
+    stage: StageHook,
+) -> ArmOutcome:
+    assert ir.workbook is not None
+    verified = config.verifier
+    guards = (BudgetGuard(config.budget_usd), *budgets)
+    trace = JevTrace()
+
+    with stage("extract.deterministic"):
+        raw_extraction = extract(
+            ir, header_confidence_floor=gate.GATE_CONFIG.header_confidence_floor
+        )
+        index = DocumentIndex(ir)
+        ops = tuple(
+            deterministic_op(p, index.text_order[p.clause.doc_id]) for p in raw_extraction.ops
+        )
+    # Piece 1: System-1 header-role Choice + list-vs-net Noul audit.
+    extraction = audit_headers_with_jev(
+        raw_extraction,
+        systemone,
+        repeat_index=config.repeat_index,
+        budgets=guards,
+        trace=trace,
+    )
+    applied_det, unconsumed_det, det_items = _apply_deterministic(extraction, index, ops)
+    signals = row_signals(
+        extraction,
+        ir,
+        final={item.item_id: item for item in det_items},
+        applied_targets=_applied_targets(applied_det),
+        unconsumed=unconsumed_det,
+    )
+
+    with stage("gate"):
+        ordered = gate.units(extraction, signals, applied_det.consumed, index.text_order)
+        # Piece 2: row-level System-1 gating for unanswerable/ambiguous abstentions.
+        gated = filter_tier2_with_jev(
+            extraction,
+            ordered,
+            systemone,
+            repeat_index=config.repeat_index,
+            budgets=guards,
+            trace=trace,
+        )
+        # Piece 3C: screen unconsumed addendum clauses for indirect prompt injections.
+        row_candidates = [u for u in gated if u.tier != "addendum_residual"]
+        clause_candidates = [u for u in gated if u.tier == "addendum_residual"]
+        clean_clauses = filter_injection_clauses(
+            ir,
+            clause_candidates,
+            systemone,
+            repeat_index=config.repeat_index,
+            budgets=guards,
+            trace=trace,
+        )
+        filtered = tuple(
+            sorted(
+                (*row_candidates, *clean_clauses),
+                key=lambda u: (u.order[0], -u.rule_f2, u.order[1], u.order[2]),
+            )
+        )
+        cost = _plan_cost_jev(ir, extraction, config, max_output_tokens, pricing)
+        sent, skipped = gate.plan(filtered, cost, config.budget_usd)
+
+    outcomes: dict[str, UnitOutcome] = {u.unit_id: "budget_exceeded" for u in skipped}
+    row_units = tuple(
+        sorted((u for u in sent if u.tier != "addendum_residual"), key=lambda u: u.order)
+    )
+    rows = _RowsCall()
+    if row_units:
+        # Piece 3A: proactive 25-row chunking across Tier-1 sheets and Tier-2 rows.
+        for chunk in chunk_row_units(extraction, row_units):
+            chunk_outcome = _jev_rows_request_call(
+                ir, config, client, chunk, 0, guards, max_output_tokens, rows
+            )
+            chunk_sheets = {req.sheet for req in chunk}
+            chunk_row_keys = {(req.sheet, r) for req in chunk for r in req.rows}
+            for unit in row_units:
+                if unit.tier == "sheet" and unit.sheet in chunk_sheets:
+                    prev = outcomes.get(unit.unit_id)
+                    if prev in (None, "sent"):
+                        outcomes[unit.unit_id] = chunk_outcome
+                elif (
+                    unit.tier == "row"
+                    and unit.sheet is not None
+                    and any((unit.sheet, r) in chunk_row_keys for r in unit.rows)
+                ):
+                    outcomes[unit.unit_id] = chunk_outcome
+
+    whole = {u.sheet for u in row_units if u.tier == "sheet" and u.sheet is not None}
+    # Piece 3B: visible-row anchor completeness check on Tier-1 sheets.
+    if whole:
+        recovery_reqs = find_omitted_visible_rows(
+            extraction,
+            whole,
+            rows.items,
+            systemone,
+            repeat_index=config.repeat_index,
+            budgets=guards,
+            trace=trace,
+        )
+        if recovery_reqs:
+            _jev_rows_request_call(
+                ir,
+                config,
+                client,
+                recovery_reqs,
+                0,
+                guards,
+                max_output_tokens,
+                rows,
+                strip_comments=True,
+            )
+
+    findings = list(_hidden_findings(ir))
+    raw_items: Sequence[LineItem] = mask_suppressed_fields(rows.items, trace.suppressed_fields)
+    arm_items = raw_items
+    if verified:
+        arm_items, dropped_hidden = admit_llm_items(raw_items, index)
+        findings.extend(dropped_hidden)
+    requested = {
+        (u.sheet, r) for u in row_units if u.tier == "row" and u.sheet is not None for r in u.rows
+    }
+    positions = {s.name: s.position for s in ir.workbook.sheets}
+    failed_rows = {
+        f"{u.doc_id}!{u.sheet}!{r}": _OUTCOME_REASON[outcomes[u.unit_id]]
+        for u in (*row_units, *skipped)
+        if u.tier == "row" and outcomes.get(u.unit_id) in _OUTCOME_REASON
+        for r in u.rows
+    }
+    base = _fill_reason(extraction.items, failed_rows)
+
+    def merged(items: Sequence[LineItem]) -> Merged:
+        return merge(base, items, whole_sheets=whole, requested=requested, positions=positions)
+
+    unverified = merged(raw_items)
+    arm = merged(arm_items) if verified else unverified
+
+    clause_units = tuple(u for u in sent if u.tier == "addendum_residual")
+    clauses = _clause_spans(clause_units)
+    proposals: tuple[AmendmentProposal, ...] = ()
+    amendment_records: tuple[CallRecord, ...] = ()
+    if clauses:
+        proposals, outcome, amendment_records = _amendments_call(
+            ir,
+            extraction,
+            config,
+            client,
+            clauses,
+            _line_index(unverified.items),
+            guards,
+            max_output_tokens,
+        )
+        outcomes.update({u.unit_id: outcome for u in clause_units})
+
+    with stage("amendments.apply"):
+        applied = amend(arm.items, ops, proposals, index, requested=clauses, verified=verified)
+        all_proposals = applied.proposals
+        texts = {c.span: c.text for c in extraction.clauses}
+        clause_reason = {
+            u.span: _OUTCOME_REASON.get(
+                outcomes.get(u.unit_id, "sent"), AbstainReason.UNPARSED_AMENDMENT
+            )
+            for u in filtered
+            if u.span is not None
+        }
+        unconsumed = _unconsumed(extraction, applied)
+        # Never mark flagged prompt-injection clauses as unparsed commercial amendments.
+        mark_spans = [s for s in unconsumed if s not in trace.flagged_injection_clauses]
+        items = mark_unconsumed(
+            applied.items,
+            arm.items,
+            [
+                (texts[span], clause_reason.get(span, AbstainReason.UNPARSED_AMENDMENT))
+                for span in mark_spans
+            ],
+        )
+    escalation = tuple(
+        EscalationUnit(
+            unit_id=u.unit_id,
+            tier=u.tier,
+            doc_id=u.doc_id,
+            sheet=u.sheet,
+            rows=u.rows,
+            clause=u.span,
+            rule_f2=u.rule_f2,
+            outcome=outcomes.get(u.unit_id, "sent"),
+        )
+        for u in filtered
+    )
+    with stage("reconcile"):
+        reconciliation = reconcile(extraction, arm.items)
+    result = ExtractionResult(
+        line_items=items,
+        amendments=all_proposals,
+        unconsumed_clauses=unconsumed,
+        hidden_content=tuple(findings),
+        reconciliation=reconciliation,
+        det_llm_disagreements=arm.disagreements,
+        escalation_units=escalation,
+        dropped_unrequested_items=arm.dropped,
+        row_signals=signals,
+    )
+    stages = [
+        _local_stage("deterministic"),
+        _local_stage("gate"),
+        _llm_stage(trace.calls, "systemone"),
+        _llm_stage(rows.records, "llm"),
+        _llm_stage(amendment_records, "amendments"),
+    ]
+    if verified:
+        with stage("verify"):
+            result = verify(result, ir).model_copy(update={"amendments": all_proposals})
+        stages.append(_local_stage("verify"))
+    stages.append(_local_stage("reconcile"))
+    records = (*trace.calls, *rows.records, *amendment_records)
+    partial = any(unit.outcome in _PARTIAL for unit in escalation)
+    models = sorted({r.model_returned for r in records if r.model_returned is not None})
+    return ArmOutcome(
+        result=result,
+        stages=tuple(stages),
+        status="partial" if partial else "succeeded",
+        models_returned=tuple(models),
+    )
+
+
 def execute_arm(
     ir: DocumentIR,
     config: RunConfig,
     client: LlmClient | None,
     *,
+    systemone: SystemOneClient | None = None,
     budgets: tuple[BudgetGuard, ...] = (),
     max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS,
     pricing: Pricing | None = None,
@@ -698,6 +1029,12 @@ def execute_arm(
     """
     if config.arm == "deterministic":
         return _deterministic_arm(ir, stage)
+    if config.arm in JEV_ARMS:
+        if client is None or systemone is None:
+            raise ValueError(f"the {config.arm} arm needs both an LLM client and a SystemOneClient")
+        return _hybrid_jev_arm(
+            ir, config, client, systemone, budgets, max_output_tokens, pricing, stage
+        )
     if config.arm not in RULE_FREE:
         if client is None:
             raise ValueError(f"the {config.arm} arm needs an LLM client")
