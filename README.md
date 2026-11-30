@@ -1,7 +1,5 @@
 # doc-extract-eval
 
-> **Work in Progress (Private Repository):** Currently under active build before public release. See [`docs/SPEC.md`](docs/SPEC.md) for the implementation contract and [`docs/BUILD_PLAN.md`](docs/BUILD_PLAN.md) for the phased build and release gates.
-
 Bounded-memory document extraction service (**FastAPI + Pydantic v2**) with explicit deterministic boundaries, deterministic citation verification, an auditable pre-registered evaluation harness, per-stage cost/latency API visibility, and OpenTelemetry tracing — built on 100% synthetic B2B procurement data.
 
 ## Quickstart
