@@ -7,6 +7,7 @@ case before anything reaches the transport.
 
 from __future__ import annotations
 
+import threading
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -58,21 +59,40 @@ def cost_usd(usage: Usage, pricing: Pricing) -> Decimal:
 
 @dataclass
 class BudgetGuard:
-    """A spend limit. A call is admitted only if spent + its worst case stays within it."""
+    """A spend limit. A call is admitted only if spent + in-flight + its worst case fits."""
 
     limit_usd: Decimal
     spent_usd: Decimal = field(default=Decimal(0))
+    _reserved_usd: Decimal = field(default=Decimal(0), init=False, repr=False, compare=False)
+    _lock: threading.Lock = field(
+        default_factory=threading.Lock, init=False, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         if not self.limit_usd.is_finite() or self.limit_usd < 0:
             raise ValueError("a budget is a finite non-negative Decimal")
 
     def admits(self, worst_case: Decimal) -> bool:
-        return self.spent_usd + worst_case <= self.limit_usd
+        with self._lock:
+            return self.spent_usd + self._reserved_usd + worst_case <= self.limit_usd
+
+    def try_reserve(self, worst_case: Decimal) -> bool:
+        with self._lock:
+            if self.spent_usd + self._reserved_usd + worst_case > self.limit_usd:
+                return False
+            self._reserved_usd += worst_case
+            return True
+
+    def settle(self, worst_case: Decimal, actual: Decimal) -> None:
+        with self._lock:
+            self._reserved_usd = max(self._reserved_usd - worst_case, Decimal(0))
+            self.spent_usd += actual
 
     def charge(self, usd: Decimal) -> None:
-        self.spent_usd += usd
+        with self._lock:
+            self.spent_usd += usd
 
     @property
     def remaining_usd(self) -> Decimal:
-        return max(self.limit_usd - self.spent_usd, Decimal(0))
+        with self._lock:
+            return max(self.limit_usd - self.spent_usd - self._reserved_usd, Decimal(0))

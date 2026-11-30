@@ -88,6 +88,12 @@ def _add_run(
         default=DEFAULT_REASON,
         help="sealed splits: why this evaluation looks at sealed data (the access log)",
     )
+    runner.add_argument(
+        "--workers",
+        type=int,
+        default=1,
+        help="concurrent live recording workers (default 1; replay is always serial)",
+    )
     return runner
 
 
@@ -281,6 +287,7 @@ def _run(args: argparse.Namespace) -> int:
             live=live,
             own_writes=writer.written,
             access=access,
+            workers=max(1, args.workers),
         )
     except CassetteMissError as error:
         print(f"run: {error}")

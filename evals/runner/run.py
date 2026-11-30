@@ -29,6 +29,7 @@ import json
 import re
 import time
 from collections.abc import Callable, Collection, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
@@ -449,6 +450,16 @@ def _check_sealed(
         )
 
 
+class _BorrowedTransport(httpx.BaseTransport):
+    """Forward requests to a shared transport without closing it when a worker client closes."""
+
+    def __init__(self, inner: httpx.BaseTransport) -> None:
+        self._inner = inner
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        return self._inner.handle_request(request)
+
+
 def _record(
     spec: RunSpec,
     cases: Sequence[Case],
@@ -457,31 +468,64 @@ def _record(
     path: Path,
     live: LiveProvider,
     max_usd: Decimal,
+    workers: int = 1,
 ) -> dict[tuple[str, str], ArmOutcome]:
     """Run the recording arms live, saving each new record to ``path``.
 
     One invocation guard bounds every call of every recording arm. Returns the
-    outcomes by (arm, package).
+    outcomes by (arm, package). When ``workers > 1``, the first package warms
+    the capability probe serially and the rest execute concurrently.
     """
     recorder = RecordingTransport(live.transport, cassette, entry.pricing, persist_to=path)
-    client = OpenAICompatibleClient(
-        transport=_ReplayOrRecord(ReplayTransport(cassette), recorder),
-        model=spec.model,
-        pricing=entry.pricing,
-        base_url=live.base_url,
-        api_key=live.api_key,
-        reasoning_effort=entry.reasoning_effort,
-        provider_model=entry.provider_model,
-        sleep=live.sleep,
-    )
+    transport = _ReplayOrRecord(ReplayTransport(cassette), recorder)
     invocation = BudgetGuard(max_usd)
+
+    def make_client() -> OpenAICompatibleClient:
+        return OpenAICompatibleClient(
+            transport=_BorrowedTransport(transport),
+            model=spec.model,
+            pricing=entry.pricing,
+            base_url=live.base_url,
+            api_key=live.api_key,
+            reasoning_effort=entry.reasoning_effort,
+            provider_model=entry.provider_model,
+            sleep=live.sleep,
+        )
+
     recorded: dict[tuple[str, str], ArmOutcome] = {}
+    if workers <= 1 or len(cases) <= 1:
+        client = make_client()
+        try:
+            for arm in spec.recording_arms:
+                config = spec.config(arm, "live", entry.pricing.sha)
+                for case in cases:
+                    recorded[(arm, case.package_id)] = execute_arm(
+                        case.ir, config, client, budgets=(invocation,), pricing=entry.pricing
+                    )
+        finally:
+            client.close()
+        return recorded
+
+    def run_case(arm: Arm, config: RunConfig, case: Case) -> tuple[str, str, ArmOutcome]:
+        worker_client = make_client()
+        try:
+            outcome = execute_arm(
+                case.ir, config, worker_client, budgets=(invocation,), pricing=entry.pricing
+            )
+            return arm, case.package_id, outcome
+        finally:
+            worker_client.close()
+
     for arm in spec.recording_arms:
         config = spec.config(arm, "live", entry.pricing.sha)
-        for case in cases:
-            recorded[(arm, case.package_id)] = execute_arm(
-                case.ir, config, client, budgets=(invocation,), pricing=entry.pricing
-            )
+        # Warm the capability probe serially on the first package so workers replay it.
+        a0, p0, o0 = run_case(arm, config, cases[0])
+        recorded[(a0, p0)] = o0
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(run_case, arm, config, case) for case in cases[1:]]
+            for fut in futures:
+                a_id, p_id, outcome = fut.result()
+                recorded[(a_id, p_id)] = outcome
     return recorded
 
 
@@ -586,6 +630,7 @@ def run_eval(
     own_writes: Collection[str] = (),
     access: SealedAccess | None = None,
     reproducing: bool = False,
+    workers: int = 1,
 ) -> EvalReport:
     """Run ``spec`` and return its stamped `EvalReport` (writing it is the caller's job).
 
@@ -614,7 +659,7 @@ def run_eval(
     if provider_mode == "live":
         assert live is not None
         assert max_usd is not None
-        recorded = _record(spec, cases, entry, cassette, path, live, max_usd)
+        recorded = _record(spec, cases, entry, cassette, path, live, max_usd, workers=workers)
     created = created_at or datetime.now(UTC)
     arms, runs, capabilities = _replay(spec, cases, entry, cassette, created)
     _check_record_replay(recorded, runs)

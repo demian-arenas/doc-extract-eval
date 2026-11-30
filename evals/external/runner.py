@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -293,6 +294,16 @@ def _load_cases(
     return loaded
 
 
+class _BorrowedTransport(httpx.BaseTransport):
+    """Forward requests to a shared transport without closing it when a worker client closes."""
+
+    def __init__(self, inner: httpx.BaseTransport) -> None:
+        self._inner = inner
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        return self._inner.handle_request(request)
+
+
 def _record_live(
     spec: ExternalRunSpec,
     cases: Sequence[
@@ -304,24 +315,33 @@ def _record_live(
     live: LiveProvider,
     max_usd: Decimal,
     max_output_tokens: int,
+    workers: int = 1,
 ) -> None:
     recorder = RecordingTransport(live.transport, cassette, entry.pricing, persist_to=cassette_path)
-    client = OpenAICompatibleClient(
-        transport=_ReplayOrRecord(ReplayTransport(cassette), recorder),
-        model=spec.model,
-        pricing=entry.pricing,
-        base_url=live.base_url,
-        api_key=live.api_key,
-        reasoning_effort=entry.reasoning_effort,
-        provider_model=entry.provider_model,
-        sleep=live.sleep,
-    )
+    transport = _ReplayOrRecord(ReplayTransport(cassette), recorder)
     invocation_guard = BudgetGuard(max_usd)
-    try:
-        for _doc, _pdf, _test, doc_ir, native_schema, wrapped_schema in cases:
+
+    def make_client() -> OpenAICompatibleClient:
+        return OpenAICompatibleClient(
+            transport=_BorrowedTransport(transport),
+            model=spec.model,
+            pricing=entry.pricing,
+            base_url=live.base_url,
+            api_key=live.api_key,
+            reasoning_effort=entry.reasoning_effort,
+            provider_model=entry.provider_model,
+            sleep=live.sleep,
+        )
+
+    def run_one(
+        item: tuple[ExternalDocEntry, Path, Path, DocumentIR, dict[str, Any], dict[str, JsonValue]],
+    ) -> None:
+        _doc, _pdf, _test, doc_ir, native_schema, wrapped_schema = item
+        worker_client = make_client()
+        try:
             doc_guard = BudgetGuard(spec.budget_usd)
             _execute_doc_call(
-                client,
+                worker_client,
                 doc_ir,
                 native_schema,
                 wrapped_schema,
@@ -330,8 +350,33 @@ def _record_live(
                 (doc_guard, invocation_guard),
                 max_output_tokens,
             )
-    finally:
-        client.close()
+        finally:
+            worker_client.close()
+
+    if workers <= 1 or len(cases) <= 1:
+        client = make_client()
+        try:
+            for _doc, _pdf, _test, doc_ir, native_schema, wrapped_schema in cases:
+                doc_guard = BudgetGuard(spec.budget_usd)
+                _execute_doc_call(
+                    client,
+                    doc_ir,
+                    native_schema,
+                    wrapped_schema,
+                    spec.framing,
+                    spec.repeat,
+                    (doc_guard, invocation_guard),
+                    max_output_tokens,
+                )
+        finally:
+            client.close()
+        return
+
+    run_one(cases[0])
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(run_one, item) for item in cases[1:]]
+        for fut in futures:
+            fut.result()
 
 
 def run_external(
@@ -350,6 +395,7 @@ def run_external(
     verify_pinned: bool = True,
     screen_first: bool = True,
     extract_pages: Callable[[bytes], tuple[str, ...]] | None = None,
+    workers: int = 1,
 ) -> ExternalRunSummary:
     """Run ``llm_only`` / ``llm_only_verified`` over ExtractBench and save unwrapped predictions."""
     if provider_mode == "live" and max_usd is None:
@@ -375,7 +421,15 @@ def run_external(
         assert live is not None
         assert max_usd is not None
         _record_live(
-            spec, cases, entry, cassette, resolved_cassette, live, max_usd, max_output_tokens
+            spec,
+            cases,
+            entry,
+            cassette,
+            resolved_cassette,
+            live,
+            max_usd,
+            max_output_tokens,
+            workers=workers,
         )
 
     schema_bytes = json.dumps(

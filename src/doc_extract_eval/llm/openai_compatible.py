@@ -187,61 +187,70 @@ class OpenAICompatibleClient:
     ) -> Exchange:
         content = canonical_json(body)
         worst = worst_case_usd(len(content), max_output_tokens, self.pricing)
-        if not all(guard.admits(worst) for guard in budgets):
-            return "budget_exceeded", None, None
-        attempt = 0
-        while True:
-            attempt += 1
-            request = self._http.build_request(
-                "POST",
-                CASSETTE_ENDPOINT,
-                content=content,
-                extensions={EXTENSION: {"repeat_index": repeat_index, "attempt": attempt}},
-            )
-            started = self._clock()
-            try:
-                response = self._http.send(request)
-            except ReplayedTransportError as exc:
-                return "provider_error", self._record(kind, None, exc.attempts, started), None
-            except httpx.TransportError as exc:
-                if is_terminal(classify(type(exc)), attempt):
-                    return "provider_error", self._record(kind, None, attempt, started), None
-                self._sleep(backoff_delay(attempt, self._rand()))
-                continue
-            replayed = response.extensions.get(ATTEMPTS_EXTENSION)
-            disposition = classify(response.status_code)
-            if disposition is Disposition.AUTH_ABORT:
-                raise ProviderAuthError(response.status_code)
-            if replayed is None and not is_terminal(disposition, attempt):
-                retry_after = parse_retry_after(response.headers.get("retry-after"))
-                self._sleep(backoff_delay(attempt, self._rand(), retry_after))
-                continue
-            try:
-                payload = cast(JsonValue, json.loads(response.content))
-            except ValueError:
-                payload = None
-            usage = self._usage(payload) if isinstance(payload, dict) else None
-            ok = disposition is Disposition.SUCCESS and isinstance(payload, dict)
-            if usage is not None:
-                cost = cost_usd(usage, self.pricing)
-            else:  # a success without usage is charged its worst case, so the guard stays hard
-                cost = worst if ok else Decimal(0)
-            for guard in budgets:
-                guard.charge(cost)
-            recorded = response.extensions.get(LATENCY_EXTENSION)
-            parsed = _message(payload)
-            record = self._record(
-                kind,
-                response.status_code,
-                replayed if isinstance(replayed, int) else attempt,
-                started,
-                usage=usage or ZERO_USAGE,
-                cost=cost,
-                recorded_ms=recorded if isinstance(recorded, int) else None,
-                model=payload.get("model") if isinstance(payload, dict) else None,
-                finish_reason=None if parsed is None else parsed[0],
-            )
-            return ("ok" if ok else "provider_error"), record, payload
+        reserved: list[BudgetGuard] = []
+        for guard in budgets:
+            if not guard.try_reserve(worst):
+                for prev in reserved:
+                    prev.settle(worst, Decimal(0))
+                return "budget_exceeded", None, None
+            reserved.append(guard)
+        actual_cost = Decimal(0)
+        try:
+            attempt = 0
+            while True:
+                attempt += 1
+                request = self._http.build_request(
+                    "POST",
+                    CASSETTE_ENDPOINT,
+                    content=content,
+                    extensions={EXTENSION: {"repeat_index": repeat_index, "attempt": attempt}},
+                )
+                started = self._clock()
+                try:
+                    response = self._http.send(request)
+                except ReplayedTransportError as exc:
+                    return "provider_error", self._record(kind, None, exc.attempts, started), None
+                except httpx.TransportError as exc:
+                    if is_terminal(classify(type(exc)), attempt):
+                        return "provider_error", self._record(kind, None, attempt, started), None
+                    self._sleep(backoff_delay(attempt, self._rand()))
+                    continue
+                replayed = response.extensions.get(ATTEMPTS_EXTENSION)
+                disposition = classify(response.status_code)
+                if disposition is Disposition.AUTH_ABORT:
+                    raise ProviderAuthError(response.status_code)
+                if replayed is None and not is_terminal(disposition, attempt):
+                    retry_after = parse_retry_after(response.headers.get("retry-after"))
+                    self._sleep(backoff_delay(attempt, self._rand(), retry_after))
+                    continue
+                try:
+                    payload = cast(JsonValue, json.loads(response.content))
+                except ValueError:
+                    payload = None
+                usage = self._usage(payload) if isinstance(payload, dict) else None
+                ok = disposition is Disposition.SUCCESS and isinstance(payload, dict)
+                if usage is not None:
+                    cost = cost_usd(usage, self.pricing)
+                else:  # a success without usage is charged its worst case, so the guard stays hard
+                    cost = worst if ok else Decimal(0)
+                actual_cost = cost
+                recorded = response.extensions.get(LATENCY_EXTENSION)
+                parsed = _message(payload)
+                record = self._record(
+                    kind,
+                    response.status_code,
+                    replayed if isinstance(replayed, int) else attempt,
+                    started,
+                    usage=usage or ZERO_USAGE,
+                    cost=cost,
+                    recorded_ms=recorded if isinstance(recorded, int) else None,
+                    model=payload.get("model") if isinstance(payload, dict) else None,
+                    finish_reason=None if parsed is None else parsed[0],
+                )
+                return ("ok" if ok else "provider_error"), record, payload
+        finally:
+            for guard in reserved:
+                guard.settle(worst, actual_cost)
 
     def _record(
         self,

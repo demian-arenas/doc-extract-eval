@@ -388,12 +388,8 @@ def test_external_run_requires_max_usd_for_live_and_scores_reproducible_false(
     tmp_path: Path,
 ) -> None:
     repo = Repo(tmp_path / "repo")
-    # Copy pricing + lock + external denylist into test repo
+    # Copy pricing + external denylist into test repo (Repo already seeds an unsealed lock).
     repo.write("evals/pricing.toml", (ROOT / "evals/pricing.toml").read_text(encoding="utf-8"))
-    repo.write(
-        "evals/preregistration.lock.json",
-        (ROOT / "evals/preregistration.lock.json").read_text(encoding="utf-8"),
-    )
     repo.write(
         "evals/external/screen_denylist.json",
         (ROOT / "evals/external/screen_denylist.json").read_text(encoding="utf-8"),

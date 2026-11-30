@@ -89,6 +89,7 @@ def add_parser(
     run_p.add_argument("--cassette", type=Path)
     run_p.add_argument("--out-dir", type=Path)
     run_p.add_argument("--skip-screen", action="store_true")
+    run_p.add_argument("--workers", type=int, default=1, help="concurrent live workers (default 1)")
 
     score_p = sub.add_parser(
         "score", help="score predictions or run gold self-check with official llama-extract-bench"
@@ -171,6 +172,7 @@ def run(args: argparse.Namespace) -> int:
                 max_usd=args.max_usd,
                 live=live,
                 screen_first=not args.skip_screen,
+                workers=max(1, args.workers),
             )
             print(
                 f"external run: {run_summary.report_id} ({run_summary.n_documents} docs, "

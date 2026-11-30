@@ -14,6 +14,7 @@ import gzip
 import json
 import os
 import tempfile
+import threading
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from datetime import UTC, datetime
@@ -76,6 +77,7 @@ class Cassette:
     """An in-memory set of records, at most one per key (the first one recorded wins)."""
 
     def __init__(self, records: Iterable[CassetteRecord] = ()) -> None:
+        self._lock = threading.RLock()
         self._records: dict[str, CassetteRecord] = {}
         for record in records:
             self.add(record)
@@ -92,19 +94,24 @@ class Cassette:
         body = record.request.get("body")
         if not isinstance(body, dict) or record.key != cassette_key(body, record.repeat_index):
             raise ValueError("cassette record key does not match its request body")
-        if record.key in self._records:
-            return False
-        self._records[record.key] = record
-        return True
+        with self._lock:
+            if record.key in self._records:
+                return False
+            self._records[record.key] = record
+            return True
 
     def get(self, key: str) -> CassetteRecord | None:
-        return self._records.get(key)
+        with self._lock:
+            return self._records.get(key)
 
     def __len__(self) -> int:
-        return len(self._records)
+        with self._lock:
+            return len(self._records)
 
     def __iter__(self) -> Iterator[CassetteRecord]:
-        return iter(self._records[key] for key in sorted(self._records))
+        with self._lock:
+            ordered = [self._records[key] for key in sorted(self._records)]
+        return iter(ordered)
 
     def dumps(self) -> bytes:
         lines = [
@@ -120,15 +127,18 @@ class Cassette:
         return gzip.compress(payload, compresslevel=9, mtime=0)
 
     def save(self, path: Path) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
-        try:
-            with os.fdopen(fd, "wb") as handle:
-                handle.write(self.dumps())
-            Path(tmp).replace(path)
-        except BaseException:
-            Path(tmp).unlink(missing_ok=True)
-            raise
+        with self._lock:
+            data = self.dumps()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
+            try:
+                with os.fdopen(fd, "wb") as handle:
+                    handle.write(data)
+                os.chmod(tmp, 0o644)
+                Path(tmp).replace(path)
+            except BaseException:
+                Path(tmp).unlink(missing_ok=True)
+                raise
 
 
 class ReplayTransport(httpx.BaseTransport):
