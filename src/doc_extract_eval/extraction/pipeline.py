@@ -778,6 +778,37 @@ def _plan_cost_jev(
     return cost
 
 
+def _run_chunked_row_units(
+    ir: DocumentIR,
+    extraction: Extraction,
+    config: RunConfig,
+    client: LlmClient,
+    row_units: tuple[gate.Unit, ...],
+    guards: tuple[BudgetGuard, ...],
+    max_output_tokens: int,
+    rows: _RowsCall,
+    outcomes: dict[str, UnitOutcome],
+) -> None:
+    """Proactively chunk Tier-1 sheets and Tier-2 rows at MAX_ROWS_PER_CALL and record outcomes."""
+    for chunk in chunk_row_units(extraction, row_units):
+        chunk_outcome = _jev_rows_request_call(
+            ir, config, client, chunk, 0, guards, max_output_tokens, rows
+        )
+        chunk_sheets = {req.sheet for req in chunk}
+        chunk_row_keys = {(req.sheet, r) for req in chunk for r in req.rows}
+        for unit in row_units:
+            if unit.tier == "sheet" and unit.sheet in chunk_sheets:
+                prev = outcomes.get(unit.unit_id)
+                if prev in (None, "sent"):
+                    outcomes[unit.unit_id] = chunk_outcome
+            elif (
+                unit.tier == "row"
+                and unit.sheet is not None
+                and any((unit.sheet, r) in chunk_row_keys for r in unit.rows)
+            ):
+                outcomes[unit.unit_id] = chunk_outcome
+
+
 def _hybrid_jev_arm(
     ir: DocumentIR,
     config: RunConfig,
@@ -856,23 +887,9 @@ def _hybrid_jev_arm(
     rows = _RowsCall()
     if row_units:
         # Piece 3A: proactive 25-row chunking across Tier-1 sheets and Tier-2 rows.
-        for chunk in chunk_row_units(extraction, row_units):
-            chunk_outcome = _jev_rows_request_call(
-                ir, config, client, chunk, 0, guards, max_output_tokens, rows
-            )
-            chunk_sheets = {req.sheet for req in chunk}
-            chunk_row_keys = {(req.sheet, r) for req in chunk for r in req.rows}
-            for unit in row_units:
-                if unit.tier == "sheet" and unit.sheet in chunk_sheets:
-                    prev = outcomes.get(unit.unit_id)
-                    if prev in (None, "sent"):
-                        outcomes[unit.unit_id] = chunk_outcome
-                elif (
-                    unit.tier == "row"
-                    and unit.sheet is not None
-                    and any((unit.sheet, r) in chunk_row_keys for r in unit.rows)
-                ):
-                    outcomes[unit.unit_id] = chunk_outcome
+        _run_chunked_row_units(
+            ir, extraction, config, client, row_units, guards, max_output_tokens, rows, outcomes
+        )
 
     whole = {u.sheet for u in row_units if u.tier == "sheet" and u.sheet is not None}
     # Piece 3B: visible-row anchor completeness check on Tier-1 sheets.
@@ -1037,23 +1054,9 @@ def _hybrid_chunked_arm(
     )
     rows = _RowsCall()
     if row_units:
-        for chunk in chunk_row_units(extraction, row_units):
-            chunk_outcome = _jev_rows_request_call(
-                ir, config, client, chunk, 0, guards, max_output_tokens, rows
-            )
-            chunk_sheets = {req.sheet for req in chunk}
-            chunk_row_keys = {(req.sheet, r) for req in chunk for r in req.rows}
-            for unit in row_units:
-                if unit.tier == "sheet" and unit.sheet in chunk_sheets:
-                    prev = outcomes.get(unit.unit_id)
-                    if prev in (None, "sent"):
-                        outcomes[unit.unit_id] = chunk_outcome
-                elif (
-                    unit.tier == "row"
-                    and unit.sheet is not None
-                    and any((unit.sheet, r) in chunk_row_keys for r in unit.rows)
-                ):
-                    outcomes[unit.unit_id] = chunk_outcome
+        _run_chunked_row_units(
+            ir, extraction, config, client, row_units, guards, max_output_tokens, rows, outcomes
+        )
 
     findings = list(_hidden_findings(ir))
     raw_items: Sequence[LineItem] = rows.items

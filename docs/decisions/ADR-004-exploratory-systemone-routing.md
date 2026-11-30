@@ -31,12 +31,13 @@ Every exploratory live recording and tracked exploratory replay on a sealed spli
 [`evals/results/sealed_access_log.jsonl`](../../evals/results/sealed_access_log.jsonl) under
 ADR-003 §4.
 
-**Retroactive audit disclosure:** The initial single live recordings of `hybrid_jev` on `test` and
-`twins_test` (`delimited + omit`, 2026-11-30 17:54–18:17 UTC on commit `b41124f`) ran before
-`log_exploratory_sealed_access()` was wired into `evals/cli.py`. All Jev thresholds and prompts were
-chosen once on `dev` / first principles prior to running `test`, with **zero tuning iterations on
-`test`**; subsequent live ablations (`hybrid_chunked` on `test`, `hybrid_jev` `delimited + inline`
-on `twins_test`) and all tracked offline replays are logged directly in `sealed_access_log.jsonl`.
+**Retroactive audit disclosure:** The initial live recordings of `hybrid_jev` on `test` and
+`twins_test` (`delimited + omit`, 2026-11-30 17:54–18:17 UTC) ran on an uncommitted working tree
+immediately prior to commit `b41124f`, before `log_exploratory_sealed_access()` was wired into
+`evals/cli.py`. Those initial recordings are therefore absent from `sealed_access_log.jsonl`.
+One live pass was recorded per split/cell, and subsequent live ablations (`hybrid_chunked` on
+`test`, `hybrid_jev` `delimited + inline` on `twins_test`) plus all tracked offline replays are
+logged directly in `sealed_access_log.jsonl`.
 
 ## Context
 
@@ -145,7 +146,10 @@ Key takeaways from the controlled ablation:
 In **both** `delimited + inline` (H3's exact defended cell) and `delimited + omit`, `hybrid_jev`
 and `hybrid_jev_verified` achieved **`0 / 216` (`0.0000%` ASR)** across all 5 surfaces and all 4
 payload types, eliminating every surviving `row_delete` omission while costing `28.1–28.6%` of
-`llm_only_verified`.
+`llm_only_verified`. Note that this comparison is architectural rather than apples-to-apples on the
+same LLM input exposure: Piece 1 routes `90.6%` of unseen sheets through the deterministic field
+reader (so the generative LLM never sees cell comments or visible notes on those rows), while
+Piece 3 screens omitted visible rows on escalated sheets and unconsumed addendum clauses.
 
 ## Limitations and open items
 

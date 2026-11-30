@@ -2,16 +2,22 @@
 
 Streaming OOXML scanner & document extraction service (**FastAPI + Pydantic v2**) with explicit deterministic boundaries, deterministic citation verification, an auditable pre-registered evaluation harness, per-stage cost/latency API visibility, and OpenTelemetry tracing — built on 100% synthetic B2B procurement data.
 
+**TL;DR (what the experiments actually found):**
+- **Pre-registered v1 (`test`, 72 sealed packages, `gpt-6-luna`):** 4 of 5 hypotheses were **falsified** (and H4 was stopped at the spend cap). Frozen `hybrid_verified` collapsed to `0.413` F1 (vs `0.933` for `llm_only`) because Tier-1 sheet escalation lacked 25-row chunking on unseen Dialect E; deterministic verification cut prompt-injection ASR by `-16.9 pp` (`H3a` confirmed), leaving `11/216` (`5.09%`) `row_delete` omissions (`H3b` missed by `0.09 pp`).
+- **Post-freeze exploratory v2 (`ADR-004`, not confirmatory):** isolating 25-row chunking alone (`hybrid_chunked_verified`) recovers `0.901` F1 at `$1.53 / 100` packages (`83%` of `llm_only`); adding System-1 routing (`typesafe/jev-1.14`, `hybrid_jev_verified`) reaches `0.930` F1 (`0.941` unverified) at `$0.53 / 100` (`28.5%` of `llm_only`) and `0/216` ASR on `twins_test`, at a row-precision trade-off (`0.955` vs `0.986`).
+- **Everything offline & auditable:** `make check` replays every synthetic result from committed cassettes (`verify-results`), verifies the pre-registration lock (`lock check`), and checks README/SVG drift at `$0` API cost.
+
 ## Quickstart
 
 Requires [`uv`](https://docs.astral.sh/uv/); Python 3.12 is pinned in `.python-version`.
 
 ```bash
 make setup   # locked environment + git pre-commit hook
-make demo    # offline, no API key: generates dev data, runs ingest, deterministic + replayed LLM extraction, dev frontier
+make demo    # offline, no API key: runs ingest, deterministic + replayed LLM extraction, dev frontier (temp dir)
+make data    # generates persistent dev packages under data/synthetic/generated/dev/
 ```
 
-The `dee` CLI and the HTTP API run the same extraction path (using any generated package after `make demo` or `make data`):
+The `dee` CLI and the HTTP API run the same extraction path (after `make data`):
 
 ```bash
 PKG=data/synthetic/generated/dev/dev-A-01
@@ -23,7 +29,7 @@ curl -F "files=@$PKG/quote.xlsx" -F "files=@$PKG/revision-1.txt" -F "files=@$PKG
   -F arm=deterministic http://127.0.0.1:8000/v1/extractions
 ```
 
-`POST /v1/extractions` returns `201` with a content-addressed `run_id` and a per-stage `cost` block; an identical repeat returns `200` with the stored run. Under `PROVIDER_MODE=deterministic`, omitting `arm` fails closed (`422`) because the default arm is `hybrid_verified`. Configuration, execution modes, concurrency & spend guards, and every error code are in [`docs/runbook.md`](docs/runbook.md).
+`POST /v1/extractions` returns `201` with a content-addressed `run_id` and a per-stage `cost` block; an identical repeat returns `200` with the stored run. Under `PROVIDER_MODE=deterministic`, omitting `arm` fails closed (`422`) because `DEFAULT_ARM` is `hybrid_verified`. Note that `hybrid_verified` is kept at the **frozen v1** implementation to preserve experimental reproducibility — it fails on unseen large multi-sheet layouts (`0.413` F1 on sealed `test`; use `arm=llm_only_verified` for unseen layouts under v1, or see [`ADR-004`](docs/decisions/ADR-004-exploratory-systemone-routing.md) for the exploratory v2 arms). Configuration, execution modes, concurrency & spend guards, and every error code are in [`docs/runbook.md`](docs/runbook.md).
 
 ## Architecture
 
@@ -238,8 +244,8 @@ make report  # re-render the generated README blocks from evals/results
 
 This repository was engineered with AI coding agents under human architectural direction, explicit
 pre-registered contracts ([`docs/SPEC.md`](docs/SPEC.md), [`docs/decisions/`](docs/decisions/)),
-mechanical CI gates (`make check`), and independent adversarial review. Every published number is
-generated from real runs and offline cassettes, never hand-edited.
+and mechanical CI gates (`make check`). Every published synthetic number is generated from real
+runs and offline cassettes, never hand-edited.
 
 ## License
 

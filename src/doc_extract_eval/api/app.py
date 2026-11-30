@@ -219,15 +219,15 @@ def create_app(
 
     @app.post("/v1/extractions")
     async def create_extraction(request: Request) -> Response:
-        form = await _form(request, settings.limits.max_upload_bytes)
-        try:
-            files, options = _parse(form)
-            async with extraction_semaphore:
+        async with extraction_semaphore:
+            form = await _form(request, settings.limits.max_upload_bytes)
+            try:
+                files, options = _parse(form)
                 run, created = await run_in_threadpool(
                     service.extract, files, options, span_name="POST /v1/extractions"
                 )
-        finally:
-            await form.close()
+            finally:
+                await form.close()
         headers = {"Location": f"/v1/extractions/{run.run_id}"}
         return Response(
             run.model_dump_json(),

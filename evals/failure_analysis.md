@@ -3,8 +3,9 @@
 This report diagnoses the observed failure modes from the committed evaluation artifacts in
 [`evals/results/`](results/) under the frozen pre-registration lock
 ([`evals/preregistration.lock.json`](preregistration.lock.json), `scorer_version = 1.2.0`,
-`N_final = 72`). Every metric below comes verbatim from committed reports; no frozen code,
-prompts, rules, or thresholds were modified after sealing `test`.
+`N_final = 72`). Every metric below comes verbatim from committed reports; no frozen v1 extraction
+rules, gate config, prompts, schemas, or recorded v1 cassettes were modified after sealing `test`
+(see the post-freeze `_llm_usd()` stage-cost aggregation fix note below).
 
 ## Summary of Pre-Registered Verdicts (M1 = `gpt-6-luna`)
 

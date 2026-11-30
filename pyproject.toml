@@ -1,7 +1,7 @@
 [project]
 name = "doc-extract-eval"
 version = "0.1.0"
-description = "Bounded-memory procurement document extraction with an auditable, pre-registered evaluation harness."
+description = "Streaming OOXML scanner and procurement document extraction with an auditable, pre-registered evaluation harness."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
