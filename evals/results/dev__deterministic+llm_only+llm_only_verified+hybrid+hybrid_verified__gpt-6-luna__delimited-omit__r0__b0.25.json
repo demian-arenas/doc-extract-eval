@@ -2710,10 +2710,10 @@
       "seed": 20261127
     },
     "cost_usd": "1.28257616",
-    "created_at": "2026-11-28T23:25:09.056275Z",
+    "created_at": "2026-11-30T21:25:12.813517Z",
     "dataset_manifest_sha": "6f9902018ed96ec3cf768f4d88ce5f16f817abbbf6dc106087b2536bee68be21",
     "gate_config_sha": "64f728a4b60237134a691b2e807bb694d6fa682ceaefbc8f808a6b171e97f64f",
-    "git_commit": "45bfd9ac5b0af9ad70b74b173cb748632fdad6eb",
+    "git_commit": "06f377bed2f531322595e674f23c20633886ffe8",
     "git_dirty": false,
     "latency_ms": {
       "max": 329135,

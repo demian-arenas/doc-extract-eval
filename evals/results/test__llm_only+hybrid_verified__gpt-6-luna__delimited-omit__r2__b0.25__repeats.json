@@ -95,17 +95,17 @@
           "break_even_vs_llm_only": [
             {
               "a_beats_b_when": "ratio_below",
-              "break_even_ratio": "0.017640",
+              "break_even_ratio": "0.017618",
               "c_review": "0.1"
             },
             {
               "a_beats_b_when": "ratio_below",
-              "break_even_ratio": "0.017239",
+              "break_even_ratio": "0.017235",
               "c_review": "0.5"
             },
             {
               "a_beats_b_when": "ratio_below",
-              "break_even_ratio": "0.017164",
+              "break_even_ratio": "0.017163",
               "c_review": "2"
             }
           ],
@@ -113,50 +113,50 @@
             {
               "c_error": "1",
               "c_review": "0.1",
-              "tcc_per_100_packages": "25294.507635"
+              "tcc_per_100_packages": "25294.555328"
             },
             {
               "c_error": "10",
               "c_review": "0.1",
-              "tcc_per_100_packages": "252319.507635"
+              "tcc_per_100_packages": "252319.555328"
             },
             {
               "c_error": "100",
               "c_review": "0.1",
-              "tcc_per_100_packages": "2522569.507635"
+              "tcc_per_100_packages": "2522569.555328"
             },
             {
               "c_error": "1",
               "c_review": "0.5",
-              "tcc_per_100_packages": "25571.174301"
+              "tcc_per_100_packages": "25571.221995"
             },
             {
               "c_error": "10",
               "c_review": "0.5",
-              "tcc_per_100_packages": "252596.174301"
+              "tcc_per_100_packages": "252596.221995"
             },
             {
               "c_error": "100",
               "c_review": "0.5",
-              "tcc_per_100_packages": "2522846.174301"
+              "tcc_per_100_packages": "2522846.221995"
             },
             {
               "c_error": "1",
               "c_review": "2",
-              "tcc_per_100_packages": "26608.674301"
+              "tcc_per_100_packages": "26608.721995"
             },
             {
               "c_error": "10",
               "c_review": "2",
-              "tcc_per_100_packages": "253633.674301"
+              "tcc_per_100_packages": "253633.721995"
             },
             {
               "c_error": "100",
               "c_review": "2",
-              "tcc_per_100_packages": "2523883.674301"
+              "tcc_per_100_packages": "2523883.721995"
             }
           ],
-          "llm_usd": "0.04091617",
+          "llm_usd": "0.04663937",
           "undetected_errors": 3027
         },
         "cost": {
@@ -172,7 +172,7 @@
             "recorded"
           ],
           "llm_calls": 30,
-          "llm_usd": "0.04091617",
+          "llm_usd": "0.04663937",
           "prompt_tokens": 106297,
           "reasoning_tokens": 6414,
           "usd_per_100_packages": "0.388661",
@@ -211,7 +211,7 @@
               "downgraded_correct": 0,
               "fn": 1222,
               "fp": 0,
-              "llm_usd": "0.00037984",
+              "llm_usd": "0.00082864",
               "tp": 0
             },
             "test-E-02": {
@@ -223,7 +223,7 @@
               "downgraded_correct": 0,
               "fn": 769,
               "fp": 0,
-              "llm_usd": "0.00030095",
+              "llm_usd": "0.00102845",
               "tp": 0
             },
             "test-E-03": {
@@ -235,7 +235,7 @@
               "downgraded_correct": 0,
               "fn": 753,
               "fp": 0,
-              "llm_usd": "0.00039154",
+              "llm_usd": "0.00081914",
               "tp": 0
             },
             "test-F-01": {
@@ -247,7 +247,7 @@
               "downgraded_correct": 0,
               "fn": 7,
               "fp": 32,
-              "llm_usd": "0.00592667",
+              "llm_usd": "0.00633557",
               "tp": 148
             },
             "test-F-02": {
@@ -259,7 +259,7 @@
               "downgraded_correct": 0,
               "fn": 12,
               "fp": 15,
-              "llm_usd": "0.0059841",
+              "llm_usd": "0.00660837",
               "tp": 164
             },
             "test-F-03": {
@@ -271,7 +271,7 @@
               "downgraded_correct": 0,
               "fn": 8,
               "fp": 27,
-              "llm_usd": "0.00588511",
+              "llm_usd": "0.00619752",
               "tp": 152
             },
             "test-G-01": {
@@ -283,7 +283,7 @@
               "downgraded_correct": 0,
               "fn": 47,
               "fp": 34,
-              "llm_usd": "0.00559319",
+              "llm_usd": "0.00581930",
               "tp": 94
             },
             "test-G-02": {
@@ -295,7 +295,7 @@
               "downgraded_correct": 0,
               "fn": 43,
               "fp": 45,
-              "llm_usd": "0.00560558",
+              "llm_usd": "0.00623068",
               "tp": 119
             },
             "test-G-03": {
@@ -307,7 +307,7 @@
               "downgraded_correct": 0,
               "fn": 39,
               "fp": 35,
-              "llm_usd": "0.00557122",
+              "llm_usd": "0.00581488",
               "tp": 107
             },
             "test-H-01": {
@@ -319,7 +319,7 @@
               "downgraded_correct": 0,
               "fn": 6,
               "fp": 30,
-              "llm_usd": "0.00167336",
+              "llm_usd": "0.00190435",
               "tp": 135
             },
             "test-H-02": {
@@ -331,7 +331,7 @@
               "downgraded_correct": 0,
               "fn": 12,
               "fp": 14,
-              "llm_usd": "0.00173582",
+              "llm_usd": "0.00262616",
               "tp": 150
             },
             "test-H-03": {
@@ -343,7 +343,7 @@
               "downgraded_correct": 0,
               "fn": 8,
               "fp": 25,
-              "llm_usd": "0.00186879",
+              "llm_usd": "0.00242631",
               "tp": 138
             }
           },
@@ -1292,10 +1292,10 @@
       "seed": 20261127
     },
     "cost_usd": "0.22204564",
-    "created_at": "2026-11-30T16:21:19.542417Z",
+    "created_at": "2026-11-30T21:25:52.842613Z",
     "dataset_manifest_sha": "6fd66256f3ed8844d4b0b675b77fe27e8e3792843880ccc6967e5465ab1f4d09",
     "gate_config_sha": "64f728a4b60237134a691b2e807bb694d6fa682ceaefbc8f808a6b171e97f64f",
-    "git_commit": "e858fe65de0e012d518753fb021140bb23ba9739",
+    "git_commit": "06f377bed2f531322595e674f23c20633886ffe8",
     "git_dirty": false,
     "latency_ms": {
       "max": 504517,

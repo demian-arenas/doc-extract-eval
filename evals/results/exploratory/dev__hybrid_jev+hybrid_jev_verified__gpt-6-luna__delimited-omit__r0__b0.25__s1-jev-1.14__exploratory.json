@@ -96,50 +96,50 @@
             {
               "c_error": "1",
               "c_review": "0.1",
-              "tcc_per_100_packages": "351.956522"
+              "tcc_per_100_packages": "352.009843"
             },
             {
               "c_error": "10",
               "c_review": "0.1",
-              "tcc_per_100_packages": "2376.956522"
+              "tcc_per_100_packages": "2377.009843"
             },
             {
               "c_error": "100",
               "c_review": "0.1",
-              "tcc_per_100_packages": "22626.956522"
+              "tcc_per_100_packages": "22627.009843"
             },
             {
               "c_error": "1",
               "c_review": "0.5",
-              "tcc_per_100_packages": "859.456522"
+              "tcc_per_100_packages": "859.509843"
             },
             {
               "c_error": "10",
               "c_review": "0.5",
-              "tcc_per_100_packages": "2884.456522"
+              "tcc_per_100_packages": "2884.509843"
             },
             {
               "c_error": "100",
               "c_review": "0.5",
-              "tcc_per_100_packages": "23134.456522"
+              "tcc_per_100_packages": "23134.509843"
             },
             {
               "c_error": "1",
               "c_review": "2",
-              "tcc_per_100_packages": "2762.581522"
+              "tcc_per_100_packages": "2762.634843"
             },
             {
               "c_error": "10",
               "c_review": "2",
-              "tcc_per_100_packages": "4787.581522"
+              "tcc_per_100_packages": "4787.634843"
             },
             {
               "c_error": "100",
               "c_review": "2",
-              "tcc_per_100_packages": "25037.581522"
+              "tcc_per_100_packages": "25037.634843"
             }
           ],
-          "llm_usd": "0.03913052",
+          "llm_usd": "0.064724690",
           "undetected_errors": 108
         },
         "cost": {
@@ -155,7 +155,7 @@
             "recorded"
           ],
           "llm_calls": 287,
-          "llm_usd": "0.03913052",
+          "llm_usd": "0.064724690",
           "prompt_tokens": 720060,
           "reasoning_tokens": 10927,
           "usd_per_100_packages": "0.134843",
@@ -632,50 +632,50 @@
             {
               "c_error": "1",
               "c_review": "0.1",
-              "tcc_per_100_packages": "350.081522"
+              "tcc_per_100_packages": "350.134843"
             },
             {
               "c_error": "10",
               "c_review": "0.1",
-              "tcc_per_100_packages": "2356.331522"
+              "tcc_per_100_packages": "2356.384843"
             },
             {
               "c_error": "100",
               "c_review": "0.1",
-              "tcc_per_100_packages": "22418.831522"
+              "tcc_per_100_packages": "22418.884843"
             },
             {
               "c_error": "1",
               "c_review": "0.5",
-              "tcc_per_100_packages": "858.414855"
+              "tcc_per_100_packages": "858.468176"
             },
             {
               "c_error": "10",
               "c_review": "0.5",
-              "tcc_per_100_packages": "2864.664855"
+              "tcc_per_100_packages": "2864.718176"
             },
             {
               "c_error": "100",
               "c_review": "0.5",
-              "tcc_per_100_packages": "22927.164855"
+              "tcc_per_100_packages": "22927.218176"
             },
             {
               "c_error": "1",
               "c_review": "2",
-              "tcc_per_100_packages": "2764.664855"
+              "tcc_per_100_packages": "2764.718176"
             },
             {
               "c_error": "10",
               "c_review": "2",
-              "tcc_per_100_packages": "4770.914855"
+              "tcc_per_100_packages": "4770.968176"
             },
             {
               "c_error": "100",
               "c_review": "2",
-              "tcc_per_100_packages": "24833.414855"
+              "tcc_per_100_packages": "24833.468176"
             }
           ],
-          "llm_usd": "0.03913052",
+          "llm_usd": "0.064724690",
           "undetected_errors": 107
         },
         "cost": {
@@ -691,7 +691,7 @@
             "recorded"
           ],
           "llm_calls": 287,
-          "llm_usd": "0.03913052",
+          "llm_usd": "0.064724690",
           "prompt_tokens": 720060,
           "reasoning_tokens": 10927,
           "usd_per_100_packages": "0.134843",
@@ -1084,10 +1084,10 @@
       "seed": 20261127
     },
     "cost_usd": "0.12944938",
-    "created_at": "2026-11-30T18:21:57.123108Z",
+    "created_at": "2026-11-30T21:26:00.483917Z",
     "dataset_manifest_sha": "6f9902018ed96ec3cf768f4d88ce5f16f817abbbf6dc106087b2536bee68be21",
     "gate_config_sha": "64f728a4b60237134a691b2e807bb694d6fa682ceaefbc8f808a6b171e97f64f",
-    "git_commit": "79548cf6e2d3d82d99413aa93d4c0bfc4bce447e",
+    "git_commit": "06f377bed2f531322595e674f23c20633886ffe8",
     "git_dirty": false,
     "latency_ms": {
       "max": 24560,

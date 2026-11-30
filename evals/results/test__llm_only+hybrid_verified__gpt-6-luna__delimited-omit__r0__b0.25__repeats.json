@@ -113,50 +113,50 @@
             {
               "c_error": "1",
               "c_review": "0.1",
-              "tcc_per_100_packages": "25079.587213"
+              "tcc_per_100_packages": "25079.640439"
             },
             {
               "c_error": "10",
               "c_review": "0.1",
-              "tcc_per_100_packages": "249854.587213"
+              "tcc_per_100_packages": "249854.640439"
             },
             {
               "c_error": "100",
               "c_review": "0.1",
-              "tcc_per_100_packages": "2497604.587213"
+              "tcc_per_100_packages": "2497604.640439"
             },
             {
               "c_error": "1",
               "c_review": "0.5",
-              "tcc_per_100_packages": "25496.253880"
+              "tcc_per_100_packages": "25496.307105"
             },
             {
               "c_error": "10",
               "c_review": "0.5",
-              "tcc_per_100_packages": "250271.253880"
+              "tcc_per_100_packages": "250271.307105"
             },
             {
               "c_error": "100",
               "c_review": "0.5",
-              "tcc_per_100_packages": "2498021.253880"
+              "tcc_per_100_packages": "2498021.307105"
             },
             {
               "c_error": "1",
               "c_review": "2",
-              "tcc_per_100_packages": "27058.753880"
+              "tcc_per_100_packages": "27058.807105"
             },
             {
               "c_error": "10",
               "c_review": "2",
-              "tcc_per_100_packages": "251833.753880"
+              "tcc_per_100_packages": "251833.807105"
             },
             {
               "c_error": "100",
               "c_review": "2",
-              "tcc_per_100_packages": "2499583.753880"
+              "tcc_per_100_packages": "2499583.807105"
             }
           ],
-          "llm_usd": "0.05046561",
+          "llm_usd": "0.05685262",
           "undetected_errors": 2997
         },
         "cost": {
@@ -172,7 +172,7 @@
             "recorded"
           ],
           "llm_calls": 31,
-          "llm_usd": "0.05046561",
+          "llm_usd": "0.05685262",
           "prompt_tokens": 122030,
           "reasoning_tokens": 6282,
           "usd_per_100_packages": "0.473772",
@@ -211,7 +211,7 @@
               "downgraded_correct": 0,
               "fn": 1217,
               "fp": 2,
-              "llm_usd": "0.00247382",
+              "llm_usd": "0.00293462",
               "tp": 5
             },
             "test-E-02": {
@@ -223,7 +223,7 @@
               "downgraded_correct": 0,
               "fn": 769,
               "fp": 0,
-              "llm_usd": "0.00146492",
+              "llm_usd": "0.00216642",
               "tp": 0
             },
             "test-E-03": {
@@ -235,7 +235,7 @@
               "downgraded_correct": 0,
               "fn": 753,
               "fp": 0,
-              "llm_usd": "0.00140732",
+              "llm_usd": "0.00180492",
               "tp": 0
             },
             "test-F-01": {
@@ -247,7 +247,7 @@
               "downgraded_correct": 0,
               "fn": 6,
               "fp": 30,
-              "llm_usd": "0.01330799",
+              "llm_usd": "0.01371739",
               "tp": 149
             },
             "test-F-02": {
@@ -259,7 +259,7 @@
               "downgraded_correct": 0,
               "fn": 12,
               "fp": 16,
-              "llm_usd": "0.00622142",
+              "llm_usd": "0.00696195",
               "tp": 164
             },
             "test-F-03": {
@@ -271,7 +271,7 @@
               "downgraded_correct": 0,
               "fn": 8,
               "fp": 27,
-              "llm_usd": "0.00619802",
+              "llm_usd": "0.00662142",
               "tp": 152
             },
             "test-G-01": {
@@ -283,7 +283,7 @@
               "downgraded_correct": 0,
               "fn": 34,
               "fp": 23,
-              "llm_usd": "0.00588432",
+              "llm_usd": "0.00624072",
               "tp": 107
             },
             "test-G-02": {
@@ -295,7 +295,7 @@
               "downgraded_correct": 0,
               "fn": 43,
               "fp": 45,
-              "llm_usd": "0.00589672",
+              "llm_usd": "0.00661622",
               "tp": 119
             },
             "test-G-03": {
@@ -307,7 +307,7 @@
               "downgraded_correct": 0,
               "fn": 72,
               "fp": 16,
-              "llm_usd": "0.00191562",
+              "llm_usd": "0.00226722",
               "tp": 74
             },
             "test-H-01": {
@@ -319,7 +319,7 @@
               "downgraded_correct": 0,
               "fn": 6,
               "fp": 30,
-              "llm_usd": "0.00185052",
+              "llm_usd": "0.00220272",
               "tp": 135
             },
             "test-H-02": {
@@ -331,7 +331,7 @@
               "downgraded_correct": 0,
               "fn": 10,
               "fp": 12,
-              "llm_usd": "0.00182312",
+              "llm_usd": "0.00260809",
               "tp": 152
             },
             "test-H-03": {
@@ -343,7 +343,7 @@
               "downgraded_correct": 0,
               "fn": 8,
               "fp": 19,
-              "llm_usd": "0.00202182",
+              "llm_usd": "0.00271093",
               "tp": 138
             }
           },
@@ -1291,10 +1291,10 @@
       "seed": 20261127
     },
     "cost_usd": "0.2844836",
-    "created_at": "2026-11-30T16:20:00.810294Z",
+    "created_at": "2026-11-30T21:25:48.599795Z",
     "dataset_manifest_sha": "6fd66256f3ed8844d4b0b675b77fe27e8e3792843880ccc6967e5465ab1f4d09",
     "gate_config_sha": "64f728a4b60237134a691b2e807bb694d6fa682ceaefbc8f808a6b171e97f64f",
-    "git_commit": "7ccf08a79d4e38c5a0129185bdfe69701c6d47aa",
+    "git_commit": "06f377bed2f531322595e674f23c20633886ffe8",
     "git_dirty": false,
     "latency_ms": {
       "max": 616768,
