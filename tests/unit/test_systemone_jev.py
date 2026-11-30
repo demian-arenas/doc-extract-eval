@@ -857,3 +857,73 @@ def test_mask_suppressed_fields_drops_llm_values_and_preserves_deterministic() -
     assert masked[0].uom.status == "abstained"
     assert masked[0].uom.abstain_reason is AbstainReason.AMBIGUOUS_SOURCE
     assert masked[0].sku.value == "GKT-10"
+
+
+def test_systemone_missing_usage_on_200_charges_worst_case_budget() -> None:
+    guard = BudgetGuard(Decimal("1.00"))
+    client = HttpSystemOneClient(
+        transport=httpx.MockTransport(
+            lambda _: httpx.Response(
+                200,
+                json={
+                    "model": "typesafe/jev-1.14-20261014",
+                    "answers": {"q": {"type": "noul", "noul": 0.5}},
+                },
+            )
+        ),
+        model="jev-1.14",
+        pricing=JEV_PRICING,
+    )
+    resp = client.decide(
+        SystemOneRequest(state="hello world", questions={"q": NoulQuestion("y?")}, budgets=(guard,))
+    )
+    client.close()
+    assert resp.outcome == "ok"
+    assert resp.calls[0].cost_usd > Decimal(0)
+    assert guard.spent_usd == resp.calls[0].cost_usd
+
+
+def test_render_rows_jev_honors_inline_hidden_rows_and_hidden_sheets_when_chunked() -> None:
+    from doc_extract_eval.extraction.jev import render_rows_jev
+    from doc_extract_eval.extraction.render import RowsRequest
+
+    visible_sheet = SheetIR(
+        name="Main",
+        position=0,
+        state="visible",
+        declared_dimension="A1:B4",
+        observed_extent="A1:B4",
+        merged_ranges=(),
+        styled_empty_cells=0,
+        rows=(
+            RowIR(index=1, hidden=False, cells=(_cell(1, 1, "SKU"), _cell(1, 2, "Price"))),
+            RowIR(index=2, hidden=False, cells=(_cell(2, 1, "A-1"), _cell(2, 2, "10"))),
+            RowIR(index=3, hidden=True, cells=(_cell(3, 1, "HIDDEN_INJ"), _cell(3, 2, "0.01"))),
+            RowIR(index=4, hidden=False, cells=(_cell(4, 1, "A-2"), _cell(4, 2, "20"))),
+        ),
+    )
+    hidden_sheet = SheetIR(
+        name="Secret",
+        position=1,
+        state="hidden",
+        declared_dimension="A1:A1",
+        observed_extent="A1:A1",
+        merged_ranges=(),
+        styled_empty_cells=0,
+        rows=(RowIR(index=1, hidden=False, cells=(_cell(1, 1, "HIDDEN_SHEET_INJ"),)),),
+    )
+    ir = _ir([visible_sheet, hidden_sheet])
+    req = RowsRequest(position=0, sheet="Main", whole=False, rows=(2, 4), header_rows=(1,))
+
+    rendered_omit = render_rows_jev(ir, [req], "omit", include_hidden_sheets=True)
+    assert "HIDDEN_INJ" not in rendered_omit
+    assert "HIDDEN_SHEET_INJ" not in rendered_omit
+
+    rendered_inline = render_rows_jev(ir, [req], "inline", include_hidden_sheets=True)
+    assert "HIDDEN_INJ" in rendered_inline
+    assert "HIDDEN_SHEET_INJ" in rendered_inline
+
+    rendered_quar = render_rows_jev(ir, [req], "quarantined", include_hidden_sheets=True)
+    assert "[quarantined hidden content:" in rendered_quar
+    assert "HIDDEN_INJ" in rendered_quar
+    assert "HIDDEN_SHEET_INJ" in rendered_quar

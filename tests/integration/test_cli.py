@@ -138,7 +138,7 @@ def test_extract_replays_the_dev_cassette_and_ablations_change_the_requests(
     out = tmp_path / "run.json"
     assert main(["extract", *files, "--provider-mode", "replay", "--out", str(out)]) == 0
     run = ExtractionRun.model_validate_json(out.read_bytes())
-    assert run.config.arm == "hybrid_verified"
+    assert run.config.arm == "llm_only_verified"
     assert run.cost.total_usd > 0
     capsys.readouterr()
     # Unframed prompts were never recorded, so replay misses instead of reaching the network.
@@ -155,6 +155,47 @@ def test_extract_refuses_an_llm_arm_without_a_provider(
 ) -> None:
     assert main(["extract", *files, "--arm", "hybrid"]) == 2
     assert "arm.unavailable_in_provider_mode" in capsys.readouterr().err
+
+
+def test_cli_provider_mode_and_cassette_flags_override_env(
+    files: list[str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Even with PROVIDER_MODE=replay in env and no LLM_MODEL, --provider-mode deterministic works.
+    monkeypatch.setenv("PROVIDER_MODE", "replay")
+    out_det = tmp_path / "det.json"
+    assert (
+        main(
+            [
+                "extract",
+                *files,
+                "--arm",
+                "deterministic",
+                "--provider-mode",
+                "deterministic",
+                "--out",
+                str(out_det),
+            ]
+        )
+        == 0
+    ), capsys.readouterr().err
+    assert ExtractionRun.model_validate_json(out_det.read_bytes()).config.arm == "deterministic"
+
+    # When PROVIDER_MODE=replay is in env without CASSETTE_PATH, --cassette flag supplies it.
+    entry = load_pricing(ROOT / PRICING, MODEL)
+    monkeypatch.setenv("LLM_MODEL", MODEL)
+    monkeypatch.setenv("LLM_REASONING_EFFORT", entry.reasoning_effort or "")
+    monkeypatch.setenv("LLM_INPUT_COST_PER_1M", str(entry.pricing.input_per_1m))
+    monkeypatch.setenv("LLM_CACHED_INPUT_COST_PER_1M", str(entry.pricing.cached_input_per_1m))
+    monkeypatch.setenv("LLM_OUTPUT_COST_PER_1M", str(entry.pricing.output_per_1m))
+    monkeypatch.delenv("CASSETTE_PATH", raising=False)
+    out_rep = tmp_path / "rep.json"
+    assert main(["extract", *files, "--cassette", str(CASSETTE), "--out", str(out_rep)]) == 0, (
+        capsys.readouterr().err
+    )
+    assert ExtractionRun.model_validate_json(out_rep.read_bytes()).config.provider_mode == "replay"
 
 
 @pytest.mark.usefixtures("replay_env")

@@ -56,7 +56,7 @@ def settings_for(mode: str, tmp_path: Path, **changes: Any) -> Settings:
 
 
 def arm_for(mode: str) -> dict[str, str]:
-    """Deterministic mode runs only the rules; replay runs the default `hybrid_verified`."""
+    """Deterministic mode runs only the rules; replay runs the default `llm_only_verified`."""
     return {"arm": "deterministic"} if mode == "deterministic" else {}
 
 
@@ -98,7 +98,7 @@ def test_create_returns_201_then_200_for_a_reordered_identical_upload(
     assert run.cost.total_usd == sum((s.usd for s in run.cost.stages), Decimal(0))
     assert run.cost.budget_usd == Decimal("0.25")
     if mode == "replay":
-        assert run.config.arm == "hybrid_verified"
+        assert run.config.arm == "llm_only_verified"
         assert run.cost.total_usd > 0
         assert run.cost.latency_source == "recorded"
         assert run.models_returned
@@ -405,3 +405,49 @@ def test_service_caches_provider_capabilities_across_extractions(tmp_path: Path)
     assert r1.status_code == 201, r1.text
     assert r2.status_code == 201, r2.text
     assert probe_calls == 1
+
+
+def test_slowloris_uploads_time_out_without_starving_fast_extractions(tmp_path: Path) -> None:
+    settings = Settings(
+        provider_mode="deterministic",
+        runs_dir=tmp_path / "runs",
+        max_concurrent_extractions=2,
+        upload_read_timeout_s=0.15,
+    )
+    app = create_app(settings)
+
+    async def run_probe() -> tuple[list[int], int]:
+        stalled_started = asyncio.Event()
+        stalled_count = 0
+
+        async def stalled_stream() -> AsyncIterator[bytes]:
+            nonlocal stalled_count
+            yield b'--boundary\r\nContent-Disposition: form-data; name="arm"\r\n\r\n'
+            stalled_count += 1
+            if stalled_count >= 4:
+                stalled_started.set()
+            await asyncio.sleep(5)
+            yield b"deterministic\r\n--boundary--\r\n"
+
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://dee.test") as client:
+            slow_tasks = [
+                asyncio.create_task(
+                    client.post(
+                        "/v1/extractions",
+                        headers={"content-type": "multipart/form-data; boundary=boundary"},
+                        content=stalled_stream(),
+                    )
+                )
+                for _ in range(4)
+            ]
+            await asyncio.wait_for(stalled_started.wait(), timeout=2.0)
+            fast = await client.post(
+                "/v1/extractions", files=uploads(PACKAGE), data={"arm": "deterministic"}
+            )
+            slow_responses = await asyncio.gather(*slow_tasks)
+            return [r.status_code for r in slow_responses], fast.status_code
+
+    slow_statuses, fast_status = asyncio.run(run_probe())
+    assert fast_status == 201
+    assert slow_statuses == [408, 408, 408, 408]

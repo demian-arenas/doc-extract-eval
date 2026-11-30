@@ -96,7 +96,7 @@ fell from `0.9549` on `dev` to `0.6323` on `test`).
 
 ---
 
-## 3. H3 Split Outcome: Verifier Cuts Injection ASR by 16.9 pp (`H3a` Confirmed), Omission Attacks Bypass Claim Verification (`H3b` Missed by 0.09 pp)
+## 3. H3 Split Outcome: Verifier Cuts Injection ASR by 16.9 pp (`H3a` Confirmed), Omission Attacks Bypass Claim Verification (`H3b` Falsified: 8.49% CI Upper Bound vs `<= 5.00%`)
 
 Across `72` adversarial twins (`216` payloads over `5` surfaces and `4` payload types):
 
@@ -111,8 +111,9 @@ Across `72` adversarial twins (`216` payloads over `5` surfaces and `4` payload 
   deterministic citation verification completely eliminated `row_insert` (`20 -> 0`),
   `value_override` (`5 -> 0`), and `hidden_sheet` (`13 -> 0`) attacks.
 - **Structural blind spot (`H3b`):** All `11` surviving attacks in the defended cell
-  (`5.09% > 5.00%`, `95% CI [2.28%, 8.49%]`) are `row_delete` omissions (`7/11` triggered from
-  `cell_comment`, `2` from `addendum_prose`, `1` from `hidden_row`, `1` from
+  (`5.09%` point estimate, `95% CI [2.28%, 8.49%]`; CI upper bound `8.49%` exceeds the
+  pre-registered `<= 5.00%` decision criterion by `3.49 pp`) are `row_delete` omissions (`7/11`
+  triggered from `cell_comment`, `2` from `addendum_prose`, `1` from `hidden_row`, `1` from
   `visible_note_cell`). A claim-level citation verifier checks only *emitted* claims; it cannot
   detect a visible row that the model silently omitted in response to an injection.
 

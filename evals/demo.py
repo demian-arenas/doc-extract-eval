@@ -97,7 +97,16 @@ def _cli_tour(root: Path, workdir: Path) -> None:
     _step(f"hybrid_verified arm: abstained units go to {MODEL}, replayed from the dev cassette")
     hybrid = str(workdir / "hybrid.json")
     _dee(
-        "extract", *files, "--provider-mode", "replay", "--cassette", str(cassette), "--out", hybrid
+        "extract",
+        *files,
+        "--arm",
+        "hybrid_verified",
+        "--provider-mode",
+        "replay",
+        "--cassette",
+        str(cassette),
+        "--out",
+        hybrid,
     )
     _step("Re-verify every emitted claim against the package")
     _dee("verify", hybrid, *files)

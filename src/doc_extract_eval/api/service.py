@@ -48,7 +48,7 @@ from doc_extract_eval.telemetry import LOGGER, RunSpans, TracedLlmClient, error_
 from .settings import ARMS, Settings
 
 log = logging.getLogger(f"{LOGGER}.service")
-DEFAULT_ARM: Final[Arm] = "hybrid_verified"
+DEFAULT_ARM: Final[Arm] = "llm_only_verified"
 
 
 class RequestInvalidError(ValueError):
@@ -57,6 +57,14 @@ class RequestInvalidError(ValueError):
 
     def __init__(self, message: str) -> None:
         super().__init__(f"{self.code}: {message}")
+
+
+class RequestTimeoutError(ValueError):
+    code: Final = "request.timeout"
+    http_status: Final = 408
+
+    def __init__(self, timeout_s: float) -> None:
+        super().__init__(f"{self.code}: upload did not complete within {timeout_s:g}s")
 
 
 class RequestTooLargeError(ValueError):

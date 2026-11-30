@@ -227,6 +227,7 @@ FindingKind = Literal[
     "dimension_mismatch",
     "hidden_sheet",
     "hidden_rows",
+    "hidden_columns",
     "comments_present",
     "uncached_formulas",
     "styled_empty_bloat",

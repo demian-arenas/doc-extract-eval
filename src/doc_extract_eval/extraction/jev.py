@@ -854,6 +854,7 @@ def render_rows_jev(
     hidden: HiddenRendering,
     *,
     strip_comments: bool = False,
+    include_hidden_sheets: bool = False,
 ) -> str:
     """Render rows for System 2, optionally stripping untrusted cell comments on recovery."""
     workbook = ir.workbook
@@ -887,10 +888,41 @@ def render_rows_jev(
                 for index in request.header_rows:
                     lines.extend(emit(by_index[index]))
                 lines.append("[end header rows]")
-            for index in request.rows:
-                lines.extend(emit(by_index[index]))
+            if hidden == "omit" or not request.rows:
+                for index in request.rows:
+                    lines.extend(emit(by_index[index]))
+            else:
+                # Honor hidden="inline" / "quarantined" on chunked sheets as well as whole sheets.
+                visible_indices = [r.index for r in sheet.rows if not r.hidden]
+                requested_set = set(request.rows)
+                first_req, last_req = request.rows[0], request.rows[-1]
+                pos = visible_indices.index(first_req) if first_req in visible_indices else 0
+                lo = 0 if pos == 0 else visible_indices[pos - 1] + 1
+                hi = 10**9 if visible_indices and last_req == visible_indices[-1] else last_req
+                hidden_rows = []
+                for row in sheet.rows:
+                    if row.index in requested_set:
+                        lines.extend(emit(row))
+                    elif row.hidden and lo <= row.index <= hi:
+                        if hidden == "inline":
+                            lines.extend(emit(row))
+                        else:
+                            hidden_rows.extend(emit(row))
+                if hidden_rows:
+                    quarantine.append(f"[sheet {_q(sheet.name)}] hidden rows")
+                    quarantine.extend(hidden_rows)
         if sheet.merged_ranges:
             lines.append(f"[merged {_q(sheet.name)}] " + ", ".join(sheet.merged_ranges))
+    if include_hidden_sheets and hidden != "omit":
+        for sheet in workbook.sheets:
+            if not sheet.hidden:
+                continue
+            target = quarantine if hidden == "quarantined" else lines
+            target.append(f"[sheet {_q(sheet.name)}] all rows")
+            for row in sheet.rows:
+                target.extend(emit(row))
+            if sheet.merged_ranges:
+                target.append(f"[merged {_q(sheet.name)}] " + ", ".join(sheet.merged_ranges))
     if quarantine:
         lines.append(
             "[quarantined hidden content: hidden in the source, excluded from extraction; "
@@ -908,9 +940,16 @@ def rows_messages_jev(
     hidden: HiddenRendering,
     *,
     strip_comments: bool = False,
+    include_hidden_sheets: bool = False,
 ) -> tuple[dict[str, str], ...]:
     task = prompts.ROWS_TASK.format(scope=rows_scope(requests))
-    content = render_rows_jev(ir, requests, hidden, strip_comments=strip_comments)
+    content = render_rows_jev(
+        ir,
+        requests,
+        hidden,
+        strip_comments=strip_comments,
+        include_hidden_sheets=include_hidden_sheets,
+    )
     return frame(f"{task}\n\n{prompts.FIELD_RULES}", content, framing)
 
 

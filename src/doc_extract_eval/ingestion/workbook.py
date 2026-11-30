@@ -367,6 +367,8 @@ class SheetScan:
     cells: int = 0
     rows_with_cells: int = 0
     hidden_rows: int = 0
+    hidden_cols: list[tuple[int, int]] = field(default_factory=list)
+    hidden_col_cells: list[str] = field(default_factory=list)
     styled_empty: int = 0
     declared: str | None = None
     merged: list[str] = field(default_factory=list)
@@ -375,6 +377,21 @@ class SheetScan:
     @property
     def extent(self) -> str | None:
         return range_ref(*self.bounds) if self.bounds else None
+
+
+def _is_zero_dim(raw: str | None) -> bool:
+    """True when an OOXML row height or column width attribute parses as <= 0."""
+    if raw is None or not raw.strip():
+        return False
+    try:
+        value = Decimal(raw.strip())
+    except InvalidOperation:
+        return False
+    return value.is_finite() and value <= 0
+
+
+def _in_col_ranges(col: int, ranges: Sequence[tuple[int, int]]) -> bool:
+    return any(lo <= col <= hi for lo, hi in ranges)
 
 
 @dataclass
@@ -486,7 +503,7 @@ def scan_sheet(
     scan = SheetScan()
     stack: list[ET.Element] = []
     sheet_data = row_tag = c_tag = v_tag = f_tag = is_tag = ""
-    dimension_tag = merges_tag = merge_tag = ""
+    dimension_tag = merges_tag = merge_tag = cols_tag = col_tag = ""
     in_row = in_cell = False
     cell_elements = 0
     row_index = prev_row = prev_col = 0
@@ -507,6 +524,15 @@ def scan_sheet(
                     raise _malformed(part, "a cell is too large", reason="record_size")
             elif depth == 3 and in_row and elem.tag == c_tag:
                 in_cell, cell_elements = True, 0
+            elif depth == 2 and elem.tag == col_tag and stack[1].tag == cols_tag:
+                col_hidden = elem.get("hidden") in ("1", "true") or (
+                    elem.get("customWidth") in ("1", "true") and _is_zero_dim(elem.get("width"))
+                )
+                if col_hidden and len(scan.hidden_cols) < MAX_COLUMN:
+                    cmin = _uint(elem.get("min"), part, "col min")
+                    cmax = _uint(elem.get("max"), part, "col max")
+                    if 1 <= cmin <= cmax <= MAX_COLUMN:
+                        scan.hidden_cols.append((cmin, cmax))
             elif depth == 2 and elem.tag == row_tag and stack[1].tag == sheet_data:
                 r = elem.get("r")
                 row_index = prev_row + 1 if r is None else _uint(r, part, "row number")
@@ -514,7 +540,9 @@ def scan_sheet(
                     raise _malformed(part, "row numbers must increase", row=row_index)
                 prev_row, prev_col = row_index, 0
                 row_digits = str(row_index)
-                row_hidden = elem.get("hidden") in ("1", "true")
+                row_hidden = elem.get("hidden") in ("1", "true") or (
+                    elem.get("customHeight") in ("1", "true") and _is_zero_dim(elem.get("ht"))
+                )
                 in_row = True
                 row_cells, row_count = [], 0
             elif depth == 0:
@@ -526,6 +554,7 @@ def scan_sheet(
                     ns + "mergeCells",
                     ns + "mergeCell",
                 )
+                cols_tag, col_tag = ns + "cols", ns + "col"
                 sheet_data, row_tag, c_tag = ns + "sheetData", ns + "row", ns + "c"
                 v_tag, f_tag, is_tag = ns + "v", ns + "f", ns + "is"
             stack.append(elem)
@@ -592,6 +621,11 @@ def scan_sheet(
                     cells=total,
                     limit=max_cells,
                 )
+            if scan.hidden_cols and _in_col_ranges(col, scan.hidden_cols):
+                if context is not None:
+                    context.comments.pop((row_index, col), None)
+                    scan.hidden_col_cells.append(cell_ref(row_index, col))
+                continue
             row_count += 1
             bounds = scan.bounds
             if not bounds:
@@ -675,6 +709,17 @@ def read_workbook(
             )
         except ValueError:
             raise _malformed(entry.part, "sheet is invalid") from None
+        if scan.hidden_col_cells:
+            findings.append(
+                IngestionFinding(
+                    kind="hidden_columns",
+                    doc_id=doc_id,
+                    sheet=entry.name,
+                    cells=tuple(scan.hidden_col_cells),
+                    count=len(scan.hidden_col_cells),
+                    detail="cells in hidden or zero-width columns excluded from extraction",
+                )
+            )
         if context.comments:
             orphans = tuple(cell_ref(*key) for key in sorted(context.comments))
             findings.append(

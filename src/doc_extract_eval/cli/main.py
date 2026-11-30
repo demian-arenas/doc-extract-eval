@@ -10,7 +10,6 @@ API. Every failure prints its stable error code on stderr and exits 2;
 from __future__ import annotations
 
 import argparse
-import dataclasses
 import json
 import logging
 import os
@@ -25,6 +24,7 @@ from opentelemetry.sdk.trace import TracerProvider
 
 from doc_extract_eval import __version__
 from doc_extract_eval.api.service import (
+    DEFAULT_ARM,
     ArmUnavailableError,
     ExtractionService,
     Options,
@@ -89,7 +89,7 @@ def _parser() -> argparse.ArgumentParser:
 
     extract = commands.add_parser("extract", help="run one arm and print the ExtractionRun")
     extract.add_argument("files", nargs="+", type=Path, help="one .xlsx plus .txt/.md addenda")
-    extract.add_argument("--arm", choices=ARMS, default="hybrid_verified")
+    extract.add_argument("--arm", choices=ARMS, default=DEFAULT_ARM)
     extract.add_argument(
         "--provider-mode", choices=get_args(ProviderMode), help="default: PROVIDER_MODE"
     )
@@ -150,13 +150,12 @@ def _summary(ir: DocumentIR) -> dict[str, Any]:
 
 
 def _settings(args: argparse.Namespace) -> Settings:
-    settings = Settings.from_env(os.environ)
-    changes: dict[str, Any] = {}
+    env = dict(os.environ)
     if getattr(args, "provider_mode", None):
-        changes["provider_mode"] = args.provider_mode
+        env["PROVIDER_MODE"] = args.provider_mode
     if getattr(args, "cassette", None):
-        changes["cassette_path"] = args.cassette
-    return dataclasses.replace(settings, **changes) if changes else settings
+        env["CASSETTE_PATH"] = str(args.cassette)
+    return Settings.from_env(env)
 
 
 def _provider(settings: Settings) -> TracerProvider:

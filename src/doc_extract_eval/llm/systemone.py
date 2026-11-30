@@ -250,8 +250,9 @@ class HttpSystemOneClient:
         content = json.dumps(
             body, sort_keys=True, separators=(",", ":"), ensure_ascii=False
         ).encode("utf-8")
-        # System One bills input tokens only (output_per_1m = 0), so max_output_tokens = 0.
-        worst = worst_case_usd(len(content), 0, self.pricing)
+        # Bound worst-case output tokens too in case a System One pricing has output_per_1m > 0.
+        max_out = max(256, 64 * len(request.questions))
+        worst = worst_case_usd(len(content), max_out, self.pricing)
         if not _reserve_all(request.budgets, worst):
             return SystemOneResponse(
                 outcome="budget_exceeded",
@@ -261,7 +262,7 @@ class HttpSystemOneClient:
             )
         actual = Decimal(0)
         try:
-            response, actual = self._send(content, request.repeat_index)
+            response, actual = self._send(content, request.repeat_index, worst)
             return response
         finally:
             _settle_all(request.budgets, worst, actual)
@@ -270,6 +271,7 @@ class HttpSystemOneClient:
         self,
         content: bytes,
         repeat_index: int,
+        worst: Decimal,
     ) -> tuple[SystemOneResponse, Decimal]:
         for attempt in range(1, MAX_ATTEMPTS + 1):
             started = self._clock()
@@ -349,8 +351,14 @@ class HttpSystemOneClient:
                 raw: Any = response.json()
             except ValueError:
                 raw = None
-            usage = (systemone_usage(raw) if isinstance(raw, dict) else None) or ZERO_USAGE
-            usd = cost_usd(usage, self.pricing)
+            parsed_usage = systemone_usage(raw) if isinstance(raw, dict) else None
+            usage = parsed_usage or ZERO_USAGE
+            # Charge worst-case budget on a 200 OK omitting usage so the hard spend cap holds.
+            usd = (
+                worst
+                if parsed_usage is None and disposition is Disposition.SUCCESS
+                else cost_usd(usage, self.pricing)
+            )
             model_returned = (
                 raw.get("model")
                 if isinstance(raw, dict) and isinstance(raw.get("model"), str)

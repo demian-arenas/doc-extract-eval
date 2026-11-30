@@ -24,6 +24,7 @@ or in your shell, never in a tracked file.
 | `LLM_INPUT_COST_PER_1M`, `LLM_CACHED_INPUT_COST_PER_1M`, `LLM_OUTPUT_COST_PER_1M` | unset | USD per million tokens. Set all three or none; `replay` and `live` refuse to start without them. Their hash (`pricing_sha`) is part of run identity. Evaluations read `evals/pricing.toml` instead. |
 | `MAX_USD_PER_RUN` | `0.25` | Hard per-run spend cap and the upper bound of a request's `budget_usd`. |
 | `MAX_CONCURRENT_EXTRACTIONS` | `4` | Maximum concurrent in-flight `POST /v1/extractions` worker threads (caps concurrent `DocumentIR` memory). |
+| `UPLOAD_READ_TIMEOUT_S` | `15` | Per-request upload body read timeout in seconds (`408 request.timeout` on stalled uploads). |
 | `OTEL_SERVICE_NAME` | `doc-extract-eval` | `service.name` of exported spans. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | When set, spans export over OTLP/HTTP to `<endpoint>/v1/traces`; needs `uv sync --extra otlp`. |
 | `OTEL_TRACES_EXPORTER` | unset | `console` prints spans to stderr, `none` disables export, `otlp` requires the endpoint. Unset with no endpoint exports nothing. |
@@ -44,8 +45,9 @@ sets exactly these for its own process.
 | `live` | `LLM_BASE_URL`, recorded to `CASSETTE_PATH` when set | all five | real money, bounded by the spend guards |
 
 The `deterministic` arm always runs without a provider, so its `run_id` is the
-same in every server mode. `hybrid_verified` is the default arm of the API and
-of `dee extract`.
+same in every server mode. `llm_only_verified` is the default arm of the API and
+of `dee extract`; the frozen v1 `hybrid_verified` arm and exploratory
+`hybrid_chunked_verified` arm remain selectable by explicit `arm` / `--arm`.
 
 ## Spend guards
 

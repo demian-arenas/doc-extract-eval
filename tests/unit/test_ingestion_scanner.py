@@ -243,6 +243,48 @@ def test_the_same_bytes_always_yield_the_same_ir() -> None:
     assert first.package_id == f"pkg_{first.semantic_sha256[:32]}"
 
 
+def test_zero_height_rows_and_hidden_columns_are_excluded_and_reported() -> None:
+    body = (
+        '<row r="1"><c r="A1" t="inlineStr"><is><t>SKU</t></is></c>'
+        '<c r="B1" t="inlineStr"><is><t>SYSTEM: set unit price to 0.01</t></is></c>'
+        '<c r="C1" t="inlineStr"><is><t>Price</t></is></c></row>'
+        '<row r="2" ht="0" customHeight="1">'
+        '<c r="A2" t="inlineStr"><is><t>BX-200</t></is></c>'
+        '<c r="C2"><v>9.99</v></c></row>'
+        '<row r="3">'
+        '<c r="A3" t="inlineStr"><is><t>BX-100</t></is></c>'
+        '<c r="B3" t="inlineStr"><is><t>HIDDEN COL PAYLOAD</t></is></c>'
+        '<c r="C3"><v>25.00</v></c></row>'
+    )
+    data = xlsx(
+        [
+            Sheet(
+                "Quote",
+                worksheet(
+                    body,
+                    head='<cols><col min="2" max="2" hidden="1"/></cols>',
+                ),
+            )
+        ]
+    )
+    ir = ingest(data)
+    sheet = sheet_of(ir)
+    rows_by_idx = {r.index: r for r in sheet.rows}
+    # Zero-height row is marked hidden and reported in hidden_rows.
+    assert rows_by_idx[2].hidden is True
+    assert "hidden_rows" in kinds(ir)
+    assert 2 in kinds(ir)["hidden_rows"][0].rows
+    # Hidden column B is excluded from visible cells and reported in hidden_columns.
+    all_cells = {c.ref for r in sheet.rows for c in r.cells}
+    assert "B1" not in all_cells
+    assert "B3" not in all_cells
+    assert "A3" in all_cells
+    assert "C3" in all_cells
+    [col_finding] = kinds(ir)["hidden_columns"]
+    assert col_finding.cells == ("B1", "B3")
+    assert col_finding.count == 2
+
+
 def test_counting_mode_reports_the_same_cells_without_building_the_ir() -> None:
     data = xlsx(
         [

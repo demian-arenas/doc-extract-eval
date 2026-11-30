@@ -27,9 +27,12 @@ ARMS: Final[tuple[Arm, ...]] = (
     "llm_only_verified",
     "hybrid",
     "hybrid_verified",
+    "hybrid_chunked",
+    "hybrid_chunked_verified",
 )
 DEFAULT_MAX_USD_PER_RUN: Final = Decimal("0.25")
 DEFAULT_MAX_CONCURRENT_EXTRACTIONS: Final = 4
+DEFAULT_UPLOAD_READ_TIMEOUT_S: Final = 15.0
 PRICE_VARIABLES: Final = (
     "LLM_INPUT_COST_PER_1M",
     "LLM_CACHED_INPUT_COST_PER_1M",
@@ -78,6 +81,7 @@ class Settings:
     otel_traces_exporter: str | None = None
     log_level: str = "INFO"
     max_concurrent_extractions: int = DEFAULT_MAX_CONCURRENT_EXTRACTIONS
+    upload_read_timeout_s: float = DEFAULT_UPLOAD_READ_TIMEOUT_S
     limits: IngestionLimits = field(default_factory=IngestionLimits)
 
     def __post_init__(self) -> None:
@@ -89,6 +93,8 @@ class Settings:
             raise ConfigError("LLM_MAX_OUTPUT_TOKENS must be a positive integer")
         if self.max_concurrent_extractions < 1:
             raise ConfigError("MAX_CONCURRENT_EXTRACTIONS must be a positive integer")
+        if not (self.upload_read_timeout_s > 0 and self.upload_read_timeout_s < float("inf")):
+            raise ConfigError("UPLOAD_READ_TIMEOUT_S must be a positive finite number")
         if self.log_level.upper() not in logging.getLevelNamesMapping():
             raise ConfigError("LOG_LEVEL must be a logging level name such as INFO")
         if self.provider_mode == "deterministic":
@@ -125,6 +131,15 @@ class Settings:
         conc = _optional(env, "MAX_CONCURRENT_EXTRACTIONS")
         if conc is not None and not conc.isdigit():
             raise ConfigError("MAX_CONCURRENT_EXTRACTIONS must be a positive integer")
+        upload_timeout_raw = _optional(env, "UPLOAD_READ_TIMEOUT_S")
+        upload_timeout = DEFAULT_UPLOAD_READ_TIMEOUT_S
+        if upload_timeout_raw is not None:
+            try:
+                upload_timeout = float(upload_timeout_raw)
+            except ValueError:
+                raise ConfigError(
+                    "UPLOAD_READ_TIMEOUT_S must be a positive finite number"
+                ) from None
         cap = _optional(env, "MAX_USD_PER_RUN")
         cassette = _optional(env, "CASSETTE_PATH")
         return cls(
@@ -147,6 +162,7 @@ class Settings:
             max_concurrent_extractions=(
                 DEFAULT_MAX_CONCURRENT_EXTRACTIONS if conc is None else int(conc)
             ),
+            upload_read_timeout_s=upload_timeout,
         )
 
     @property
@@ -171,5 +187,6 @@ class Settings:
             "otel_traces_exporter": self.otel_traces_exporter,
             "log_level": self.log_level,
             "max_concurrent_extractions": self.max_concurrent_extractions,
+            "upload_read_timeout_s": self.upload_read_timeout_s,
             "limits_sha": self.limits.limits_sha,
         }

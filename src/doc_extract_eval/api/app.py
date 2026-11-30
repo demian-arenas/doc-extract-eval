@@ -37,6 +37,7 @@ from .service import (
     ExtractionService,
     Options,
     RequestInvalidError,
+    RequestTimeoutError,
     RequestTooLargeError,
 )
 from .settings import ARMS, Settings
@@ -49,6 +50,7 @@ log = logging.getLogger(f"{LOGGER}.api")
 TITLES: Final = {
     400: "Bad Request",
     404: "Not Found",
+    408: "Request Timeout",
     413: "Content Too Large",
     415: "Unsupported Media Type",
     422: "Unprocessable Content",
@@ -128,7 +130,13 @@ def _parse(form: FormData) -> tuple[list[InputFile], Options]:
 
 
 Handler = Callable[[Request, Exception], Awaitable[Response]]
-_CODED = (RequestInvalidError, RequestTooLargeError, ArmUnavailableError, RunNotFoundError)
+_CODED = (
+    RequestInvalidError,
+    RequestTimeoutError,
+    RequestTooLargeError,
+    ArmUnavailableError,
+    RunNotFoundError,
+)
 
 
 def _handlers() -> dict[type[Exception], Handler]:
@@ -211,6 +219,7 @@ def create_app(
     for error, handler in _handlers().items():
         app.add_exception_handler(error, handler)
 
+    upload_semaphore = asyncio.Semaphore(max(settings.max_concurrent_extractions * 4, 16))
     extraction_semaphore = asyncio.Semaphore(settings.max_concurrent_extractions)
 
     @app.get("/healthz")
@@ -219,15 +228,22 @@ def create_app(
 
     @app.post("/v1/extractions")
     async def create_extraction(request: Request) -> Response:
-        async with extraction_semaphore:
-            form = await _form(request, settings.limits.max_upload_bytes)
+        # Read upload under a separate semaphore + hard timeout so slowloris connections
+        # cannot starve extraction workers while concurrent upload buffering stays bounded.
+        async with upload_semaphore:
             try:
-                files, options = _parse(form)
+                async with asyncio.timeout(settings.upload_read_timeout_s):
+                    form = await _form(request, settings.limits.max_upload_bytes)
+            except TimeoutError:
+                raise RequestTimeoutError(settings.upload_read_timeout_s) from None
+        try:
+            files, options = _parse(form)
+            async with extraction_semaphore:
                 run, created = await run_in_threadpool(
                     service.extract, files, options, span_name="POST /v1/extractions"
                 )
-            finally:
-                await form.close()
+        finally:
+            await form.close()
         headers = {"Location": f"/v1/extractions/{run.run_id}"}
         return Response(
             run.model_dump_json(),

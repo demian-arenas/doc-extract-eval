@@ -704,10 +704,16 @@ def _jev_rows_request_call(
     calls: _RowsCall,
     *,
     strip_comments: bool = False,
+    include_hidden_sheets: bool = False,
 ) -> UnitOutcome:
     """Issue one chunked `rows` call with reactive halving on truncation."""
     messages = rows_messages_jev(
-        ir, requests, config.framing, config.hidden_rendering, strip_comments=strip_comments
+        ir,
+        requests,
+        config.framing,
+        config.hidden_rendering,
+        strip_comments=strip_comments,
+        include_hidden_sheets=include_hidden_sheets,
     )
     response = client.complete(_request("rows", messages, config, guards, max_output_tokens))
     calls.records.extend(response.calls)
@@ -734,8 +740,9 @@ def _jev_rows_request_call(
                     max_output_tokens,
                     calls,
                     strip_comments=strip_comments,
+                    include_hidden_sheets=include_hidden_sheets and idx == 0,
                 )
-                for half in halves
+                for idx, half in enumerate(halves)
             ]
             for bad in ("budget_exceeded", "provider_error", "output_truncated", "schema_invalid"):
                 if bad in outcomes:
@@ -766,8 +773,14 @@ def _plan_cost_jev(
         rows = [u for u in selected if u.tier != "addendum_residual"]
         clauses = _clause_spans(selected)
         if rows:
-            for chunk in chunk_row_units(extraction, rows):
-                messages = rows_messages_jev(ir, chunk, config.framing, config.hidden_rendering)
+            for idx, chunk in enumerate(chunk_row_units(extraction, rows)):
+                messages = rows_messages_jev(
+                    ir,
+                    chunk,
+                    config.framing,
+                    config.hidden_rendering,
+                    include_hidden_sheets=idx == 0,
+                )
                 total += _estimate(messages, "rows", max_output_tokens, pricing)
         if clauses:
             index = _line_index(extraction.items)
@@ -790,9 +803,17 @@ def _run_chunked_row_units(
     outcomes: dict[str, UnitOutcome],
 ) -> None:
     """Proactively chunk Tier-1 sheets and Tier-2 rows at MAX_ROWS_PER_CALL and record outcomes."""
-    for chunk in chunk_row_units(extraction, row_units):
+    for idx, chunk in enumerate(chunk_row_units(extraction, row_units)):
         chunk_outcome = _jev_rows_request_call(
-            ir, config, client, chunk, 0, guards, max_output_tokens, rows
+            ir,
+            config,
+            client,
+            chunk,
+            0,
+            guards,
+            max_output_tokens,
+            rows,
+            include_hidden_sheets=idx == 0,
         )
         chunk_sheets = {req.sheet for req in chunk}
         chunk_row_keys = {(req.sheet, r) for req in chunk for r in req.rows}
