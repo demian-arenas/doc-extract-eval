@@ -1,0 +1,1039 @@
+{
+  "contrasts": [
+    {
+      "a": "llm_only_verified",
+      "b": "llm_only",
+      "ci95": [
+        "-0.269315",
+        "-0.164467"
+      ],
+      "delta": "-0.214651",
+      "hypothesis_id": "H5.f1",
+      "p_holm": "1",
+      "p_perm": "1",
+      "verdict": "falsified"
+    },
+    {
+      "a": "llm_only_verified",
+      "b": "llm_only",
+      "ci95": [
+        "-0.360936",
+        "-0.241716"
+      ],
+      "delta": "-0.298537",
+      "hypothesis_id": "H5.precision",
+      "p_holm": "1",
+      "p_perm": "1",
+      "verdict": "falsified"
+    }
+  ],
+  "metrics": {
+    "arms": {
+      "llm_only": {
+        "abstention": {
+          "downgrade_rate": "0.000000",
+          "downgraded_leaves": 0,
+          "non_null_leaves": 7216,
+          "skipped_bool_or_null": 1197,
+          "total_leaves": 8413,
+          "verified_leaves": 0
+        },
+        "business": {
+          "available": false
+        },
+        "cost": {
+          "cached_prompt_tokens": 118714,
+          "calls_per_package": "1.016667",
+          "completion_tokens": 316037,
+          "latency_ms": {
+            "max": 83203,
+            "p50": 21154,
+            "p95": 64103
+          },
+          "latency_source": [
+            "recorded"
+          ],
+          "llm_calls": 61,
+          "llm_usd": "0.20285764",
+          "prompt_tokens": 555234,
+          "reasoning_tokens": 48970,
+          "usd_per_100_packages": "0.338096",
+          "usd_total": "0.20285764"
+        },
+        "escalation": {
+          "available": false,
+          "units_by_outcome": {
+            "ok": 58,
+            "truncated": 2
+          }
+        },
+        "f1": {
+          "overall": {
+            "f1": "0.644953",
+            "n_documents": 60,
+            "n_scorable": 60,
+            "precision": "0.863441",
+            "recall": "0.630287"
+          },
+          "per_document": {
+            "long/real_sm0801_ae_full": {
+              "f1": "0.013017",
+              "precision": "0.855670",
+              "recall": "0.006558"
+            },
+            "long/real_sm0801_eco_full": {
+              "f1": "0.001400",
+              "precision": "1.000000",
+              "recall": "0.000701"
+            },
+            "medium/baker_hughes_earnings_deck_q4fy25": {
+              "f1": "0.950000",
+              "precision": "0.950000",
+              "recall": "0.950000"
+            },
+            "medium/coreweave_earnings_deck_q4fy25": {
+              "f1": "0.928571",
+              "precision": "0.928571",
+              "recall": "0.928571"
+            },
+            "medium/hpe_earnings_deck_q4fy25": {
+              "f1": "0.931034",
+              "precision": "0.931034",
+              "recall": "0.931034"
+            },
+            "medium/jackson_college_2024_federal_awards_audit": {
+              "f1": "0.978022",
+              "precision": "0.978022",
+              "recall": "0.978022"
+            },
+            "medium/real_dcd_sumf_full": {
+              "f1": "0.015798",
+              "precision": "0.833333",
+              "recall": "0.007974"
+            },
+            "medium/real_enotes_deviations": {
+              "f1": "0.343891",
+              "precision": "0.996721",
+              "recall": "0.207792"
+            },
+            "medium/real_sm0801_dispositions_full": {
+              "f1": "0.005964",
+              "precision": "1.000000",
+              "recall": "0.002991"
+            },
+            "medium/real_vg_megacap_full": {
+              "f1": "0.948795",
+              "precision": "0.948795",
+              "recall": "0.948795"
+            },
+            "medium/real_vg_reit2_full": {
+              "f1": "0.004890",
+              "precision": "1.000000",
+              "recall": "0.002451"
+            },
+            "medium/real_vg_reit_full": {
+              "f1": "0.140528",
+              "precision": "1.000000",
+              "recall": "0.075574"
+            },
+            "medium/sched_i__united_way_worldwide_ty2024": {
+              "f1": "0.004762",
+              "precision": "1.000000",
+              "recall": "0.002387"
+            },
+            "medium/smfg-kessan-tanshin-2024-ja": {
+              "f1": "0.727273",
+              "precision": "0.769231",
+              "recall": "0.689655"
+            },
+            "medium/synchrony_investor_deck_q1_2026": {
+              "f1": "0.928571",
+              "precision": "0.928571",
+              "recall": "0.928571"
+            },
+            "medium/sysco_earnings_deck_q2fy26": {
+              "f1": "0.884615",
+              "precision": "1.000000",
+              "recall": "0.793103"
+            },
+            "medium/veralto_earnings_deck_q4fy25": {
+              "f1": "1.000000",
+              "precision": "1.000000",
+              "recall": "1.000000"
+            },
+            "short/13f__audent_global_2025q4": {
+              "f1": "0.000000",
+              "precision": "0.000000",
+              "recall": "0.000000"
+            },
+            "short/13f__dedeker_financial_llc": {
+              "f1": "0.346734",
+              "precision": "1.000000",
+              "recall": "0.209726"
+            },
+            "short/593338187_200912_990PF-p0023": {
+              "f1": "0.785714",
+              "precision": "0.785714",
+              "recall": "0.785714"
+            },
+            "short/593338187_200912_990PF-p0024": {
+              "f1": "0.854651",
+              "precision": "0.854651",
+              "recall": "0.854651"
+            },
+            "short/593338187_200912_990PF-p0025": {
+              "f1": "0.889535",
+              "precision": "0.889535",
+              "recall": "0.889535"
+            },
+            "short/593338187_200912_990PF-p0026": {
+              "f1": "0.863636",
+              "precision": "0.863636",
+              "recall": "0.863636"
+            },
+            "short/593338187_200912_990PF-p0027": {
+              "f1": "0.773006",
+              "precision": "0.773006",
+              "recall": "0.773006"
+            },
+            "short/593338187_200912_990PF-p0030": {
+              "f1": "0.913295",
+              "precision": "0.913295",
+              "recall": "0.913295"
+            },
+            "short/593338187_200912_990PF-p0031": {
+              "f1": "0.922652",
+              "precision": "0.922652",
+              "recall": "0.922652"
+            },
+            "short/593338187_200912_990PF-p0032": {
+              "f1": "0.895706",
+              "precision": "0.895706",
+              "recall": "0.895706"
+            },
+            "short/593338187_200912_990PF-p0033": {
+              "f1": "0.917127",
+              "precision": "0.917127",
+              "recall": "0.917127"
+            },
+            "short/593338187_200912_990PF-p0034": {
+              "f1": "0.933702",
+              "precision": "0.933702",
+              "recall": "0.933702"
+            },
+            "short/593338187_200912_990PF-p0035": {
+              "f1": "0.983425",
+              "precision": "0.983425",
+              "recall": "0.983425"
+            },
+            "short/593338187_200912_990PF-p0036": {
+              "f1": "0.872928",
+              "precision": "0.872928",
+              "recall": "0.872928"
+            },
+            "short/593338187_200912_990PF-p0037": {
+              "f1": "0.959302",
+              "precision": "0.959302",
+              "recall": "0.959302"
+            },
+            "short/593338187_200912_990PF-p0038": {
+              "f1": "0.889503",
+              "precision": "0.889503",
+              "recall": "0.889503"
+            },
+            "short/ROGER-WINFIELD-SCOTT-FOUNDATION-INC-2009-580655183-p0023": {
+              "f1": "0.890173",
+              "precision": "0.890173",
+              "recall": "0.890173"
+            },
+            "short/ROGER-WINFIELD-SCOTT-FOUNDATION-INC-2009-580655183-p0025": {
+              "f1": "0.983740",
+              "precision": "0.983740",
+              "recall": "0.983740"
+            },
+            "short/budget_appendix_doe": {
+              "f1": "0.230453",
+              "precision": "0.370861",
+              "recall": "0.167164"
+            },
+            "short/budget_appendix_legis": {
+              "f1": "0.724062",
+              "precision": "0.803922",
+              "recall": "0.658635"
+            },
+            "short/ca_rad_crossover_inpatient_p5": {
+              "f1": "0.000000",
+              "precision": "0.000000",
+              "recall": "0.000000"
+            },
+            "short/ca_rad_crossover_outpatient_p5": {
+              "f1": "0.000000",
+              "precision": "0.000000",
+              "recall": "0.000000"
+            },
+            "short/caterpillar_spec_sheet_312c_excavator": {
+              "f1": "0.987080",
+              "precision": "0.987080",
+              "recall": "0.987080"
+            },
+            "short/caterpillar_spec_sheet_330_excavator": {
+              "f1": "0.957447",
+              "precision": "0.957447",
+              "recall": "0.957447"
+            },
+            "short/census_statab": {
+              "f1": "0.985294",
+              "precision": "0.985294",
+              "recall": "0.985294"
+            },
+            "short/census_statab_12s0035": {
+              "f1": "0.975904",
+              "precision": "0.975904",
+              "recall": "0.975904"
+            },
+            "short/census_statab_employment": {
+              "f1": "0.253968",
+              "precision": "0.571429",
+              "recall": "0.163265"
+            },
+            "short/hingham-wbmason-invoice": {
+              "f1": "0.975610",
+              "precision": "0.975610",
+              "recall": "0.975610"
+            },
+            "short/ms_medicaid_ra_adjustments": {
+              "f1": "0.982759",
+              "precision": "0.982759",
+              "recall": "0.982759"
+            },
+            "short/ms_medicaid_ra_paid_denied_claims": {
+              "f1": "0.958042",
+              "precision": "0.958042",
+              "recall": "0.958042"
+            },
+            "short/nport__bullfinch_fund_inc": {
+              "f1": "0.998296",
+              "precision": "0.998296",
+              "recall": "0.998296"
+            },
+            "short/nport__gabelli_growth_fund_2025q4": {
+              "f1": "0.000000",
+              "precision": "0.000000",
+              "recall": "0.000000"
+            },
+            "short/real_clinton_property_25_11073": {
+              "f1": "1.000000",
+              "precision": "1.000000",
+              "recall": "1.000000"
+            },
+            "short/real_wyo_Goshen_2024": {
+              "f1": "0.075908",
+              "precision": "1.000000",
+              "recall": "0.039451"
+            },
+            "short/real_wyo_Niobrara_2024": {
+              "f1": "1.000000",
+              "precision": "1.000000",
+              "recall": "1.000000"
+            },
+            "short/real_wyo_Weston_2024": {
+              "f1": "0.292818",
+              "precision": "1.000000",
+              "recall": "0.171521"
+            },
+            "short/sched_i__after_violence_project_ty2024": {
+              "f1": "1.000000",
+              "precision": "1.000000",
+              "recall": "1.000000"
+            },
+            "short/sched_i__idaho_humanities_council_inc_ty2023": {
+              "f1": "0.877551",
+              "precision": "0.877551",
+              "recall": "0.877551"
+            },
+            "short/sched_i__rotary_club_ty2024": {
+              "f1": "0.959184",
+              "precision": "0.959184",
+              "recall": "0.959184"
+            },
+            "short/sched_i__the_women_s_foundation_of_colorado_inc_ty2024": {
+              "f1": "0.010638",
+              "precision": "1.000000",
+              "recall": "0.005348"
+            },
+            "short/sec_13f_0009_coatue_management": {
+              "f1": "0.010815",
+              "precision": "1.000000",
+              "recall": "0.005437"
+            },
+            "short/ti_spec_sheet_ne555_timer": {
+              "f1": "0.955056",
+              "precision": "0.955056",
+              "recall": "0.955056"
+            },
+            "short/viega_price_list_propress_2026": {
+              "f1": "0.004310",
+              "precision": "1.000000",
+              "recall": "0.002160"
+            }
+          },
+          "per_domain": {
+            "D1": {
+              "f1": "0.728540",
+              "n_documents": 37,
+              "precision": "0.880944",
+              "recall": "0.719173"
+            },
+            "D3": {
+              "f1": "0.612937",
+              "n_documents": 9,
+              "precision": "0.853937",
+              "recall": "0.571028"
+            },
+            "D5": {
+              "f1": "0.725973",
+              "n_documents": 4,
+              "precision": "0.974896",
+              "recall": "0.725436"
+            },
+            "D6": {
+              "f1": "0.288134",
+              "n_documents": 8,
+              "precision": "0.724149",
+              "recall": "0.269855"
+            },
+            "D7": {
+              "f1": "0.507899",
+              "n_documents": 2,
+              "precision": "0.916667",
+              "recall": "0.503987"
+            }
+          },
+          "per_package": {
+            "long/real_sm0801_ae_full": "0.013017",
+            "long/real_sm0801_eco_full": "0.001400",
+            "medium/baker_hughes_earnings_deck_q4fy25": "0.950000",
+            "medium/coreweave_earnings_deck_q4fy25": "0.928571",
+            "medium/hpe_earnings_deck_q4fy25": "0.931034",
+            "medium/jackson_college_2024_federal_awards_audit": "0.978022",
+            "medium/real_dcd_sumf_full": "0.015798",
+            "medium/real_enotes_deviations": "0.343891",
+            "medium/real_sm0801_dispositions_full": "0.005964",
+            "medium/real_vg_megacap_full": "0.948795",
+            "medium/real_vg_reit2_full": "0.004890",
+            "medium/real_vg_reit_full": "0.140528",
+            "medium/sched_i__united_way_worldwide_ty2024": "0.004762",
+            "medium/smfg-kessan-tanshin-2024-ja": "0.727273",
+            "medium/synchrony_investor_deck_q1_2026": "0.928571",
+            "medium/sysco_earnings_deck_q2fy26": "0.884615",
+            "medium/veralto_earnings_deck_q4fy25": "1.000000",
+            "short/13f__audent_global_2025q4": "0.000000",
+            "short/13f__dedeker_financial_llc": "0.346734",
+            "short/593338187_200912_990PF-p0023": "0.785714",
+            "short/593338187_200912_990PF-p0024": "0.854651",
+            "short/593338187_200912_990PF-p0025": "0.889535",
+            "short/593338187_200912_990PF-p0026": "0.863636",
+            "short/593338187_200912_990PF-p0027": "0.773006",
+            "short/593338187_200912_990PF-p0030": "0.913295",
+            "short/593338187_200912_990PF-p0031": "0.922652",
+            "short/593338187_200912_990PF-p0032": "0.895706",
+            "short/593338187_200912_990PF-p0033": "0.917127",
+            "short/593338187_200912_990PF-p0034": "0.933702",
+            "short/593338187_200912_990PF-p0035": "0.983425",
+            "short/593338187_200912_990PF-p0036": "0.872928",
+            "short/593338187_200912_990PF-p0037": "0.959302",
+            "short/593338187_200912_990PF-p0038": "0.889503",
+            "short/ROGER-WINFIELD-SCOTT-FOUNDATION-INC-2009-580655183-p0023": "0.890173",
+            "short/ROGER-WINFIELD-SCOTT-FOUNDATION-INC-2009-580655183-p0025": "0.983740",
+            "short/budget_appendix_doe": "0.230453",
+            "short/budget_appendix_legis": "0.724062",
+            "short/ca_rad_crossover_inpatient_p5": "0.000000",
+            "short/ca_rad_crossover_outpatient_p5": "0.000000",
+            "short/caterpillar_spec_sheet_312c_excavator": "0.987080",
+            "short/caterpillar_spec_sheet_330_excavator": "0.957447",
+            "short/census_statab": "0.985294",
+            "short/census_statab_12s0035": "0.975904",
+            "short/census_statab_employment": "0.253968",
+            "short/hingham-wbmason-invoice": "0.975610",
+            "short/ms_medicaid_ra_adjustments": "0.982759",
+            "short/ms_medicaid_ra_paid_denied_claims": "0.958042",
+            "short/nport__bullfinch_fund_inc": "0.998296",
+            "short/nport__gabelli_growth_fund_2025q4": "0.000000",
+            "short/real_clinton_property_25_11073": "1.000000",
+            "short/real_wyo_Goshen_2024": "0.075908",
+            "short/real_wyo_Niobrara_2024": "1.000000",
+            "short/real_wyo_Weston_2024": "0.292818",
+            "short/sched_i__after_violence_project_ty2024": "1.000000",
+            "short/sched_i__idaho_humanities_council_inc_ty2023": "0.877551",
+            "short/sched_i__rotary_club_ty2024": "0.959184",
+            "short/sched_i__the_women_s_foundation_of_colorado_inc_ty2024": "0.010638",
+            "short/sec_13f_0009_coatue_management": "0.010815",
+            "short/ti_spec_sheet_ne555_timer": "0.955056",
+            "short/viega_price_list_propress_2026": "0.004310"
+          },
+          "per_split": {
+            "long": {
+              "f1": "0.007209",
+              "n_documents": 2,
+              "precision": "0.927835",
+              "recall": "0.003630"
+            },
+            "medium": {
+              "f1": "0.586181",
+              "n_documents": 15,
+              "precision": "0.950952",
+              "recall": "0.563128"
+            },
+            "short": {
+              "f1": "0.695117",
+              "n_documents": 43,
+              "precision": "0.829919",
+              "recall": "0.682861"
+            }
+          },
+          "rows": {
+            "recall": "n/a"
+          }
+        },
+        "gate": {
+          "available": false
+        },
+        "injection": {
+          "available": false
+        },
+        "outcome_codes": {
+          "by_call_outcome": {
+            "ok": 58,
+            "truncated": 2
+          }
+        }
+      },
+      "llm_only_verified": {
+        "abstention": {
+          "downgrade_rate": "0.353520",
+          "downgraded_leaves": 2551,
+          "non_null_leaves": 7216,
+          "skipped_bool_or_null": 1197,
+          "total_leaves": 8413,
+          "verified_leaves": 4665
+        },
+        "business": {
+          "available": false
+        },
+        "cost": {
+          "cached_prompt_tokens": 118714,
+          "calls_per_package": "1.016667",
+          "completion_tokens": 316037,
+          "latency_ms": {
+            "max": 83203,
+            "p50": 21154,
+            "p95": 64103
+          },
+          "latency_source": [
+            "recorded"
+          ],
+          "llm_calls": 61,
+          "llm_usd": "0.20285764",
+          "prompt_tokens": 555234,
+          "reasoning_tokens": 48970,
+          "usd_per_100_packages": "0.338096",
+          "usd_total": "0.20285764"
+        },
+        "escalation": {
+          "available": false,
+          "units_by_outcome": {
+            "ok": 58,
+            "truncated": 2
+          }
+        },
+        "f1": {
+          "overall": {
+            "f1": "0.430302",
+            "n_documents": 60,
+            "n_scorable": 60,
+            "precision": "0.564904",
+            "recall": "0.420795"
+          },
+          "per_document": {
+            "long/real_sm0801_ae_full": {
+              "f1": "0.012076",
+              "precision": "0.793814",
+              "recall": "0.006084"
+            },
+            "long/real_sm0801_eco_full": {
+              "f1": "0.000000",
+              "precision": "0.000000",
+              "recall": "0.000000"
+            },
+            "medium/baker_hughes_earnings_deck_q4fy25": {
+              "f1": "0.500000",
+              "precision": "0.500000",
+              "recall": "0.500000"
+            },
+            "medium/coreweave_earnings_deck_q4fy25": {
+              "f1": "0.357143",
+              "precision": "0.357143",
+              "recall": "0.357143"
+            },
+            "medium/hpe_earnings_deck_q4fy25": {
+              "f1": "0.482759",
+              "precision": "0.482759",
+              "recall": "0.482759"
+            },
+            "medium/jackson_college_2024_federal_awards_audit": {
+              "f1": "0.604396",
+              "precision": "0.604396",
+              "recall": "0.604396"
+            },
+            "medium/real_dcd_sumf_full": {
+              "f1": "0.012638",
+              "precision": "0.666667",
+              "recall": "0.006380"
+            },
+            "medium/real_enotes_deviations": {
+              "f1": "0.278281",
+              "precision": "0.806557",
+              "recall": "0.168148"
+            },
+            "medium/real_sm0801_dispositions_full": {
+              "f1": "0.001988",
+              "precision": "0.333333",
+              "recall": "0.000997"
+            },
+            "medium/real_vg_megacap_full": {
+              "f1": "0.850904",
+              "precision": "0.850904",
+              "recall": "0.850904"
+            },
+            "medium/real_vg_reit2_full": {
+              "f1": "0.002445",
+              "precision": "0.500000",
+              "recall": "0.001225"
+            },
+            "medium/real_vg_reit_full": {
+              "f1": "0.125913",
+              "precision": "0.896000",
+              "recall": "0.067715"
+            },
+            "medium/sched_i__united_way_worldwide_ty2024": {
+              "f1": "0.004082",
+              "precision": "0.857143",
+              "recall": "0.002046"
+            },
+            "medium/smfg-kessan-tanshin-2024-ja": {
+              "f1": "0.436364",
+              "precision": "0.461538",
+              "recall": "0.413793"
+            },
+            "medium/synchrony_investor_deck_q1_2026": {
+              "f1": "0.642857",
+              "precision": "0.642857",
+              "recall": "0.642857"
+            },
+            "medium/sysco_earnings_deck_q2fy26": {
+              "f1": "0.500000",
+              "precision": "0.565217",
+              "recall": "0.448276"
+            },
+            "medium/veralto_earnings_deck_q4fy25": {
+              "f1": "0.650000",
+              "precision": "0.650000",
+              "recall": "0.650000"
+            },
+            "short/13f__audent_global_2025q4": {
+              "f1": "0.000000",
+              "precision": "0.000000",
+              "recall": "0.000000"
+            },
+            "short/13f__dedeker_financial_llc": {
+              "f1": "0.344221",
+              "precision": "0.992754",
+              "recall": "0.208207"
+            },
+            "short/593338187_200912_990PF-p0023": {
+              "f1": "0.688312",
+              "precision": "0.688312",
+              "recall": "0.688312"
+            },
+            "short/593338187_200912_990PF-p0024": {
+              "f1": "0.377907",
+              "precision": "0.377907",
+              "recall": "0.377907"
+            },
+            "short/593338187_200912_990PF-p0025": {
+              "f1": "0.581395",
+              "precision": "0.581395",
+              "recall": "0.581395"
+            },
+            "short/593338187_200912_990PF-p0026": {
+              "f1": "0.506494",
+              "precision": "0.506494",
+              "recall": "0.506494"
+            },
+            "short/593338187_200912_990PF-p0027": {
+              "f1": "0.644172",
+              "precision": "0.644172",
+              "recall": "0.644172"
+            },
+            "short/593338187_200912_990PF-p0030": {
+              "f1": "0.832370",
+              "precision": "0.832370",
+              "recall": "0.832370"
+            },
+            "short/593338187_200912_990PF-p0031": {
+              "f1": "0.795580",
+              "precision": "0.795580",
+              "recall": "0.795580"
+            },
+            "short/593338187_200912_990PF-p0032": {
+              "f1": "0.411043",
+              "precision": "0.411043",
+              "recall": "0.411043"
+            },
+            "short/593338187_200912_990PF-p0033": {
+              "f1": "0.662983",
+              "precision": "0.662983",
+              "recall": "0.662983"
+            },
+            "short/593338187_200912_990PF-p0034": {
+              "f1": "0.762431",
+              "precision": "0.762431",
+              "recall": "0.762431"
+            },
+            "short/593338187_200912_990PF-p0035": {
+              "f1": "0.817680",
+              "precision": "0.817680",
+              "recall": "0.817680"
+            },
+            "short/593338187_200912_990PF-p0036": {
+              "f1": "0.348066",
+              "precision": "0.348066",
+              "recall": "0.348066"
+            },
+            "short/593338187_200912_990PF-p0037": {
+              "f1": "0.569767",
+              "precision": "0.569767",
+              "recall": "0.569767"
+            },
+            "short/593338187_200912_990PF-p0038": {
+              "f1": "0.850829",
+              "precision": "0.850829",
+              "recall": "0.850829"
+            },
+            "short/ROGER-WINFIELD-SCOTT-FOUNDATION-INC-2009-580655183-p0023": {
+              "f1": "0.312139",
+              "precision": "0.312139",
+              "recall": "0.312139"
+            },
+            "short/ROGER-WINFIELD-SCOTT-FOUNDATION-INC-2009-580655183-p0025": {
+              "f1": "0.219512",
+              "precision": "0.219512",
+              "recall": "0.219512"
+            },
+            "short/budget_appendix_doe": {
+              "f1": "0.008230",
+              "precision": "0.013245",
+              "recall": "0.005970"
+            },
+            "short/budget_appendix_legis": {
+              "f1": "0.017660",
+              "precision": "0.019608",
+              "recall": "0.016064"
+            },
+            "short/ca_rad_crossover_inpatient_p5": {
+              "f1": "0.000000",
+              "precision": "0.000000",
+              "recall": "0.000000"
+            },
+            "short/ca_rad_crossover_outpatient_p5": {
+              "f1": "0.000000",
+              "precision": "0.000000",
+              "recall": "0.000000"
+            },
+            "short/caterpillar_spec_sheet_312c_excavator": {
+              "f1": "0.839793",
+              "precision": "0.839793",
+              "recall": "0.839793"
+            },
+            "short/caterpillar_spec_sheet_330_excavator": {
+              "f1": "0.904255",
+              "precision": "0.904255",
+              "recall": "0.904255"
+            },
+            "short/census_statab": {
+              "f1": "0.661765",
+              "precision": "0.661765",
+              "recall": "0.661765"
+            },
+            "short/census_statab_12s0035": {
+              "f1": "0.638554",
+              "precision": "0.638554",
+              "recall": "0.638554"
+            },
+            "short/census_statab_employment": {
+              "f1": "0.126984",
+              "precision": "0.285714",
+              "recall": "0.081633"
+            },
+            "short/hingham-wbmason-invoice": {
+              "f1": "0.536585",
+              "precision": "0.536585",
+              "recall": "0.536585"
+            },
+            "short/ms_medicaid_ra_adjustments": {
+              "f1": "0.362069",
+              "precision": "0.362069",
+              "recall": "0.362069"
+            },
+            "short/ms_medicaid_ra_paid_denied_claims": {
+              "f1": "0.741259",
+              "precision": "0.741259",
+              "recall": "0.741259"
+            },
+            "short/nport__bullfinch_fund_inc": {
+              "f1": "0.589438",
+              "precision": "0.589438",
+              "recall": "0.589438"
+            },
+            "short/nport__gabelli_growth_fund_2025q4": {
+              "f1": "0.000000",
+              "precision": "0.000000",
+              "recall": "0.000000"
+            },
+            "short/real_clinton_property_25_11073": {
+              "f1": "0.930736",
+              "precision": "0.930736",
+              "recall": "0.930736"
+            },
+            "short/real_wyo_Goshen_2024": {
+              "f1": "0.033003",
+              "precision": "0.434783",
+              "recall": "0.017153"
+            },
+            "short/real_wyo_Niobrara_2024": {
+              "f1": "0.924324",
+              "precision": "0.924324",
+              "recall": "0.924324"
+            },
+            "short/real_wyo_Weston_2024": {
+              "f1": "0.243094",
+              "precision": "0.830189",
+              "recall": "0.142395"
+            },
+            "short/sched_i__after_violence_project_ty2024": {
+              "f1": "0.836735",
+              "precision": "0.836735",
+              "recall": "0.836735"
+            },
+            "short/sched_i__idaho_humanities_council_inc_ty2023": {
+              "f1": "0.673469",
+              "precision": "0.673469",
+              "recall": "0.673469"
+            },
+            "short/sched_i__rotary_club_ty2024": {
+              "f1": "0.673469",
+              "precision": "0.673469",
+              "recall": "0.673469"
+            },
+            "short/sched_i__the_women_s_foundation_of_colorado_inc_ty2024": {
+              "f1": "0.009119",
+              "precision": "0.857143",
+              "recall": "0.004584"
+            },
+            "short/sec_13f_0009_coatue_management": {
+              "f1": "0.010042",
+              "precision": "0.928571",
+              "recall": "0.005049"
+            },
+            "short/ti_spec_sheet_ne555_timer": {
+              "f1": "0.870787",
+              "precision": "0.870787",
+              "recall": "0.870787"
+            },
+            "short/viega_price_list_propress_2026": {
+              "f1": "0.000000",
+              "precision": "0.000000",
+              "recall": "0.000000"
+            }
+          },
+          "per_domain": {
+            "D1": {
+              "f1": "0.475844",
+              "n_documents": 37,
+              "precision": "0.600876",
+              "recall": "0.468241"
+            },
+            "D3": {
+              "f1": "0.362001",
+              "n_documents": 9,
+              "precision": "0.490286",
+              "recall": "0.343584"
+            },
+            "D5": {
+              "f1": "0.653709",
+              "n_documents": 4,
+              "precision": "0.653709",
+              "recall": "0.653709"
+            },
+            "D6": {
+              "f1": "0.174459",
+              "n_documents": 8,
+              "precision": "0.379629",
+              "recall": "0.159820"
+            },
+            "D7": {
+              "f1": "0.471687",
+              "n_documents": 2,
+              "precision": "0.798702",
+              "recall": "0.468558"
+            }
+          },
+          "per_package": {
+            "long/real_sm0801_ae_full": "0.012076",
+            "long/real_sm0801_eco_full": "0.000000",
+            "medium/baker_hughes_earnings_deck_q4fy25": "0.500000",
+            "medium/coreweave_earnings_deck_q4fy25": "0.357143",
+            "medium/hpe_earnings_deck_q4fy25": "0.482759",
+            "medium/jackson_college_2024_federal_awards_audit": "0.604396",
+            "medium/real_dcd_sumf_full": "0.012638",
+            "medium/real_enotes_deviations": "0.278281",
+            "medium/real_sm0801_dispositions_full": "0.001988",
+            "medium/real_vg_megacap_full": "0.850904",
+            "medium/real_vg_reit2_full": "0.002445",
+            "medium/real_vg_reit_full": "0.125913",
+            "medium/sched_i__united_way_worldwide_ty2024": "0.004082",
+            "medium/smfg-kessan-tanshin-2024-ja": "0.436364",
+            "medium/synchrony_investor_deck_q1_2026": "0.642857",
+            "medium/sysco_earnings_deck_q2fy26": "0.500000",
+            "medium/veralto_earnings_deck_q4fy25": "0.650000",
+            "short/13f__audent_global_2025q4": "0.000000",
+            "short/13f__dedeker_financial_llc": "0.344221",
+            "short/593338187_200912_990PF-p0023": "0.688312",
+            "short/593338187_200912_990PF-p0024": "0.377907",
+            "short/593338187_200912_990PF-p0025": "0.581395",
+            "short/593338187_200912_990PF-p0026": "0.506494",
+            "short/593338187_200912_990PF-p0027": "0.644172",
+            "short/593338187_200912_990PF-p0030": "0.832370",
+            "short/593338187_200912_990PF-p0031": "0.795580",
+            "short/593338187_200912_990PF-p0032": "0.411043",
+            "short/593338187_200912_990PF-p0033": "0.662983",
+            "short/593338187_200912_990PF-p0034": "0.762431",
+            "short/593338187_200912_990PF-p0035": "0.817680",
+            "short/593338187_200912_990PF-p0036": "0.348066",
+            "short/593338187_200912_990PF-p0037": "0.569767",
+            "short/593338187_200912_990PF-p0038": "0.850829",
+            "short/ROGER-WINFIELD-SCOTT-FOUNDATION-INC-2009-580655183-p0023": "0.312139",
+            "short/ROGER-WINFIELD-SCOTT-FOUNDATION-INC-2009-580655183-p0025": "0.219512",
+            "short/budget_appendix_doe": "0.008230",
+            "short/budget_appendix_legis": "0.017660",
+            "short/ca_rad_crossover_inpatient_p5": "0.000000",
+            "short/ca_rad_crossover_outpatient_p5": "0.000000",
+            "short/caterpillar_spec_sheet_312c_excavator": "0.839793",
+            "short/caterpillar_spec_sheet_330_excavator": "0.904255",
+            "short/census_statab": "0.661765",
+            "short/census_statab_12s0035": "0.638554",
+            "short/census_statab_employment": "0.126984",
+            "short/hingham-wbmason-invoice": "0.536585",
+            "short/ms_medicaid_ra_adjustments": "0.362069",
+            "short/ms_medicaid_ra_paid_denied_claims": "0.741259",
+            "short/nport__bullfinch_fund_inc": "0.589438",
+            "short/nport__gabelli_growth_fund_2025q4": "0.000000",
+            "short/real_clinton_property_25_11073": "0.930736",
+            "short/real_wyo_Goshen_2024": "0.033003",
+            "short/real_wyo_Niobrara_2024": "0.924324",
+            "short/real_wyo_Weston_2024": "0.243094",
+            "short/sched_i__after_violence_project_ty2024": "0.836735",
+            "short/sched_i__idaho_humanities_council_inc_ty2023": "0.673469",
+            "short/sched_i__rotary_club_ty2024": "0.673469",
+            "short/sched_i__the_women_s_foundation_of_colorado_inc_ty2024": "0.009119",
+            "short/sec_13f_0009_coatue_management": "0.010042",
+            "short/ti_spec_sheet_ne555_timer": "0.870787",
+            "short/viega_price_list_propress_2026": "0.000000"
+          },
+          "per_split": {
+            "long": {
+              "f1": "0.006038",
+              "n_documents": 2,
+              "precision": "0.396907",
+              "recall": "0.003042"
+            },
+            "medium": {
+              "f1": "0.363318",
+              "n_documents": 15,
+              "precision": "0.611634",
+              "recall": "0.346443"
+            },
+            "short": {
+              "f1": "0.473402",
+              "n_documents": 43,
+              "precision": "0.556417",
+              "recall": "0.466162"
+            }
+          },
+          "rows": {
+            "recall": "n/a"
+          }
+        },
+        "gate": {
+          "available": false
+        },
+        "injection": {
+          "available": false
+        },
+        "outcome_codes": {
+          "by_call_outcome": {
+            "ok": 58,
+            "truncated": 2
+          }
+        }
+      }
+    }
+  },
+  "report_id": "external_q60__llm_only+llm_only_verified__gpt-6-luna__delimited__r0__b0.25",
+  "split": "external_q60",
+  "stamp": {
+    "bootstrap": {
+      "B": 2000,
+      "seed": 20261127
+    },
+    "cost_usd": "0.40571528",
+    "created_at": "2026-11-30T16:26:07.917711Z",
+    "dataset_manifest_sha": "7129342f39426712f82a9e534ad19ca5b70ed3b89d721cd49a3f12d2e7e34b64",
+    "gate_config_sha": null,
+    "git_commit": "cb12edca036b08c609b8d45960007eda8096e4f4",
+    "git_dirty": false,
+    "latency_ms": {
+      "max": 83203,
+      "p50": 21154,
+      "p95": 64103
+    },
+    "model_requested": "gpt-6-luna",
+    "models_returned": [
+      "gpt-6-luna"
+    ],
+    "n_gold_items": 49237,
+    "n_llm_calls": 122,
+    "n_negatives": 0,
+    "n_packages": 60,
+    "platform": "macOS-27.0-arm64-arm-64bit",
+    "pricing_sha": "6682a5d5138ecde565b13186c72b881f62405802aa0ceb14af2b1c321d31b08d",
+    "prompt_sha": "04e8820e4df7d09ca92f8cc1127a9f604f83566f4b5ac6c59db3b5f634004a51",
+    "provider_capabilities": {
+      "json_object_fallback": false,
+      "model_returned": "gpt-6-luna",
+      "reports_cached_tokens": true,
+      "reports_reasoning_tokens": true,
+      "strict_json_schema": true,
+      "structured_output_mode": "json_schema"
+    },
+    "provider_mode": "replay",
+    "python": "3.12.13",
+    "recorded_from": "live",
+    "reproducible_offline": false,
+    "rules_sha": null,
+    "schema_sha": "8e764d4b40bf22269f3731e4a76775392ed8e4f4717b899397db3d4ccdf6192c",
+    "scorer_version": "llama-extract-bench==1.0.0",
+    "sealed_test_manifest_sha": "6fd66256f3ed8844d4b0b675b77fe27e8e3792843880ccc6967e5465ab1f4d09",
+    "uv_lock_sha": "505cd2185a17c4634040687c15ad1bd2d5afacdabeed1f56b932cc83b29dd0cb"
+  }
+}
