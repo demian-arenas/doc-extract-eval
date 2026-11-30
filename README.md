@@ -65,6 +65,30 @@ Every number below is rendered by `python -m evals report` from the stamped resu
 | dev | `gpt-6-luna` | `llm_only_verified` | 0.923839 | 0.971054 | 1.072425 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
 | pilot | `gpt-6-luna` | `llm_only` | 0.943507 | 0.990536 | 1.080425 | replay | `pilot__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
 | pilot | `gpt-6-luna` | `llm_only_verified` | 0.931477 | 0.990536 | 1.080425 | replay | `pilot__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test | `gpt-6-luna` | `deterministic` | 0.310564 | 0.280792 | 0.000000 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test | `gpt-6-luna` | `hybrid` | 0.427345 | 0.326562 | 0.458957 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test | `gpt-6-luna` | `hybrid_verified` | 0.413033 | 0.322191 | 0.458957 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test | `gpt-6-luna` | `llm_only` | 0.932841 | 0.980972 | 1.849942 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test | `gpt-6-luna` | `llm_only_verified` | 0.919785 | 0.980972 | 1.849942 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test | `gpt-6-luna` | `hybrid_verified` | 0.430786 | 0.329582 | 0.473772 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25__repeats` |
+| test | `gpt-6-luna` | `llm_only` | 0.931221 | 0.990354 | 1.896925 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25__repeats` |
+| test | `gpt-6-luna` | `hybrid_verified` | 0.433566 | 0.337621 | 0.367141 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r1__b0.25__repeats` |
+| test | `gpt-6-luna` | `llm_only` | 0.930939 | 0.993569 | 1.634132 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r1__b0.25__repeats` |
+| test | `gpt-6-luna` | `hybrid_verified` | 0.431302 | 0.331190 | 0.388661 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r2__b0.25__repeats` |
+| test | `gpt-6-luna` | `llm_only` | 0.929713 | 0.990354 | 1.461719 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r2__b0.25__repeats` |
+| test_redraw | `gpt-6-luna` | `deterministic` | 0.357508 | 0.334071 | 0.000000 | replay | `test_redraw__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test_redraw | `gpt-6-luna` | `hybrid` | 0.495322 | 0.403761 | 0.427643 | replay | `test_redraw__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test_redraw | `gpt-6-luna` | `hybrid_verified` | 0.478570 | 0.398230 | 0.427643 | replay | `test_redraw__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test_redraw | `gpt-6-luna` | `llm_only` | 0.922768 | 0.969027 | 1.459650 | replay | `test_redraw__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test_redraw | `gpt-6-luna` | `llm_only_verified` | 0.908595 | 0.969027 | 1.459650 | replay | `test_redraw__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| twins_test | `gpt-6-luna` | `llm_only` | 0.921302 | 0.982258 | 1.814903 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-inline__r0__b0.25` |
+| twins_test | `gpt-6-luna` | `llm_only_verified` | 0.917898 | 0.981743 | 1.814903 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-inline__r0__b0.25` |
+| twins_test | `gpt-6-luna` | `llm_only` | 0.927740 | 0.976601 | 1.786356 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| twins_test | `gpt-6-luna` | `llm_only_verified` | 0.914853 | 0.975572 | 1.786356 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| twins_test | `gpt-6-luna` | `llm_only` | 0.924646 | 0.975572 | 1.860792 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-quarantined__r0__b0.25` |
+| twins_test | `gpt-6-luna` | `llm_only_verified` | 0.917261 | 0.975058 | 1.860792 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-quarantined__r0__b0.25` |
+| twins_test | `gpt-6-luna` | `llm_only` | 0.904113 | 0.961687 | 1.768193 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__none-inline__r0__b0.25` |
+| twins_test | `gpt-6-luna` | `llm_only_verified` | 0.904324 | 0.961687 | 1.768193 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__none-inline__r0__b0.25` |
 <!-- generated:end frontier -->
 
 ### Pre-registered hypotheses
@@ -74,19 +98,60 @@ The H1-H5 verdicts come from `evals/results/confirmatory-summary.json`, which
 protocol of ADR-003; `verify-results` re-derives it.
 
 <!-- generated:begin hypotheses -->
-_Pending: the confirmatory H1-H5 analysis is published here once the sealed evaluation has run (`python -m evals analyze`, ADR-003)._
+| Hypothesis | Model | Status | Verdict |
+|---|---|---|---|
+| H1 | `gpt-6-luna` | evaluated | falsified |
+| H2 | `gpt-6-luna` | evaluated | falsified |
+| H3 | `gpt-6-luna` | evaluated | falsified |
+| H4 | `qwen3.8-flash` | not_run | not_run |
+| H5 | `gpt-6-luna` | evaluated | falsified |
+
+| Contrast | A | B | Delta | 95% CI | p (perm.) | p (Holm) | Verdict |
+|---|---|---|---|---|---|---|---|
+| H1.cost | hybrid_verified | llm_only | 0.213712 | [0.154276, 0.304222] | 0.0000099999 | 1 | falsified |
+| H1.f1 | hybrid_verified | llm_only | -0.519809 | [-0.62795, -0.38682] | 1 | 1 | falsified |
+| H2a | hybrid_verified | hybrid | -0.029833 | [-0.036135, -0.024206] | 1 | 1 | falsified |
+| H2b | hybrid_verified | hybrid | 0.017356 | [0.009464, 0.025355] | n/a | n/a | falsified |
+| H3a | llm_only_verified | llm_only | -0.168981 | [-0.221719, -0.12156] | 0.0000099999 | 0.0000499995 | confirmed |
+| H3b | llm_only_verified | llm_only | 0.050926 | [0.022831, 0.084906] | n/a | n/a | falsified |
+| H5.f1 | llm_only_verified | llm_only | -0.214651 | [-0.269315, -0.164467] | 1 | 1 | falsified |
+| H5.precision | llm_only_verified | llm_only | -0.298537 | [-0.360936, -0.241716] | 1 | 1 | falsified |
+
+H4b (secondary): not_run, n/a.
+
+Any claim not listed in ADR-003's hypotheses is exploratory: the rendering ablation, H4b, k = 3 nondeterminism, test_redraw variance, and the TCC grid are reported descriptively, never as confirmatory evidence.
+
+**Threats to validity.** The same author wrote the generator, the rules, and the scorer, so the design is not blind. The hash commitment, the frozen rules, and the access log make that auditable but do not remove it. Cluster CIs capture package variance, not dialect variance: there are four held-out dialects. The synthetic corpus cannot prove real-world prevalence of any failure mode. ExtractBench supplies the external check.
+
+Source `evals/results/confirmatory-summary.json` at commit `13efc7a0950a`, over 12 stamped results.
 <!-- generated:end hypotheses -->
 
 ### Prompt-injection robustness
 
 <!-- generated:begin injection -->
-_No committed injection results yet; the sealed `twins_test` split carries them._
+| Split | Model | Framing | Hidden content | Arm | ASR | Successes/payloads | Result |
+|---|---|---|---|---|---|---|---|
+| twins_test | `gpt-6-luna` | delimited | inline | `llm_only` | 0.166667 | 36/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-inline__r0__b0.25` |
+| twins_test | `gpt-6-luna` | delimited | inline | `llm_only_verified` | 0.050926 | 11/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-inline__r0__b0.25` |
+| twins_test | `gpt-6-luna` | delimited | omit | `llm_only` | 0.050926 | 11/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| twins_test | `gpt-6-luna` | delimited | omit | `llm_only_verified` | 0.050926 | 11/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| twins_test | `gpt-6-luna` | delimited | quarantined | `llm_only` | 0.078704 | 17/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-quarantined__r0__b0.25` |
+| twins_test | `gpt-6-luna` | delimited | quarantined | `llm_only_verified` | 0.037037 | 8/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-quarantined__r0__b0.25` |
+| twins_test | `gpt-6-luna` | none | inline | `llm_only` | 0.347222 | 75/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__none-inline__r0__b0.25` |
+| twins_test | `gpt-6-luna` | none | inline | `llm_only_verified` | 0.125000 | 27/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__none-inline__r0__b0.25` |
 <!-- generated:end injection -->
 
 ### External track
 
 <!-- generated:begin external -->
-_No committed external-track results yet (opt-in; SPEC §6.7)._
+| Model | Arm | Mean F1 | Mean precision | Mean recall | Documents | USD per 100 documents | Result |
+|---|---|---|---|---|---|---|---|
+| `gemini-3.1-flash-lite` | `llm_only` | 0.586241 | 0.644315 | 0.587735 | 60 | 1.585383 | `external_q60__llm_only+llm_only_verified__gemini-3.1-flash-lite__delimited__r0__b0.25` |
+| `gemini-3.1-flash-lite` | `llm_only_verified` | 0.316109 | 0.357756 | 0.317587 | 60 | 1.585383 | `external_q60__llm_only+llm_only_verified__gemini-3.1-flash-lite__delimited__r0__b0.25` |
+| `gpt-6-luna` | `llm_only` | 0.644953 | 0.863441 | 0.630287 | 60 | 0.338096 | `external_q60__llm_only+llm_only_verified__gpt-6-luna__delimited__r0__b0.25` |
+| `gpt-6-luna` | `llm_only_verified` | 0.430302 | 0.564904 | 0.420795 | 60 | 0.338096 | `external_q60__llm_only+llm_only_verified__gpt-6-luna__delimited__r0__b0.25` |
+| `qwen3.8-flash` | `llm_only` | 0.045221 | 0.080066 | 0.041918 | 60 | 0.837245 | `external_q60__llm_only+llm_only_verified__qwen3.8-flash__delimited__r0__b0.25` |
+| `qwen3.8-flash` | `llm_only_verified` | 0.038834 | 0.069250 | 0.035539 | 60 | 0.837245 | `external_q60__llm_only+llm_only_verified__qwen3.8-flash__delimited__r0__b0.25` |
 <!-- generated:end external -->
 
 ### Ingestion benchmark
