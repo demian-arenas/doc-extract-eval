@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -458,6 +459,47 @@ def authorize_sealed_run(
         "reason": reason.strip(),
         **(details or {}),
         **asdict(hashes),
+    }
+    writer.append_jsonl(ACCESS_LOG, entry)
+    return entry
+
+
+def log_exploratory_sealed_access(
+    lock: PreregistrationLock,
+    *,
+    split: Split,
+    dataset_manifest_sha: str,
+    hashes: Mapping[str, JsonValue],
+    reason: str,
+    writer: ResultWriter,
+    now: datetime | None = None,
+    details: dict[str, JsonValue] | None = None,
+) -> dict[str, JsonValue]:
+    """Record an exploratory evaluation on a sealed split in the access log (ADR-003 §4).
+
+    Exploratory post-freeze arms (ADR-004) do not overwrite the frozen v1 lock,
+    but every access to a sealed split must still be auditable in
+    ``evals/results/sealed_access_log.jsonl`` with ``exploratory=True``.
+    """
+    if split not in SEALED_SPLITS:
+        raise LockError(f"{split} is not a sealed split")
+    if writer.scratch:
+        raise SealedRunRefused("a sealed evaluation access log entry needs a clean tracked writer")
+    if not reason.strip():
+        raise SealedRunRefused("a sealed evaluation needs a written reason for the access log")
+    if lock.sealed and dataset_manifest_sha != lock.sealed_test_manifest_sha:
+        raise SealedRunRefused(
+            f"exploratory sealed run on {split} does not match sealed_test_manifest_sha"
+        )
+    entry: dict[str, JsonValue] = {
+        "accessed_at": (now or datetime.now(UTC)).isoformat(),
+        "git_commit": writer.commit,
+        "split": split,
+        "exploratory": True,
+        "reason": reason.strip(),
+        "dataset_manifest_sha": dataset_manifest_sha,
+        **(details or {}),
+        **hashes,
     }
     writer.append_jsonl(ACCESS_LOG, entry)
     return entry

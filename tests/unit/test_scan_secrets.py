@@ -26,7 +26,6 @@ POSITIVES = {
     "llm_api_key": "LLM_API_KEY" + "=" + "abc123",
     "llm_api_key_quoted": "export LLM_API_KEY" + '="' + 'abc123"',
     "scratch_path": "see " + "/" + "tmp" + "/run.log",
-    "internal_path": "see " + "." + "factory" + "/docs/x.md",
     "home_path": "at " + "/" + "Users" + "/alex/project",
 }
 

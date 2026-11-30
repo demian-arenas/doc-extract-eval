@@ -348,3 +348,60 @@ def test_an_unexpected_failure_is_a_500_problem_without_its_message(
     body = assert_problem(response, 500, "internal.error")
     assert "quoted cell text" not in response.text
     assert body["detail"]
+
+
+def test_settings_max_concurrent_extractions_default_and_validation() -> None:
+    from doc_extract_eval.api.settings import ConfigError
+
+    assert Settings.from_env({}).max_concurrent_extractions == 4
+
+    s = Settings.from_env({"MAX_CONCURRENT_EXTRACTIONS": "2"})
+    assert s.max_concurrent_extractions == 2
+    assert s.summary()["max_concurrent_extractions"] == 2
+
+    for bad in ("0", "-1", "abc"):
+        with pytest.raises(ConfigError, match="MAX_CONCURRENT_EXTRACTIONS"):
+            Settings.from_env({"MAX_CONCURRENT_EXTRACTIONS": bad})
+
+
+def test_service_caches_provider_capabilities_across_extractions(tmp_path: Path) -> None:
+    probe_calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal probe_calls
+        payload = json.loads(request.content)
+        is_probe = (
+            isinstance(payload.get("response_format"), dict)
+            and payload["response_format"].get("json_schema", {}).get("name") == "probe"
+        )
+        if is_probe:
+            probe_calls += 1
+            return httpx.Response(
+                200,
+                json={
+                    "model": "gpt-6-luna-test",
+                    "choices": [{"finish_reason": "stop", "message": {"content": '{"ok": true}'}}],
+                    "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "model": "gpt-6-luna-test",
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {"content": '{"line_items": [], "proposals": []}'},
+                    }
+                ],
+                "usage": {"prompt_tokens": 20, "completion_tokens": 10},
+            },
+        )
+
+    app = create_app(live_settings(tmp_path / "runs"), transport=httpx.MockTransport(handler))
+    # Two distinct budgets avoid run-store cache hits so both requests create an LLM client.
+    r1 = post(app, PACKAGE, arm="hybrid", budget_usd="0.20")
+    r2 = post(app, PACKAGE, arm="hybrid", budget_usd="0.21")
+    assert r1.status_code == 201, r1.text
+    assert r2.status_code == 201, r2.text
+    assert probe_calls == 1

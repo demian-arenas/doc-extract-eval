@@ -29,6 +29,7 @@ ARMS: Final[tuple[Arm, ...]] = (
     "hybrid_verified",
 )
 DEFAULT_MAX_USD_PER_RUN: Final = Decimal("0.25")
+DEFAULT_MAX_CONCURRENT_EXTRACTIONS: Final = 4
 PRICE_VARIABLES: Final = (
     "LLM_INPUT_COST_PER_1M",
     "LLM_CACHED_INPUT_COST_PER_1M",
@@ -76,6 +77,7 @@ class Settings:
     otel_exporter_otlp_endpoint: str | None = None
     otel_traces_exporter: str | None = None
     log_level: str = "INFO"
+    max_concurrent_extractions: int = DEFAULT_MAX_CONCURRENT_EXTRACTIONS
     limits: IngestionLimits = field(default_factory=IngestionLimits)
 
     def __post_init__(self) -> None:
@@ -85,6 +87,8 @@ class Settings:
             raise ConfigError("MAX_USD_PER_RUN must be a finite non-negative amount")
         if self.llm_max_output_tokens < 1:
             raise ConfigError("LLM_MAX_OUTPUT_TOKENS must be a positive integer")
+        if self.max_concurrent_extractions < 1:
+            raise ConfigError("MAX_CONCURRENT_EXTRACTIONS must be a positive integer")
         if self.log_level.upper() not in logging.getLevelNamesMapping():
             raise ConfigError("LOG_LEVEL must be a logging level name such as INFO")
         if self.provider_mode == "deterministic":
@@ -118,6 +122,9 @@ class Settings:
         tokens = _optional(env, "LLM_MAX_OUTPUT_TOKENS")
         if tokens is not None and not tokens.isdigit():
             raise ConfigError("LLM_MAX_OUTPUT_TOKENS must be a positive integer")
+        conc = _optional(env, "MAX_CONCURRENT_EXTRACTIONS")
+        if conc is not None and not conc.isdigit():
+            raise ConfigError("MAX_CONCURRENT_EXTRACTIONS must be a positive integer")
         cap = _optional(env, "MAX_USD_PER_RUN")
         cassette = _optional(env, "CASSETTE_PATH")
         return cls(
@@ -137,6 +144,9 @@ class Settings:
             otel_exporter_otlp_endpoint=_optional(env, "OTEL_EXPORTER_OTLP_ENDPOINT"),
             otel_traces_exporter=_optional(env, "OTEL_TRACES_EXPORTER"),
             log_level=_optional(env, "LOG_LEVEL") or "INFO",
+            max_concurrent_extractions=(
+                DEFAULT_MAX_CONCURRENT_EXTRACTIONS if conc is None else int(conc)
+            ),
         )
 
     @property
@@ -160,5 +170,6 @@ class Settings:
             "otel_exporter_otlp_endpoint": self.otel_exporter_otlp_endpoint,
             "otel_traces_exporter": self.otel_traces_exporter,
             "log_level": self.log_level,
+            "max_concurrent_extractions": self.max_concurrent_extractions,
             "limits_sha": self.limits.limits_sha,
         }

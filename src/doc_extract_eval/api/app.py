@@ -8,6 +8,7 @@ provider mode or an ablation knob.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -210,6 +211,8 @@ def create_app(
     for error, handler in _handlers().items():
         app.add_exception_handler(error, handler)
 
+    extraction_semaphore = asyncio.Semaphore(settings.max_concurrent_extractions)
+
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:
         return {"status": "ok", "version": __version__, "provider_mode": settings.provider_mode}
@@ -219,9 +222,10 @@ def create_app(
         form = await _form(request, settings.limits.max_upload_bytes)
         try:
             files, options = _parse(form)
-            run, created = await run_in_threadpool(
-                service.extract, files, options, span_name="POST /v1/extractions"
-            )
+            async with extraction_semaphore:
+                run, created = await run_in_threadpool(
+                    service.extract, files, options, span_name="POST /v1/extractions"
+                )
         finally:
             await form.close()
         headers = {"Location": f"/v1/extractions/{run.run_id}"}

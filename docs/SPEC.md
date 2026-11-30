@@ -1,6 +1,6 @@
 # Spec: Bounded-memory procurement extraction with a pre-registered cost–quality–coverage evaluation
 
-- **Status:** ready for implementation (frozen contract; changes require an ADR or a recorded amendment)
+- **Status:** implemented (v1 frozen contract; post-freeze exploratory extensions recorded in [ADR-004](decisions/ADR-004-exploratory-systemone-routing.md))
 - **Date:** 2026-11-27
 - **Build sequence:** [`docs/BUILD_PLAN.md`](BUILD_PLAN.md) (Phases 0–6, aligned 1:1 with §10)
 - **Language:** [`GLOSSARY.md`](../GLOSSARY.md). Every term in bold below is defined there.

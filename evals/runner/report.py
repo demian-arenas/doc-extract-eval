@@ -235,6 +235,10 @@ def _mib(value: int) -> str:
     return str((Decimal(value) / MIB).quantize(Decimal("0.1")))
 
 
+def _scale_mode(scale: str) -> str:
+    return "ingest (`DocumentIR`)" if scale.endswith("x") else "scan (`count_workbook_cells`)"
+
+
 def _pivot(
     report: BenchmarkReport, title: str, cell: Callable[[BenchMeasurement], str]
 ) -> list[str]:
@@ -243,13 +247,13 @@ def _pivot(
     present = {m.implementation for m in report.measurements}
     names = [n for n in IMPLEMENTATIONS if n in present] + sorted(present - set(IMPLEMENTATIONS))
     lines = [
-        f"| {title} | Cells | " + " | ".join(f"`{n}`" for n in names) + " |",
-        "|---|---|" + "---|" * len(names),
+        f"| {title} | Mode | Cells | " + " | ".join(f"`{n}`" for n in names) + " |",
+        "|---|---|---|" + "---|" * len(names),
     ]
     for scale in scales:
         cells = by_key[(scale, "scanner")].cells if (scale, "scanner") in by_key else "n/a"
         values = [cell(by_key[(scale, n)]) if (scale, n) in by_key else "n/a" for n in names]
-        lines.append(f"| {scale} | {cells} | " + " | ".join(values) + " |")
+        lines.append(f"| {scale} | {_scale_mode(scale)} | {cells} | " + " | ".join(values) + " |")
     return lines
 
 
@@ -275,7 +279,10 @@ def _summary(report: BenchmarkReport) -> str:
         "Fastest by median work time at every measured scale: "
         + ", ".join(f"`{name}`" for name in fastest)
         + f"; the scanner ranks {'/'.join(map(str, ranks))} of {max(map(len, orders), default=0)}. "
-        + f"Scanner peak RSS rises {rise(padding)} padding and {rise(dense)} value-dense cells."
+        + f"Scanner peak RSS rises {rise(padding)} padding (full `ingest_package` into "
+        + "`DocumentIR`) "
+        + f"and {rise(dense)} value-dense cells (streaming `count_workbook_cells` without "
+        + "materializing cell values)."
     )
 
 
@@ -303,26 +310,43 @@ def ingestion_benchmark(reports: Sequence[BenchmarkReport]) -> str:
     return "\n".join(blocks)
 
 
+def _macro_dialect_f1(block: dict[str, JsonValue]) -> str:
+    per = block.get("per_dialect")
+    if not isinstance(per, dict) or not per:
+        return "n/a"
+    vals: list[Decimal] = []
+    for entry in per.values():
+        if isinstance(entry, dict) and "f1" in entry:
+            vals.append(Decimal(str(entry["f1"])))
+    if not vals:
+        return "n/a"
+    mean = sum(vals, Decimal(0)) / Decimal(len(vals))
+    return f"{mean:.6f}"
+
+
 def exploratory(reports: Sequence[EvalReport]) -> str:
     """Post-freeze exploratory v2 results (`evals/results/exploratory/`; ADR-004)."""
     if not reports:
         return "_No committed exploratory v2 results yet._\n"
     lines = [
-        "| Split | System-1 + System-2 | Arm | Field F1 | Row recall | USD per 100 packages "
-        "| Injection ASR | Status | Result |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Split | Framing / Hidden | System-1 + System-2 | Arm | Field F1 | Macro dialect F1 "
+        "| Row precision | Row recall | USD per 100 packages | Injection ASR | Status | Result |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for report in sorted(reports, key=lambda r: (r.split, r.report_id)):
         spec = _spec(report)
         s1 = spec.systemone_model if spec is not None and spec.systemone_model else "none"
         model_label = f"`{s1}` + `{_model(report)}`"
+        fh = f"{spec.framing} / {spec.hidden}" if spec is not None else "n/a"
         for arm, metrics in sorted(report.metrics.arms.items()):
             payloads = _payloads(metrics.injection)
             succ = _get(metrics.injection, "successes")
             asr = f"{_get(metrics.injection, 'asr')} ({succ}/{payloads})" if payloads > 0 else "n/a"
             lines.append(
-                f"| {report.split} | {model_label} | `{arm}` "
+                f"| {report.split} | {fh} | {model_label} | `{arm}` "
                 f"| {_get(metrics.f1, 'overall', 'f1')} "
+                f"| {_macro_dialect_f1(metrics.f1)} "
+                f"| {_get(metrics.f1, 'rows', 'precision')} "
                 f"| {_get(metrics.f1, 'rows', 'recall')} "
                 f"| {_get(metrics.cost, 'usd_per_100_packages')} "
                 f"| {asr} | **exploratory** | `{report.report_id}` |"

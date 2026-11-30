@@ -211,6 +211,7 @@ class HttpSystemOneClient:
         base_url: str = "https://openrouter.ai/api",
         api_key: str | None = None,
         provider_model: str | None = None,
+        http_referer: str | None = None,
         sleep: Callable[[float], None] = time.sleep,
         clock: Callable[[], float] = time.monotonic,
         rand: Callable[[], float] = random.random,
@@ -222,11 +223,9 @@ class HttpSystemOneClient:
         self._sleep = sleep
         self._clock = clock
         self._rand = rand
-        headers = {
-            "Content-Type": "application/json",
-            "HTTP-Referer": "https://github.com/demian-arenas/doc-extract-eval",
-            "X-Title": "doc-extract-eval",
-        }
+        headers = {"Content-Type": "application/json"}
+        if http_referer:
+            headers["HTTP-Referer"] = http_referer
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
         self._http = httpx.Client(
@@ -262,18 +261,16 @@ class HttpSystemOneClient:
             )
         actual = Decimal(0)
         try:
-            return self._send(content, request.repeat_index, worst, request.budgets)
-        except BaseException:
+            response, actual = self._send(content, request.repeat_index)
+            return response
+        finally:
             _settle_all(request.budgets, worst, actual)
-            raise
 
     def _send(
         self,
         content: bytes,
         repeat_index: int,
-        worst: Decimal,
-        budgets: Sequence[BudgetGuard],
-    ) -> SystemOneResponse:
+    ) -> tuple[SystemOneResponse, Decimal]:
         for attempt in range(1, MAX_ATTEMPTS + 1):
             started = self._clock()
             try:
@@ -300,12 +297,14 @@ class HttpSystemOneClient:
                     local_latency_ms=local_ms,
                     model_returned=None,
                 )
-                _settle_all(budgets, worst, Decimal(0))
-                return SystemOneResponse(
-                    outcome="provider_error",
-                    answers={},
-                    calls=(record,),
-                    detail=exc.error,
+                return (
+                    SystemOneResponse(
+                        outcome="provider_error",
+                        answers={},
+                        calls=(record,),
+                        detail=exc.error,
+                    ),
+                    Decimal(0),
                 )
             except httpx.TransportError as exc:
                 disposition = classify(type(exc))
@@ -323,12 +322,14 @@ class HttpSystemOneClient:
                     local_latency_ms=local_ms,
                     model_returned=None,
                 )
-                _settle_all(budgets, worst, Decimal(0))
-                return SystemOneResponse(
-                    outcome="provider_error",
-                    answers={},
-                    calls=(record,),
-                    detail=type(exc).__name__,
+                return (
+                    SystemOneResponse(
+                        outcome="provider_error",
+                        answers={},
+                        calls=(record,),
+                        detail=type(exc).__name__,
+                    ),
+                    Decimal(0),
                 )
 
             local_ms = max(int((self._clock() - started) * 1000), 0)
@@ -338,7 +339,6 @@ class HttpSystemOneClient:
             latency_ms = replayed_latency if isinstance(replayed_latency, int) else local_ms
             disposition = classify(response.status_code)
             if disposition is Disposition.AUTH_ABORT:
-                _settle_all(budgets, worst, Decimal(0))
                 raise ProviderAuthError(response.status_code)
             if replayed_attempts is None and not is_terminal(disposition, attempt):
                 retry_after = parse_retry_after(response.headers.get("retry-after"))
@@ -366,40 +366,51 @@ class HttpSystemOneClient:
                 local_latency_ms=local_ms,
                 model_returned=model_returned,
             )
-            _settle_all(budgets, worst, usd)
             if disposition is not Disposition.SUCCESS or not isinstance(raw, dict):
-                return SystemOneResponse(
-                    outcome="provider_error",
-                    answers={},
-                    calls=(record,),
-                    model_returned=model_returned,
-                    detail=f"HTTP {response.status_code}",
+                return (
+                    SystemOneResponse(
+                        outcome="provider_error",
+                        answers={},
+                        calls=(record,),
+                        model_returned=model_returned,
+                        detail=f"HTTP {response.status_code}",
+                    ),
+                    usd,
                 )
             answers_raw = raw.get("answers")
             if not isinstance(answers_raw, dict):
-                return SystemOneResponse(
-                    outcome="schema_invalid",
-                    answers={},
-                    calls=(record,),
-                    model_returned=model_returned,
-                    detail="missing answers object",
+                return (
+                    SystemOneResponse(
+                        outcome="schema_invalid",
+                        answers={},
+                        calls=(record,),
+                        model_returned=model_returned,
+                        detail="missing answers object",
+                    ),
+                    usd,
                 )
             parsed: dict[str, SystemOneAnswer] = {}
             for qid, ans in answers_raw.items():
                 val = _parse_answer(ans)
                 if val is None:
-                    return SystemOneResponse(
-                        outcome="schema_invalid",
-                        answers={},
-                        calls=(record,),
-                        model_returned=model_returned,
-                        detail=f"malformed answer for {qid!r}",
+                    return (
+                        SystemOneResponse(
+                            outcome="schema_invalid",
+                            answers={},
+                            calls=(record,),
+                            model_returned=model_returned,
+                            detail=f"malformed answer for {qid!r}",
+                        ),
+                        usd,
                     )
                 parsed[str(qid)] = val
-            return SystemOneResponse(
-                outcome="ok",
-                answers=parsed,
-                calls=(record,),
-                model_returned=model_returned,
+            return (
+                SystemOneResponse(
+                    outcome="ok",
+                    answers=parsed,
+                    calls=(record,),
+                    model_returned=model_returned,
+                ),
+                usd,
             )
         raise AssertionError("unreachable")

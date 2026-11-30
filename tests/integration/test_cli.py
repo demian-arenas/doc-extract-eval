@@ -99,6 +99,24 @@ def test_ingest_exits_2_with_the_error_code(
     assert "docs/runbook.md" in err
 
 
+def test_ingest_streams_without_reading_oversized_workbook_into_ram(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from doc_extract_eval.ingestion import IngestionLimits
+
+    big = tmp_path / "huge.xlsx"
+    with big.open("wb") as handle:
+        handle.truncate(IngestionLimits().max_workbook_bytes + 4096)
+
+    def _forbid_read_bytes(self: Path) -> bytes:
+        raise AssertionError(f"CLI must stream {self}, not call read_bytes()")
+
+    monkeypatch.setattr(Path, "read_bytes", _forbid_read_bytes)
+    assert main(["ingest", str(big)]) == 2
+    err = capsys.readouterr().err
+    assert "ingestion.limit.documents" in err
+
+
 def test_extract_deterministic_records_the_ablation_flags(
     files: list[str], tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

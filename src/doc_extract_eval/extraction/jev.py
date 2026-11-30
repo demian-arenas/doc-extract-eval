@@ -1,7 +1,9 @@
 """System-1 (Jev) exploratory hybrid pipeline helpers (ADR-004).
 
-Implements the three v2 architectural upgrades on top of the frozen v1
-deterministic extractor without modifying any frozen v1 module:
+Implements the three v2 architectural upgrades alongside the frozen v1
+deterministic extractor (leaving ``extraction/deterministic/``, ``gate.py``,
+``prompts.py``, and ``schemas.py`` untouched; v2 arms are additive entry points
+in ``pipeline.py``):
 
 1. **Header-role ``Choice`` + list-vs-net ``Noul`` audit:** classifies unseen
    headers (recovering Tier-1 sheets deterministically) and audits already
@@ -464,14 +466,8 @@ def _assign_jev_columns(
         if not _column_fits_role(sheet, last_hdr, col, role, separator):
             continue
         candidates.append((prob, ans.confidence, col, role))
-    # Highest probability first, then highest confidence; tie-break rightmost for unit_price.
-    candidates.sort(
-        key=lambda item: (
-            -item[0],
-            -item[1],
-            -item[2] if item[3] == "unit_price" else item[2],
-        )
-    )
+    # Highest probability first, then highest confidence, then leftmost column.
+    candidates.sort(key=lambda item: (-item[0], -item[1], item[2]))
     columns: dict[Role, int] = {}
     scores: dict[Role, Fraction] = {}
     used_cols: set[int] = set()

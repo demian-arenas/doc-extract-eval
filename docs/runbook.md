@@ -23,6 +23,7 @@ or in your shell, never in a tracked file.
 | `LLM_MAX_OUTPUT_TOKENS` | `16000` | Output cap per call; also part of every recorded request. |
 | `LLM_INPUT_COST_PER_1M`, `LLM_CACHED_INPUT_COST_PER_1M`, `LLM_OUTPUT_COST_PER_1M` | unset | USD per million tokens. Set all three or none; `replay` and `live` refuse to start without them. Their hash (`pricing_sha`) is part of run identity. Evaluations read `evals/pricing.toml` instead. |
 | `MAX_USD_PER_RUN` | `0.25` | Hard per-run spend cap and the upper bound of a request's `budget_usd`. |
+| `MAX_CONCURRENT_EXTRACTIONS` | `4` | Maximum concurrent in-flight `POST /v1/extractions` worker threads (caps concurrent `DocumentIR` memory). |
 | `OTEL_SERVICE_NAME` | `doc-extract-eval` | `service.name` of exported spans. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | When set, spans export over OTLP/HTTP to `<endpoint>/v1/traces`; needs `uv sync --extra otlp`. |
 | `OTEL_TRACES_EXPORTER` | unset | `console` prints spans to stderr, `none` disables export, `otlp` requires the endpoint. Unset with no endpoint exports nothing. |

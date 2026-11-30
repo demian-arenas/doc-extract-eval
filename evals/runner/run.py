@@ -55,7 +55,13 @@ from doc_extract_eval.domain.models import (
 )
 from doc_extract_eval.extraction.deterministic import rules_sha
 from doc_extract_eval.extraction.gate import gate_config_sha
-from doc_extract_eval.extraction.pipeline import JEV_ARMS, RULE_FREE, ArmOutcome, execute_arm
+from doc_extract_eval.extraction.pipeline import (
+    CHUNKED_ARMS,
+    JEV_ARMS,
+    RULE_FREE,
+    ArmOutcome,
+    execute_arm,
+)
 from doc_extract_eval.extraction.render import Framing, HiddenRendering, prompt_sha, schema_sha
 from doc_extract_eval.llm.budget import BudgetGuard
 from doc_extract_eval.llm.cassette import (
@@ -92,13 +98,19 @@ ARMS: tuple[Arm, ...] = (
     "hybrid",
     "hybrid_verified",
 )
-EXPLORATORY_ARMS: tuple[Arm, ...] = ("hybrid_jev", "hybrid_jev_verified")
+EXPLORATORY_ARMS: tuple[Arm, ...] = (
+    "hybrid_chunked",
+    "hybrid_chunked_verified",
+    "hybrid_jev",
+    "hybrid_jev_verified",
+)
 ALL_ARMS: tuple[Arm, ...] = (*ARMS, *EXPLORATORY_ARMS)
 DEFAULT_SYSTEMONE_MODEL = "jev-1.14"
 # A verified arm replays its sibling's requests; live runs record the first arm of each pair.
 PAIRS: tuple[tuple[Arm, ...], ...] = (
     ("llm_only", "llm_only_verified"),
     ("hybrid", "hybrid_verified"),
+    ("hybrid_chunked", "hybrid_chunked_verified"),
     ("hybrid_jev", "hybrid_jev_verified"),
 )
 DEFAULT_RUN_BUDGET_USD = Decimal("0.25")  # the per-run default, as the service's MAX_USD_PER_RUN
@@ -145,6 +157,8 @@ class RunSpec:
             object.__setattr__(self, "exploratory", True)
         elif self.systemone_model is not None:
             raise ValueError("systemone_model is valid only with hybrid_jev / hybrid_jev_verified")
+        if self.uses_chunked:
+            object.__setattr__(self, "exploratory", True)
         if self.framing not in get_args(Framing) or self.hidden not in get_args(HiddenRendering):
             raise ValueError(f"unknown framing {self.framing!r} or hidden {self.hidden!r}")
         if self.repeat < 0 or (self.limit is not None and self.limit < 1):
@@ -161,6 +175,10 @@ class RunSpec:
     @property
     def uses_jev(self) -> bool:
         return any(a in JEV_ARMS for a in self.arms)
+
+    @property
+    def uses_chunked(self) -> bool:
+        return any(a in CHUNKED_ARMS for a in self.arms)
 
     @property
     def sealed(self) -> bool:
@@ -275,6 +293,8 @@ def default_cassette(spec: RunSpec) -> Path:
             CASSETTES
             / f"{family}{SEPARATOR}{spec.model}{SEPARATOR}s1-{spec.systemone_model}.jsonl.gz"
         )
+    if spec.uses_chunked:
+        return CASSETTES / f"{family}{SEPARATOR}{spec.model}{SEPARATOR}chunked.jsonl.gz"
     return CASSETTES / f"{family}{SEPARATOR}{spec.model}.jsonl.gz"
 
 
@@ -795,6 +815,31 @@ def run_eval(
     cases, manifest_sha = loaded.cases, loaded.manifest_sha
     if spec.sealed and not spec.exploratory:
         _check_sealed(spec, root, loaded, provider_mode, access, reproducing=reproducing)
+    elif spec.sealed and spec.exploratory and access is not None:
+        arm_prompts: dict[str, str | None] = {
+            a: None if a == "deterministic" else prompt_sha(a) for a in spec.arms
+        }
+        arm_schemas: dict[str, str | None] = {
+            a: None if a == "deterministic" else schema_sha(a) for a in spec.arms
+        }
+        lock.log_exploratory_sealed_access(
+            lock.load_lock(root),
+            split=cast(Split, spec.split),
+            dataset_manifest_sha=manifest_sha,
+            hashes={
+                "rules_sha": rules_sha(),
+                "gate_config_sha": gate_config_sha(),
+                "prompt_sha": _lineup(arm_prompts),
+                "schema_sha": _lineup(arm_schemas),
+                "scorer_version": SCORER_VERSION,
+            },
+            reason=access.reason,
+            writer=access.writer,
+            details={
+                **_access_details(spec, provider_mode),
+                "systemone_model": spec.systemone_model,
+            },
+        )
     elif access is not None and not spec.sealed:
         raise ValueError(f"only sealed splits are access-logged, not {spec.split!r}")
     path = cassette_path or root / default_cassette(spec)
@@ -804,7 +849,7 @@ def run_eval(
         assert live is not None
         assert max_usd is not None
         seed: Cassette | None = None
-        if spec.uses_jev:
+        if spec.uses_jev or spec.uses_chunked:
             family = "dev" if spec.split == "pilot" else spec.split
             v1_path = root / CASSETTES / f"{family}{SEPARATOR}{spec.model}.jsonl.gz"
             if v1_path.is_file() and v1_path != path:

@@ -1,6 +1,6 @@
 # doc-extract-eval
 
-Bounded-memory document extraction service (**FastAPI + Pydantic v2**) with explicit deterministic boundaries, deterministic citation verification, an auditable pre-registered evaluation harness, per-stage cost/latency API visibility, and OpenTelemetry tracing — built on 100% synthetic B2B procurement data.
+Streaming OOXML scanner & document extraction service (**FastAPI + Pydantic v2**) with explicit deterministic boundaries, deterministic citation verification, an auditable pre-registered evaluation harness, per-stage cost/latency API visibility, and OpenTelemetry tracing — built on 100% synthetic B2B procurement data.
 
 ## Quickstart
 
@@ -8,27 +8,28 @@ Requires [`uv`](https://docs.astral.sh/uv/); Python 3.12 is pinned in `.python-v
 
 ```bash
 make setup   # locked environment + git pre-commit hook
-make demo    # offline, no API key: ingest, deterministic + replayed LLM extraction, dev frontier
+make demo    # offline, no API key: generates dev data, runs ingest, deterministic + replayed LLM extraction, dev frontier
 ```
 
-The `dee` CLI and the HTTP API run the same extraction path:
+The `dee` CLI and the HTTP API run the same extraction path (using any generated package after `make demo` or `make data`):
 
 ```bash
-uv run dee ingest quote.xlsx revision-1.txt                       # IR summary (exit 2 on hostile input)
-uv run dee extract quote.xlsx revision-1.txt --arm deterministic --out run.json
-uv run dee verify run.json quote.xlsx revision-1.txt              # exit 1 if any claim fails
-uv run dee serve --port 8000                                      # PROVIDER_MODE=deterministic by default
-curl -F files=@quote.xlsx -F files=@revision-1.txt -F arm=deterministic \
-  http://127.0.0.1:8000/v1/extractions
+PKG=data/synthetic/generated/dev/dev-A-01
+uv run dee ingest "$PKG/quote.xlsx" "$PKG/revision-1.txt" "$PKG/revision-2.txt"   # IR summary (exit 2 on hostile input)
+uv run dee extract "$PKG/quote.xlsx" "$PKG/revision-1.txt" "$PKG/revision-2.txt" --arm deterministic --out run.json
+uv run dee verify run.json "$PKG/quote.xlsx" "$PKG/revision-1.txt" "$PKG/revision-2.txt"   # exit 1 if any claim fails
+uv run dee serve --port 8000                                                      # PROVIDER_MODE=deterministic by default
+curl -F "files=@$PKG/quote.xlsx" -F "files=@$PKG/revision-1.txt" -F "files=@$PKG/revision-2.txt" \
+  -F arm=deterministic http://127.0.0.1:8000/v1/extractions
 ```
 
-`POST /v1/extractions` returns `201` with a content-addressed `run_id` and a per-stage `cost` block; an identical repeat returns `200` with the stored run. Configuration, execution modes, spend guards, and every error code are in [`docs/runbook.md`](docs/runbook.md).
+`POST /v1/extractions` returns `201` with a content-addressed `run_id` and a per-stage `cost` block; an identical repeat returns `200` with the stored run. Under `PROVIDER_MODE=deterministic`, omitting `arm` fails closed (`422`) because the default arm is `hybrid_verified`. Configuration, execution modes, concurrency & spend guards, and every error code are in [`docs/runbook.md`](docs/runbook.md).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    A["Synthetic Package\n(Multi-sheet XLSX + Addenda)"] --> B["Bounded-Memory\nOOXML Scanner"]
+    A["Synthetic Package\n(Multi-sheet XLSX + Addenda)"] --> B["Streaming OOXML\nScanner + Limits"]
     B --> C["Deterministic Rules\n(abstain on ambiguity)"]
     C -->|Resolved| D["Validated Extraction\n+ Citations"]
     C -->|Abstained units only| E["Bounded LLM Adapter\n(Replay / Live)"]
@@ -40,8 +41,8 @@ flowchart LR
 
 ## Design Principles
 
-- **Deterministic code owns truth:** bounded-memory scanning, hostile-input limits, schema validation, citation verification, totals reconciliation, and run identity never depend on an LLM.
-- **Zero-friction reproducibility:** default CI and `make demo` run offline in the `deterministic` and `replay` modes with zero API keys; `live` model runs are recorded once, and every committed result is regenerated from those recordings.
+- **Deterministic code owns truth:** streaming OOXML scanning (flat peak RSS when scanning/counting, `IngestionLimits.max_cells`-capped `DocumentIR` materialization during extraction, and bounded API concurrency), hostile-input limits, schema validation, citation verification, totals reconciliation, and run identity never depend on an LLM.
+- **Zero-friction reproducibility:** default CI and `make demo` run offline in the `deterministic` and `replay` modes with zero API keys; `live` model runs are recorded once, and every committed synthetic result is regenerated from those recordings.
 - **Synthetic-only scope:** all fixtures are generated from fixed seeds using synthetic procurement/BOM scenarios.
 
 ## Results
@@ -52,7 +53,12 @@ confirmed and falsified hypothesis is in [`evals/failure_analysis.md`](evals/fai
 
 ### Cost-quality frontier
 
-![Field F1 against LLM USD per 100 packages, one point per model and arm](docs/assets/frontier.svg)
+`dev` (dialects A–D) is in-sample; `test` (72 packages) and `test_redraw` (20 packages) are sealed
+held-out dialects E–H. Every `USD per 100 packages` figure sums all LLM stages (`llm`, `amendments`,
+and `systemone` where used). Paired unverified/verified arms share identical LLM calls on the same
+cassette.
+
+![Field micro-F1 against LLM USD per 100 packages on the sealed test split for gpt-6-luna](docs/assets/frontier.svg)
 
 <!-- generated:begin frontier -->
 | Split | Model | Arm | Field F1 | Row recall | USD per 100 packages | Mode | Result |
@@ -142,6 +148,11 @@ Source `evals/results/confirmatory-summary.json` at commit `13efc7a0950a`, over 
 
 ### External track
 
+Opt-in ExtractBench evaluation (`q60_strict_clean`, scored with official `llama-extract-bench==1.0.0`).
+External reports carry `reproducible_offline: false` because raw third-party PDFs and their cassettes
+are never committed (see [`THIRD_PARTY_DATA.md`](THIRD_PARTY_DATA.md)); run `make external` to
+fetch, screen, and score locally.
+
 <!-- generated:begin external -->
 | Model | Arm | Mean F1 | Mean precision | Mean recall | Documents | USD per 100 documents | Result |
 |---|---|---|---|---|---|---|---|
@@ -176,9 +187,16 @@ under ADR-003). Total USD per 100 packages includes both System-1 and System-2 c
 ### Ingestion benchmark
 
 `python-calamine` is faster than this scanner, and the table says by how much. The scanner is
-built for a different guarantee: peak memory that stays flat as padding and cell counts grow,
-and a typed error (SPEC §3) instead of a crash or an unbounded read on hostile input such as
-zip bombs, DTD entities, CRC lies, and cell or wall-clock overruns.
+built for a different guarantee: peak memory that stays flat when streaming XML/ZIP padding and
+counting up to 10M cells, plus typed hostile-input errors (SPEC §3) instead of crashes or unbounded
+reads on zip bombs, DTD entities, CRC lies, and cell or wall-clock overruns.
+
+The two benchmark groups measure distinct workloads: `1x–100x` run full `ingest_package`
+(materializing a 294-cell `DocumentIR` across 1x/10x/100x style and empty-row padding), whereas
+`100k–10m` run `count_workbook_cells` (streaming scan without holding cell values in RAM). Full
+`ingest_package` materialization scales with extracted cell count and is hard-capped by
+`IngestionLimits.max_cells` (`1,000,000` by default; ~230 MiB RSS at 100k cells and ~1.5 GiB at 1M
+cells).
 
 <!-- generated:begin ingestion-benchmark -->
 | Peak RSS, MiB (median) | Cells | `scanner` | `python-calamine` | `openpyxl-ro` | `openpyxl-ro-reset` | `openpyxl-full` |
@@ -211,6 +229,13 @@ make check   # every offline gate: lock, ruff, mypy, pytest, boundaries, scans, 
 make demo    # the offline demo CI also runs
 make report  # re-render the generated README blocks from evals/results
 ```
+
+## How this was built
+
+This repository was engineered with AI coding agents under human architectural direction, explicit
+pre-registered contracts ([`docs/SPEC.md`](docs/SPEC.md), [`docs/decisions/`](docs/decisions/)),
+mechanical CI gates (`make check`), and independent adversarial review. Every published number is
+generated from real runs and offline cassettes, never hand-edited.
 
 ## License
 

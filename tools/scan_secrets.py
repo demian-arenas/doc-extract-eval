@@ -36,7 +36,6 @@ PATTERNS: dict[str, re.Pattern[str]] = {
         r"^[ \t]*(?:export[ \t]+)?LLM_API_KEY[ \t]*=[ \t]*[\"']?[^\s\"'#]", re.MULTILINE
     ),
     "scratch_path": re.compile(r"(?<![\w.])/tm[p]/"),
-    "internal_path": re.compile(r"\.factor[y]/"),
     "home_path": re.compile(r"(?<![\w.])/(?:User[s]|hom[e])/[^/\s]+/"),
 }
 

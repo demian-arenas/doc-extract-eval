@@ -138,6 +138,7 @@ class OpenAICompatibleClient:
         provider_model: str | None = None,
         max_tokens_param: Literal["max_completion_tokens", "max_tokens"] = "max_completion_tokens",
         usage_dialect: str = "openai",
+        initial_capabilities: ProviderCapabilities | None = None,
         sleep: Callable[[float], None] = time.sleep,
         rand: Callable[[], float] = random.random,
         clock: Callable[[], float] = time.monotonic,
@@ -165,7 +166,9 @@ class OpenAICompatibleClient:
             headers=headers,
             timeout=httpx.Timeout(READ_TIMEOUT_S, connect=CONNECT_TIMEOUT_S),
         )
-        self._probe: _Probe | None = None
+        self._probe: _Probe | None = (
+            _Probe(initial_capabilities, None) if initial_capabilities is not None else None
+        )
 
     def close(self) -> None:
         self._http.close()

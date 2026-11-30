@@ -248,6 +248,76 @@ def test_ground_reruns_verify_on_the_ir_and_never_changes_the_scored_output(
     assert axis.downgraded_correct == axis.downgraded  # every emitted value equals gold
 
 
+def test_llm_usd_includes_amendments_and_systemone_stages() -> None:
+    from doc_extract_eval.domain.models import CostBlock, StageCost
+    from evals.scoring.aggregate import package_table
+
+    gold = dev_gold()[0]
+    base_run = run_for(gold, predict_package(gold), arm="hybrid_jev_verified")
+    stages = (
+        StageCost(
+            stage="ingest",
+            usd=Decimal("0"),
+            latency_ms=1,
+            llm_calls=0,
+            prompt_tokens=0,
+            cached_prompt_tokens=0,
+            completion_tokens=0,
+            reasoning_tokens=0,
+        ),
+        StageCost(
+            stage="systemone",
+            usd=Decimal("0.0020"),
+            latency_ms=10,
+            llm_calls=1,
+            prompt_tokens=100,
+            cached_prompt_tokens=0,
+            completion_tokens=0,
+            reasoning_tokens=0,
+        ),
+        StageCost(
+            stage="llm",
+            usd=Decimal("0.0100"),
+            latency_ms=20,
+            llm_calls=1,
+            prompt_tokens=200,
+            cached_prompt_tokens=0,
+            completion_tokens=50,
+            reasoning_tokens=0,
+        ),
+        StageCost(
+            stage="amendments",
+            usd=Decimal("0.0050"),
+            latency_ms=15,
+            llm_calls=1,
+            prompt_tokens=150,
+            cached_prompt_tokens=0,
+            completion_tokens=40,
+            reasoning_tokens=0,
+        ),
+    )
+    run = base_run.model_copy(
+        update={
+            "cost": CostBlock(
+                total_usd=Decimal("0.0170"),
+                budget_usd=Decimal("0.25"),
+                latency_source="recorded",
+                stages=stages,
+            )
+        }
+    )
+    rec = PackageRecord(gold, run)
+    arm = aggregate({"hybrid_jev_verified": [rec]}).arms["hybrid_jev_verified"]
+    assert arm.cost["usd_total"] == "0.0170"
+    assert arm.cost["llm_usd"] == "0.0170"
+    assert arm.cost["usd_per_100_packages"] == "1.700000"
+    assert arm.cost["calls_per_package"] == "3.000000"
+    assert arm.cost["prompt_tokens"] == 450
+    table = package_table(rec)
+    assert table["llm_usd"] == "0.0170"
+    assert arm.business["llm_usd"] == "0.0170"
+
+
 def test_identical_inputs_give_byte_identical_metrics() -> None:
     first = canonical_json(aggregate({"llm_only": identity_records()}))
     second = canonical_json(aggregate({"llm_only": identity_records()}))

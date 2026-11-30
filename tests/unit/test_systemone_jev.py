@@ -269,14 +269,34 @@ def test_systemone_client_auth_failure_aborts_without_recording() -> None:
     assert len(cassette) == 0
 
 
+@pytest.mark.parametrize("status_code", [401, 403])
+def test_systemone_client_auth_error_settles_shared_budget_only_once(status_code: int) -> None:
+    guard = BudgetGuard(Decimal("1.00"))
+    # Simulate an in-flight concurrent request reserving $0.50 on the same shared guard.
+    assert guard.try_reserve(Decimal("0.50")) is True
+    client = HttpSystemOneClient(
+        transport=httpx.MockTransport(lambda _: httpx.Response(status_code, json={"error": "no"})),
+        model="jev-1.14",
+        pricing=JEV_PRICING,
+    )
+    with pytest.raises(ProviderAuthError):
+        client.decide(
+            SystemOneRequest(state="x", questions={"q": NoulQuestion("y?")}, budgets=(guard,))
+        )
+    client.close()
+    assert guard.spent_usd == Decimal(0)
+    # Concurrent reservation must stay intact (no double-settle corruption).
+    assert guard._reserved_usd == Decimal("0.50")
+
+
 def test_piece1_unseen_headers_recovered_deterministically_by_jev() -> None:
     # Unseen header vocabulary that v1 deterministic header matcher does not detect.
     sheet = SheetIR(
         name="Schedule",
         position=0,
         state="visible",
-        declared_dimension="A1:G3",
-        observed_extent="A1:G3",
+        declared_dimension="A1:H2",
+        observed_extent="A1:H2",
         merged_ranges=(),
         styled_empty_cells=0,
         rows=(
@@ -357,8 +377,8 @@ def test_piece1_dialect_g_list_vs_net_price_trap_corrected() -> None:
         name="BOM",
         position=0,
         state="visible",
-        declared_dimension="A1:G3",
-        observed_extent="A1:G3",
+        declared_dimension="A1:G2",
+        observed_extent="A1:G2",
         merged_ranges=(),
         styled_empty_cells=0,
         rows=(
@@ -584,6 +604,9 @@ def test_piece3_chunk_row_units_caps_at_25_and_injection_clauses_filtered() -> N
 
 
 def test_runspec_exploratory_roundtrip_and_v1_prompt_sha_unchanged() -> None:
+    from evals.runner import lock as prereg
+    from tests.git_support import ROOT
+
     spec = RunSpec(
         split="test",
         arms=("hybrid_jev", "hybrid_jev_verified"),
@@ -598,7 +621,61 @@ def test_runspec_exploratory_roundtrip_and_v1_prompt_sha_unchanged() -> None:
         "__r0__b0.25__s1-jev-1.14__exploratory"
     )
     assert RunSpec.from_report_id(rid) == spec
+
+    chunked = RunSpec(
+        split="test",
+        arms=("hybrid_chunked", "hybrid_chunked_verified"),
+        model="gpt-6-luna",
+    )
+    assert chunked.exploratory is True
+    assert chunked.uses_jev is False
+    assert RunSpec.from_report_id(chunked.report_id) == chunked
+
+    # Confirm frozen v1 hashes match preregistration.lock.json exactly.
+    from evals.runner.run import code_hashes
+
+    prereg_lock = prereg.load_lock(ROOT)
+    frozen = prereg_lock.frozen
+    assert frozen is not None
+    hashes = code_hashes(prereg_lock.sealed_test_manifest_sha)
+    assert hashes.rules_sha == frozen.rules_sha
+    assert hashes.gate_config_sha == frozen.gate_config_sha
+    assert hashes.prompt_sha == frozen.prompt_sha
+    assert hashes.schema_sha == frozen.schema_sha
+    assert prompt_sha("hybrid_chunked") != prompt_sha("hybrid")
+    assert prompt_sha("hybrid_chunked") == prompt_sha("hybrid_chunked_verified")
+    assert schema_sha("hybrid_chunked") == schema_sha("hybrid")
+
     # Confirm jev_prompt_sha is deterministic and distinct from v1 hybrid prompt_sha.
     assert len(jev_prompt_sha()) == 64
     assert prompt_sha("hybrid_jev") != prompt_sha("hybrid")
     assert prompt_sha("hybrid_jev") == prompt_sha("hybrid_jev_verified")
+
+
+def test_exploratory_sealed_access_writes_audit_log_entry(tmp_path: Path) -> None:
+    import json
+
+    from evals.runner.lock import ACCESS_LOG, load_lock, log_exploratory_sealed_access
+    from evals.runner.results import ResultWriter
+    from tests.git_support import ROOT, Repo
+
+    repo = Repo(tmp_path)
+    repo.commit("seed")
+    real_lock = load_lock(ROOT)
+    entry = log_exploratory_sealed_access(
+        real_lock,
+        split="test",
+        dataset_manifest_sha=real_lock.sealed_test_manifest_sha,
+        hashes={"rules_sha": rules_sha(), "prompt_sha": prompt_sha("hybrid_jev")},
+        reason="exploratory-v2-ablation",
+        writer=ResultWriter(repo.root),
+        details={"arms": ["hybrid_jev"], "systemone_model": "jev-1.14"},
+    )
+    assert entry["exploratory"] is True
+    assert entry["split"] == "test"
+    assert entry["reason"] == "exploratory-v2-ablation"
+    lines = (repo.root / ACCESS_LOG).read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1
+    logged = json.loads(lines[0])
+    assert logged["exploratory"] is True
+    assert logged["systemone_model"] == "jev-1.14"

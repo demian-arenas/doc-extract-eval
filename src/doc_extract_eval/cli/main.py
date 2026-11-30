@@ -15,7 +15,8 @@ import json
 import logging
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import ExitStack, contextmanager
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any, Final, get_args
@@ -114,8 +115,11 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _inputs(paths: Sequence[Path]) -> list[InputFile]:
-    return [InputFile(path.name, path.read_bytes()) for path in paths]
+@contextmanager
+def _open_inputs(paths: Sequence[Path]) -> Iterator[list[InputFile]]:
+    """Open package paths as streams so `IngestionLimits` apply before reading bytes into RAM."""
+    with ExitStack() as stack:
+        yield [InputFile(path.name, stack.enter_context(path.open("rb"))) for path in paths]
 
 
 def _summary(ir: DocumentIR) -> dict[str, Any]:
@@ -164,7 +168,8 @@ def _provider(settings: Settings) -> TracerProvider:
 
 
 def _ingest(args: argparse.Namespace) -> int:
-    ir = ingest_package(_inputs(args.files), IngestionLimits())
+    with _open_inputs(args.files) as inputs:
+        ir = ingest_package(inputs, IngestionLimits())
     if args.json:
         print(ir.model_dump_json(indent=2))
     else:
@@ -189,7 +194,8 @@ def _extract(args: argparse.Namespace) -> int:
             framing=args.framing,
             hidden_rendering=args.hidden_rendering,
         )
-        run, _ = service.extract(_inputs(args.files), options, span_name="dee extract")
+        with _open_inputs(args.files) as inputs:
+            run, _ = service.extract(inputs, options, span_name="dee extract")
     finally:
         provider.shutdown()
     payload = run.model_dump_json(indent=2) + "\n"
@@ -227,7 +233,8 @@ def failed_claims(before: ExtractionResult, after: ExtractionResult) -> list[str
 
 def _verify(args: argparse.Namespace) -> int:
     run = ExtractionRun.model_validate_json(args.run.read_bytes())
-    ir = ingest_package(_inputs(args.files), IngestionLimits())
+    with _open_inputs(args.files) as inputs:
+        ir = ingest_package(inputs, IngestionLimits())
     if ir.semantic_sha256 != run.package.semantic_sha256:
         raise PackageMismatchError(
             f"{PackageMismatchError.code}: these files are not the package of {run.run_id}"

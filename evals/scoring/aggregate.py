@@ -347,8 +347,14 @@ def _injection_block(records: Sequence[PackageRecord]) -> dict[str, JsonValue]:
     }
 
 
+MODEL_STAGES = frozenset({"llm", "amendments", "systemone"})
+
+
 def _llm_usd(records: Sequence[PackageRecord]) -> Decimal:
-    return sum((s.usd for r in records for s in r.run.cost.stages if s.stage == "llm"), Decimal(0))
+    return sum(
+        (s.usd for r in records for s in r.run.cost.stages if s.stage in MODEL_STAGES),
+        Decimal(0),
+    )
 
 
 def _cost_block(records: Sequence[PackageRecord]) -> dict[str, JsonValue]:

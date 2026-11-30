@@ -446,11 +446,15 @@ Arm = Literal[
     "llm_only_verified",
     "hybrid",
     "hybrid_verified",
+    "hybrid_chunked",
+    "hybrid_chunked_verified",
     "hybrid_jev",
     "hybrid_jev_verified",
 ]
 ProviderMode = Literal["deterministic", "replay", "live"]
-VERIFIED_ARMS = frozenset({"llm_only_verified", "hybrid_verified", "hybrid_jev_verified"})
+VERIFIED_ARMS = frozenset(
+    {"llm_only_verified", "hybrid_verified", "hybrid_chunked_verified", "hybrid_jev_verified"}
+)
 RULE_FREE_ARMS = frozenset({"llm_only", "llm_only_verified"})
 
 

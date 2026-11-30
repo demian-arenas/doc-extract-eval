@@ -288,14 +288,14 @@ def _run(args: argparse.Namespace) -> int:
                     "live hybrid_jev runs need SYSTEMONE_API_KEY or OPENROUTER_API_KEY"
                 )
             systemone_live = LiveProvider(httpx.HTTPTransport(), s1_url, s1_key)
-        if spec.sealed and not spec.exploratory:
-            # a live sealed recording is logged from the clean tree, before any call
+        if spec.sealed:
+            # Every live sealed recording (confirmatory or exploratory) logs access from clean tree.
             access = SealedAccess(ResultWriter(args.root), args.reason)
         if not scratch:
             print("run: live recording changes evals/cassettes/, so this report goes to scratch")
             scratch = True
     writer = ResultWriter(args.root, scratch=scratch)  # a tracked write refuses a dirty tree now
-    if spec.sealed and not spec.exploratory and access is None and not scratch:
+    if spec.sealed and access is None and not scratch:
         access = SealedAccess(writer, args.reason)
     try:
         result = run_eval(

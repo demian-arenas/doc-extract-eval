@@ -40,6 +40,7 @@ from doc_extract_eval.extraction.render import Framing, HiddenRendering, prompt_
 from doc_extract_eval.ingestion import InputFile, ingest_package
 from doc_extract_eval.ingestion.package import TEXT_MEDIA_TYPES, doc_id_of
 from doc_extract_eval.llm.cassette import Cassette, RecordingTransport, ReplayTransport
+from doc_extract_eval.llm.client import ProviderCapabilities
 from doc_extract_eval.llm.openai_compatible import OpenAICompatibleClient
 from doc_extract_eval.store import RunStore
 from doc_extract_eval.telemetry import LOGGER, RunSpans, TracedLlmClient, error_code
@@ -165,6 +166,8 @@ class ExtractionService:
         self._cassette = (
             Cassette.load(settings.cassette_path) if settings.cassette_path is not None else None
         )
+        self._capabilities_lock = threading.Lock()
+        self._cached_capabilities: ProviderCapabilities | None = None
         self._transport: httpx.BaseTransport | None = None
         if settings.provider_mode == "replay":
             assert self._cassette is not None
@@ -272,6 +275,8 @@ class ExtractionService:
         if config.arm != "deterministic":
             assert self._transport is not None
             assert settings.llm_model is not None
+            with self._capabilities_lock:
+                cached = self._cached_capabilities
             adapter = OpenAICompatibleClient(
                 transport=self._transport,
                 model=settings.llm_model,
@@ -279,6 +284,7 @@ class ExtractionService:
                 base_url=settings.llm_base_url,
                 api_key=settings.llm_api_key,
                 reasoning_effort=settings.llm_reasoning_effort,
+                initial_capabilities=cached,
             )
             client = TracedLlmClient(adapter, spans, settings.llm_model)
         try:
@@ -292,6 +298,10 @@ class ExtractionService:
             )
         finally:
             if adapter is not None:
+                if adapter.capabilities is not None:
+                    with self._capabilities_lock:
+                        if self._cached_capabilities is None:
+                            self._cached_capabilities = adapter.capabilities
                 adapter.close()
         stages = (_local_stage("ingest", ingest_ms), *outcome.stages)
         return ExtractionRun(
