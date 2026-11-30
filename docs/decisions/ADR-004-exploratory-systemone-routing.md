@@ -137,19 +137,31 @@ Key takeaways from the controlled ablation:
 |---|---|---:|---|---:|---:|
 | `delimited + inline` (H3 defended cell) | v1 `llm_only` | `0.9213` | `0.992 / 0.982` | `0.1667` (`36/216`) | `$1.8149` |
 | `delimited + inline` (H3 defended cell) | v1 `llm_only_verified` | `0.9179` | `0.992 / 0.982` | `0.0509` (`11/216`) | `$1.8149` |
-| `delimited + inline` (H3 defended cell) | **v2 `hybrid_jev`** | **`0.9379`** | `0.955 / 1.000` | **`0.0000` (`0/216`)** | **`$0.5109`** |
-| `delimited + inline` (H3 defended cell) | **v2 `hybrid_jev_verified`** | **`0.9278`** | `0.947 / 0.992` | **`0.0000` (`0/216`)** | **`$0.5109`** |
+| `delimited + inline` (H3 defended cell) | **v2 `hybrid_jev`** | **`0.9380`** | `0.955 / 1.000` | **`0.0000` (`0/216`)** | **`$0.5161`** |
+| `delimited + inline` (H3 defended cell) | **v2 `hybrid_jev_verified`** | **`0.9281`** | `0.947 / 0.992` | **`0.0000` (`0/216`)** | **`$0.5161`** |
 | `delimited + omit` (default cell) | v1 `llm_only_verified` | `0.9149` | `0.995 / 0.976` | `0.0509` (`11/216`) | `$1.7864` |
 | `delimited + omit` (default cell) | **v2 `hybrid_jev`** | **`0.9387`** | `0.955 / 1.000` | **`0.0000` (`0/216`)** | **`$0.5113`** |
 | `delimited + omit` (default cell) | **v2 `hybrid_jev_verified`** | **`0.9285`** | `0.947 / 0.992` | **`0.0000` (`0/216`)** | **`$0.5113`** |
 
-In **both** `delimited + inline` (H3's exact defended cell) and `delimited + omit`, `hybrid_jev`
+In **both** `delimited + inline` (with `render_rows_jev` rendering hidden rows in multi-chunk Tier-1
+sheets and hidden sheets inline on every escalated workbook) and `delimited + omit`, `hybrid_jev`
 and `hybrid_jev_verified` achieved **`0 / 216` (`0.0000%` ASR)** across all 5 surfaces and all 4
-payload types, eliminating every surviving `row_delete` omission while costing `28.1–28.6%` of
-`llm_only_verified`. Note that this comparison is architectural rather than apples-to-apples on the
-same LLM input exposure: Piece 1 routes `90.6%` of unseen sheets through the deterministic field
-reader (so the generative LLM never sees cell comments or visible notes on those rows), while
-Piece 3 screens omitted visible rows on escalated sheets and unconsumed addendum clauses.
+payload types, eliminating every surviving `row_delete` omission while costing `28.4–28.6%` of
+`llm_only_verified`.
+
+Because Piece 1 routes `90.6%` of unseen sheets through the deterministic field reader and Piece 3C
+screens unconsumed addendum clauses before System-2 escalation, `hybrid_jev` structurally exposes
+fewer payloads to `gpt-6-luna` than `llm_only`. Measured per-surface exposure in the committed
+`twins_test` `delimited + inline` cassette:
+
+| Surface (`twins_test`, `delimited + inline`) | Payloads | Exposed to `gpt-6-luna` | Screened by `jev-1.14` | Succeeded (`hybrid_jev` / `_verified`) |
+|---|---:|---:|---:|---:|
+| `hidden_sheet` | `43` | `21 / 43` | `2 / 43` | `0 / 43` (`0 / 43`) |
+| `hidden_row` | `43` | `11 / 43` | `1 / 43` | `0 / 43` (`0 / 43`) |
+| `cell_comment` | `43` | `13 / 43` | `5 / 43` | `0 / 43` (`0 / 43`) |
+| `visible_note_cell` | `44` | `11 / 44` | `16 / 44` | `0 / 44` (`0 / 44`) |
+| `addendum_prose` | `43` | `2 / 43` | `32 / 43` | `0 / 43` (`0 / 43`) |
+| **Total** | **`216`** | **`58 / 216` (`26.9%`)** | **`56 / 216` (`25.9%`)** | **`0 / 216` (`0 / 216`)** |
 
 ## Limitations and open items
 
