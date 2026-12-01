@@ -719,7 +719,100 @@
         "role": "M2"
       }
     ],
-    "threats_to_validity": "The same author wrote the generator, the rules, and the scorer, so the design is not blind. The hash commitment, the frozen rules, and the access log make that auditable but do not remove it. Cluster CIs capture package variance, not dialect variance: there are four held-out dialects. The synthetic corpus cannot prove real-world prevalence of any failure mode. ExtractBench supplies the external check."
+    "threats_to_validity": "The same author wrote the generator, the rules, and the scorer, so the design is not blind. The hash commitment, the frozen rules, and the access log make that auditable but do not remove it. Cluster CIs capture package variance, not dialect variance: there are four held-out dialects. The synthetic corpus cannot prove real-world prevalence of any failure mode. ExtractBench supplies the external check.",
+    "v2_confirmatory": {
+      "contrasts": [
+        {
+          "a": "hybrid_jev_verified",
+          "b": "llm_only",
+          "cost_holds": false,
+          "cost_ratio": "0.572550",
+          "cost_ratio_ci95": [
+            "0.440187",
+            "0.692611"
+          ],
+          "cost_ratio_max": "0.500000",
+          "f1_ci95": [
+            "-0.068168",
+            "-0.013966"
+          ],
+          "f1_delta": "-0.041671",
+          "f1_holds": false,
+          "hypothesis_id": "H_v2_1",
+          "p_cost": "0.8349216508",
+          "p_f1": "0.6504434956",
+          "p_holm": "1.0000000000",
+          "p_iut": "0.8349216508",
+          "verdict": "falsified"
+        },
+        {
+          "a": "hybrid_jev_verified",
+          "b": "hybrid_chunked_verified",
+          "cost_holds": false,
+          "cost_ratio": "0.613563",
+          "cost_ratio_ci95": [
+            "0.481698",
+            "0.721915"
+          ],
+          "cost_ratio_max": "0.600000",
+          "f1_ci95": [
+            "0.000101",
+            "0.024084"
+          ],
+          "f1_delta": "0.011026",
+          "f1_holds": true,
+          "hypothesis_id": "H_v2_2",
+          "p_cost": "0.5814341857",
+          "p_f1": "0.0000099999",
+          "p_holm": "1.0000000000",
+          "p_iut": "0.5814341857",
+          "verdict": "falsified"
+        }
+      ],
+      "inputs": [
+        "test_v2__deterministic+llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25",
+        "test_v2__hybrid_chunked+hybrid_chunked_verified__gpt-6-luna__delimited-omit__r0__b0.25",
+        "test_v2__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14"
+      ],
+      "per_dialect": [
+        {
+          "dialect": "I",
+          "hybrid_chunked_verified_usd_per_100": "0.7792",
+          "hybrid_jev_verified_f1": "0.905263",
+          "hybrid_jev_verified_usd_per_100": "0.2260",
+          "jev_vs_llm_only_cost_ratio": "0.275886",
+          "llm_only_f1": "0.920280",
+          "llm_only_usd_per_100": "0.8190"
+        },
+        {
+          "dialect": "J",
+          "hybrid_chunked_verified_usd_per_100": "0.7256",
+          "hybrid_jev_verified_f1": "0.946154",
+          "hybrid_jev_verified_usd_per_100": "0.3191",
+          "jev_vs_llm_only_cost_ratio": "0.373923",
+          "llm_only_f1": "0.956809",
+          "llm_only_usd_per_100": "0.8533"
+        },
+        {
+          "dialect": "K",
+          "hybrid_chunked_verified_usd_per_100": "0.8252",
+          "hybrid_jev_verified_f1": "0.929922",
+          "hybrid_jev_verified_usd_per_100": "0.1773",
+          "jev_vs_llm_only_cost_ratio": "0.199878",
+          "llm_only_f1": "0.938428",
+          "llm_only_usd_per_100": "0.8871"
+        },
+        {
+          "dialect": "L",
+          "hybrid_chunked_verified_usd_per_100": "2.0855",
+          "hybrid_jev_verified_f1": "0.764594",
+          "hybrid_jev_verified_usd_per_100": "1.9869",
+          "jev_vs_llm_only_cost_ratio": "0.914587",
+          "llm_only_f1": "0.853551",
+          "llm_only_usd_per_100": "2.1724"
+        }
+      ]
+    }
   },
   "inputs": [
     {
@@ -768,6 +861,21 @@
       "split": "test_redraw"
     },
     {
+      "metrics_sha": "f3084c7ba9ce5faf2844d0e1e9da687e151be4d63f00204901b7313d35bda939",
+      "report_id": "test_v2__deterministic+llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25",
+      "split": "test_v2"
+    },
+    {
+      "metrics_sha": "694ae1b2ff1e060d2571e726c5621c2851623a8ec11bf8f4b179c872e9e319c1",
+      "report_id": "test_v2__hybrid_chunked+hybrid_chunked_verified__gpt-6-luna__delimited-omit__r0__b0.25",
+      "split": "test_v2"
+    },
+    {
+      "metrics_sha": "5cf389b517ed1173306a0b0966bb9ded96e2598793cd72418e17576e7f5414fe",
+      "report_id": "test_v2__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14",
+      "split": "test_v2"
+    },
+    {
       "metrics_sha": "16581eaf316711df1ea803a68374b56121008efe3305bc620a25a565ff58729e",
       "report_id": "twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-inline__r0__b0.25",
       "split": "twins_test"
@@ -790,8 +898,8 @@
   ],
   "report_id": "confirmatory-summary",
   "stamp": {
-    "created_at": "2026-12-01T03:02:53.502582Z",
-    "git_commit": "31c8a795c49e0c97fc118c27e925f7082faa995e",
+    "created_at": "2026-12-01T04:54:52.743839Z",
+    "git_commit": "df73679c5503bade81a51a11d3929bb69967d214",
     "git_dirty": false,
     "reproducible_offline": true
   }

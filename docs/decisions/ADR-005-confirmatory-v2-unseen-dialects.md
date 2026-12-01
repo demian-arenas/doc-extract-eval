@@ -71,11 +71,31 @@ Every figure below is reproduced offline from the committed `test_v2` cassettes 
 ### 1. Aggregate arm comparison (`test_v2`, 48 packages, dialects I–L)
 
 <!-- generated:begin v2-confirmatory -->
+| Arm (`test_v2`, I–L) | Field F1 | Row P / R | Dialect I | Dialect J | Dialect K | Dialect L | USD / 100 pkgs |
+|---|---:|---|---:|---:|---:|---:|---:|
+| `deterministic` | 0.000000 | 0.000000 / 0.000000 | 0.000000 | 0.000000 | 0.000000 | 0.000000 | 0.000000 |
+| `llm_only` | 0.906424 | 0.995298 / 0.946349 | 0.920280 | 0.956809 | 0.938428 | 0.853551 | 1.182944 |
+| `llm_only_verified` | 0.895809 | 0.994514 / 0.945604 | 0.908521 | 0.939820 | 0.922129 | 0.850726 | 1.182944 |
+| `hybrid_chunked` | 0.881789 | 1.000000 / 0.991058 | 0.944765 | 0.960552 | 0.917452 | 0.788506 | 1.103873 |
+| `hybrid_chunked_verified` | 0.853727 | 0.972572 / 0.977645 | 0.900817 | 0.930233 | 0.871287 | 0.779319 | 1.103873 |
+| `hybrid_jev` | 0.889798 | 0.950679 / 0.991058 | 0.941492 | 0.967795 | 0.976961 | 0.773816 | 0.677295 |
+| `hybrid_jev_verified` | 0.864753 | 0.922590 / 0.976900 | 0.905263 | 0.946154 | 0.929922 | 0.764594 | 0.677295 |
 <!-- generated:end v2-confirmatory -->
 
 ### 2. Pre-registered `H_v2` verdicts & post-hoc per-dialect breakdown (paired cluster bootstrap `B=2000`, Holm-Bonferroni)
 
 <!-- generated:begin v2-hypotheses -->
+| Hypothesis | A vs B | F1 delta (95% CI) | Cost ratio (95% CI) | Max ratio | p (Holm IUT) | Verdict |
+|---|---|---|---|---:|---:|---|
+| `H_v2_1` | `hybrid_jev_verified` vs `llm_only` | -0.041671 [-0.068168, -0.013966] | 0.572550 [0.440187, 0.692611] | < 0.500000 | 1.0000000000 | **falsified** |
+| `H_v2_2` | `hybrid_jev_verified` vs `hybrid_chunked_verified` | 0.011026 [0.000101, 0.024084] | 0.613563 [0.481698, 0.721915] | < 0.600000 | 1.0000000000 | **falsified** |
+
+| Unseen dialect (post-hoc breakdown) | `llm_only` F1 | `hybrid_jev_verified` F1 | `llm_only` USD/100 | `hybrid_chunked_verified` USD/100 | `hybrid_jev_verified` USD/100 | `jev / llm_only` cost |
+|---|---:|---:|---:|---:|---:|---:|
+| `I` | 0.920280 | 0.905263 | $0.8190 | $0.7792 | $0.2260 | 0.275886 |
+| `J` | 0.956809 | 0.946154 | $0.8533 | $0.7256 | $0.3191 | 0.373923 |
+| `K` | 0.938428 | 0.929922 | $0.8871 | $0.8252 | $0.1773 | 0.199878 |
+| `L` | 0.853551 | 0.764594 | $2.1724 | $2.0855 | $1.9869 | 0.914587 |
 <!-- generated:end v2-hypotheses -->
 
 **Takeaway:** Both pre-registered aggregate hypotheses (`H_v2_1` and `H_v2_2`) are **falsified** on
