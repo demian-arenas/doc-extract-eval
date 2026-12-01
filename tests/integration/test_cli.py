@@ -37,6 +37,7 @@ ENV = (
     "LLM_CACHED_INPUT_COST_PER_1M",
     "LLM_OUTPUT_COST_PER_1M",
     "MAX_USD_PER_RUN",
+    "INGESTION_MAX_CELLS",
     "OTEL_EXPORTER_OTLP_ENDPOINT",
     "OTEL_TRACES_EXPORTER",
     "LOG_LEVEL",
@@ -115,6 +116,25 @@ def test_ingest_streams_without_reading_oversized_workbook_into_ram(
     assert main(["ingest", str(big)]) == 2
     err = capsys.readouterr().err
     assert "ingestion.limit.documents" in err
+
+
+def test_ingest_enforces_200k_default_and_ingestion_max_cells_env(
+    files: list[str], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from doc_extract_eval.api.settings import DEFAULT_SERVICE_MAX_CELLS
+    from doc_extract_eval.cli.main import _cli_limits
+
+    assert _cli_limits().max_cells == DEFAULT_SERVICE_MAX_CELLS == 200_000
+
+    monkeypatch.setenv("INGESTION_MAX_CELLS", "5")
+    assert main(["ingest", *files]) == 2
+    err = capsys.readouterr().err
+    assert "ingestion.limit.cells" in err
+
+    monkeypatch.setenv("INGESTION_MAX_CELLS", "0")
+    assert main(["ingest", *files]) == 2
+    err = capsys.readouterr().err
+    assert "config.invalid" in err
 
 
 def test_extract_deterministic_records_the_ablation_flags(

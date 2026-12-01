@@ -30,7 +30,13 @@ from doc_extract_eval.api.service import (
     Options,
     RequestInvalidError,
 )
-from doc_extract_eval.api.settings import ARMS, ConfigError, ProviderMode, Settings
+from doc_extract_eval.api.settings import (
+    ARMS,
+    DEFAULT_SERVICE_MAX_CELLS,
+    ConfigError,
+    ProviderMode,
+    Settings,
+)
 from doc_extract_eval.domain.models import DocumentIR, ExtractionResult, ExtractionRun
 from doc_extract_eval.extraction.render import Framing, HiddenRendering
 from doc_extract_eval.extraction.verify import LINE_FIELDS, VerifierInvariantError, verify
@@ -166,9 +172,20 @@ def _provider(settings: Settings) -> TracerProvider:
     )
 
 
+def _cli_limits() -> IngestionLimits:
+    """Apply the DocumentIR cell cap (200k default, override via INGESTION_MAX_CELLS)."""
+    raw = os.environ.get("INGESTION_MAX_CELLS", "").strip()
+    if not raw:
+        return IngestionLimits(max_cells=DEFAULT_SERVICE_MAX_CELLS)
+    if not raw.isdigit() or int(raw) < 1:
+        raise ConfigError("INGESTION_MAX_CELLS must be a positive integer")
+    return IngestionLimits(max_cells=int(raw))
+
+
 def _ingest(args: argparse.Namespace) -> int:
+    limits = _cli_limits()
     with _open_inputs(args.files) as inputs:
-        ir = ingest_package(inputs, IngestionLimits())
+        ir = ingest_package(inputs, limits)
     if args.json:
         print(ir.model_dump_json(indent=2))
     else:
@@ -241,8 +258,9 @@ def _verify(args: argparse.Namespace) -> int:
     except ValidationError as error:
         first = error.errors()[0]["msg"] if error.errors() else str(error)
         raise RequestInvalidError(f"invalid run JSON in {args.run}: {first}") from None
+    limits = _cli_limits()
     with _open_inputs(args.files) as inputs:
-        ir = ingest_package(inputs, IngestionLimits())
+        ir = ingest_package(inputs, limits)
     if ir.semantic_sha256 != run.package.semantic_sha256:
         raise PackageMismatchError(
             f"{PackageMismatchError.code}: these files are not the package of {run.run_id}"
