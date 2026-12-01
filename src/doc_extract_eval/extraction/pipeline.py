@@ -947,7 +947,9 @@ def _hybrid_jev_arm(
             )
         )
         cost = _plan_cost_jev(ir, extraction, config, max_output_tokens, pricing)
-        sent, skipped = gate.plan(filtered, cost, config.budget_usd)
+        # Plan System 2 under what System 1 left: its spend is already settled in ``guards``.
+        remaining = min(guard.remaining_usd for guard in guards)
+        sent, skipped = gate.plan(filtered, cost, remaining)
 
     outcomes: dict[str, UnitOutcome] = {u.unit_id: "budget_exceeded" for u in skipped}
     row_units = tuple(

@@ -873,6 +873,66 @@ def test_systemone_missing_usage_on_200_charges_worst_case_budget() -> None:
     assert guard.spent_usd == resp.calls[0].cost_usd
 
 
+def test_hybrid_jev_plans_system_two_under_the_budget_system_one_left(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sheet = SheetIR(
+        name="Quote",
+        position=0,
+        state="visible",
+        declared_dimension="A1:D2",
+        observed_extent="A1:D2",
+        merged_ranges=(),
+        styled_empty_cells=0,
+        rows=(
+            RowIR(
+                index=1,
+                hidden=False,
+                cells=(
+                    _cell(1, 1, "SKU"),
+                    _cell(1, 2, "Description"),
+                    _cell(1, 3, "Qty"),
+                    _cell(1, 4, "Unit Price"),
+                ),
+            ),
+            RowIR(
+                index=2,
+                hidden=False,
+                cells=(
+                    _cell(2, 1, "VLV-100"),
+                    _cell(2, 2, "Ball Valve"),
+                    _cell(2, 3, "10", kind="number"),
+                    _cell(2, 4, "25.00", kind="number", fmt="$#,##0.00"),
+                ),
+            ),
+        ),
+    )
+    per_call = Decimal("0.03")
+    charged: list[Decimal] = []
+
+    def decide(req: SystemOneRequest) -> SystemOneResponse:
+        for guard in req.budgets:
+            guard.charge(per_call)
+        charged.append(per_call)
+        return SystemOneResponse(outcome="ok", answers={}, calls=())
+
+    planned: list[Decimal] = []
+    real_plan = gate.plan
+
+    def spy_plan(ordered: Any, cost: Any, budget_usd: Decimal) -> Any:
+        planned.append(budget_usd)
+        return real_plan(ordered, cost, budget_usd)
+
+    monkeypatch.setattr(gate, "plan", spy_plan)
+    config = _jev_config("hybrid_jev_verified")
+    outer = BudgetGuard(Decimal("0.20"))  # the invocation cap is tighter than the run budget
+    execute_arm(
+        _ir([sheet]), config, _StubLlm(), systemone=_StubSystemOne(decide), budgets=(outer,)
+    )
+    assert charged, "System 1 must have been consulted before planning"
+    assert planned == [min(config.budget_usd, outer.limit_usd) - sum(charged)]
+
+
 def test_render_rows_jev_honors_inline_hidden_rows_and_hidden_sheets_when_chunked() -> None:
     from doc_extract_eval.extraction.jev import render_rows_jev
     from doc_extract_eval.extraction.render import RowsRequest

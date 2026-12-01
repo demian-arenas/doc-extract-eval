@@ -188,6 +188,25 @@ def test_stamp_cost_counts_a_verified_pair_once(repo: Repo) -> None:
     assert cost(records("llm_only") + records("hybrid_verified")) == Decimal("0.04")
 
 
+def test_stamp_llm_calls_count_a_verified_pair_once(repo: Repo) -> None:
+    def calls(data: list[PackageRecord]) -> int:
+        return build_stamp(
+            root=repo.root,
+            runs=[r.run for r in data],
+            golds=[r.gold for r in data],
+            dataset_manifest_sha=DEV_SHA,
+            sealed_test_manifest_sha="TBD",
+        ).n_llm_calls
+
+    single = calls(records("llm_only"))
+    assert single > 0
+    assert calls(records("llm_only") + records("llm_only_verified")) == single
+    assert calls(records("llm_only_verified")) == single
+    assert calls(records("llm_only") + records("hybrid_verified")) == single + calls(
+        records("hybrid_verified")
+    )
+
+
 def with_prompt(record: PackageRecord, prompt_sha: str) -> PackageRecord:
     run = record.run
     config = run.config.model_copy(update={"prompt_sha": prompt_sha})

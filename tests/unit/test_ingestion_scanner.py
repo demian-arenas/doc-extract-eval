@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import ast
+import io
 from pathlib import Path
+from typing import cast
 
 import pytest
 
+from doc_extract_eval.domain.a1 import cell_ref
 from doc_extract_eval.domain.models import CellIR, DocumentIR, IngestionFinding, SheetIR
 from doc_extract_eval.domain.semantic import semantic_sha256
 from doc_extract_eval.ingestion import (
@@ -14,6 +17,8 @@ from doc_extract_eval.ingestion import (
     MalformedXMLError,
     count_workbook_cells,
 )
+from doc_extract_eval.ingestion.archive import Budget
+from doc_extract_eval.ingestion.workbook import CELL_CLOCK_INTERVAL, ColumnRanges, scan_sheet
 from tests.ooxml_support import Sheet, ingest, one_sheet, worksheet, xlsx
 
 INGESTION = Path(__file__).resolve().parents[2] / "src" / "doc_extract_eval" / "ingestion"
@@ -309,3 +314,55 @@ def test_counting_mode_reports_the_same_cells_without_building_the_ir() -> None:
     assert (quote.declared_dimension, quote.observed_extent) == ("A1:C5", "A1:C4")
     assert (notes.name, notes.state, notes.observed_extent) == ("Notes", "hidden", "B2:B2")
     assert stats.inflated_bytes > 0
+
+
+# --- Hidden-column ranges and the per-cell clock (M7) -------------------------------------
+
+
+def test_hidden_column_ranges_merge_into_sorted_disjoint_intervals() -> None:
+    ranges = ColumnRanges()
+    for lo, hi in ((10, 12), (1, 3), (4, 4), (11, 20), (30, 30), (2, 2)):
+        ranges.add(lo, hi)
+    # Overlapping (10-12, 11-20) and adjacent (1-3, 4) ranges coalesce; 30 stays apart.
+    assert ranges.intervals() == [(1, 4), (10, 20), (30, 30)]
+    assert [col in ranges for col in (1, 4, 5, 9, 10, 20, 21, 29, 30, 31)] == [
+        True, True, False, False, True, True, False, False, True, False,
+    ]  # fmt: skip
+    ranges.add(5, 9)  # an addition after a lookup re-merges
+    assert ranges.intervals() == [(1, 20), (30, 30)]
+
+
+def test_thousands_of_hidden_col_entries_are_merged_and_cells_excluded() -> None:
+    # 6,000 single-column entries in reverse order: every odd column of 1..12,000 is hidden.
+    cols = "".join(f'<col min="{c}" max="{c}" hidden="1"/>' for c in range(11_999, 0, -2))
+    cells = "".join(f'<c r="{cell_ref(1, c)}"><v>{c}</v></c>' for c in range(1, 12_001))
+    data = xlsx(
+        [Sheet("Quote", worksheet(f'<row r="1">{cells}</row>', head=f"<cols>{cols}</cols>"))]
+    )
+    ir = ingest(data)
+    kept = [cell.col for row in sheet_of(ir).rows for cell in row.cells]
+    assert kept == list(range(2, 12_001, 2))
+    [col_finding] = kinds(ir)["hidden_columns"]
+    assert col_finding.count == 6_000
+    # Contiguous entries collapse to one interval, so lookups bisect a short list.
+    contiguous = ColumnRanges()
+    for c in range(16_384, 0, -1):
+        contiguous.add(c, c)
+    assert contiguous.intervals() == [(1, 16_384)]
+
+
+def test_one_wide_row_checks_the_wall_clock_every_cell_interval() -> None:
+    class CountingBudget:
+        limits = IngestionLimits()
+        checks = 0
+
+        def check_clock(self) -> None:
+            self.checks += 1
+
+    width = 3 * CELL_CLOCK_INTERVAL + 1
+    cells = "".join(f'<c r="{cell_ref(1, c)}"><v>1</v></c>' for c in range(1, width + 1))
+    xml = worksheet(f'<row r="1">{cells}</row>').encode("utf-8")
+    budget = CountingBudget()
+    scan_sheet(io.BytesIO(xml), "xl/worksheets/sheet1.xml", cast(Budget, budget), 0, None)
+    # A single row never reaches ROW_CLOCK_INTERVAL, so only the cell interval fires.
+    assert budget.checks == 3

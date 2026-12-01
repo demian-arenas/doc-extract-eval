@@ -55,6 +55,15 @@ def _per_arm(name: str, configs: Sequence[RunConfig]) -> str | None:
     return canonical_sha256({"lineup": dict(sorted(by_arm.items()))})
 
 
+def _pair_key(run: ExtractionRun) -> tuple[str, int, str]:
+    """One package's calls: a verified arm shares the key of its unverified partner."""
+    return (
+        run.package.semantic_sha256,
+        run.config.repeat_index,
+        run.config.arm.removesuffix("_verified"),
+    )
+
+
 def _spend_usd(runs: Sequence[ExtractionRun]) -> Decimal:
     """Recorded LLM spend, counting each package's calls once per verified/unverified pair.
 
@@ -64,13 +73,18 @@ def _spend_usd(runs: Sequence[ExtractionRun]) -> Decimal:
     """
     spend: dict[tuple[str, int, str], Decimal] = {}
     for run in runs:
-        key = (
-            run.package.semantic_sha256,
-            run.config.repeat_index,
-            run.config.arm.removesuffix("_verified"),
-        )
+        key = _pair_key(run)
         spend[key] = max(spend.get(key, Decimal(0)), run.cost.total_usd)
     return sum(spend.values(), Decimal(0))
+
+
+def _llm_calls(runs: Sequence[ExtractionRun]) -> int:
+    """LLM calls, counting each package's calls once per verified/unverified pair."""
+    calls: dict[tuple[str, int, str], int] = {}
+    for run in runs:
+        key = _pair_key(run)
+        calls[key] = max(calls.get(key, 0), sum(s.llm_calls for s in run.cost.stages))
+    return sum(calls.values())
 
 
 def build_stamp(
@@ -123,7 +137,7 @@ def build_stamp(
         n_packages=len(packages),
         n_gold_items=sum(len(g.items) for g in packages.values()),
         n_negatives=sum(len(g.negatives) for g in packages.values()),
-        n_llm_calls=sum(s.llm_calls for run in runs for s in run.cost.stages),
+        n_llm_calls=_llm_calls(runs),
         latency_ms=LatencySummary.model_validate(summary),
         bootstrap=BootstrapParams(B=B, seed=SEED),
         python=platform.python_version(),

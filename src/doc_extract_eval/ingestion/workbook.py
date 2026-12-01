@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
+from bisect import bisect_right
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
@@ -86,6 +87,7 @@ CELL_KINDS: dict[str | None, CellKind] = {
 }
 BOOLS = {"1": "TRUE", "0": "FALSE", "true": "TRUE", "false": "FALSE"}
 ROW_CLOCK_INTERVAL = 1024
+CELL_CLOCK_INTERVAL = 4096  # so one very wide row cannot outrun the wall-clock budget
 MAX_DECIMAL_EXPONENT = 1000  # Excel numbers are IEEE doubles, |exponent| <= 324
 _FAST_REF = re.compile(r"([A-Z]{1,3})([1-9][0-9]{0,6})\Z")
 
@@ -361,13 +363,57 @@ def read_comments(archive: Archive, sheet_part: str, max_cells: int) -> dict[tup
 # --- The sheet row stream ----------------------------------------------------------------
 
 
+class ColumnRanges:
+    """Hidden ``<col>`` ranges, coalesced into sorted disjoint intervals for O(log N) lookup.
+
+    Ranges may arrive unsorted and overlapping; they are merged lazily on the first
+    lookup after an addition, so a sheet declaring thousands of ``<col>`` entries costs
+    one sort, and each cell then costs one binary search instead of a linear scan.
+    """
+
+    def __init__(self) -> None:
+        self._pending: list[tuple[int, int]] = []
+        self.starts: list[int] = []
+        self.ends: list[int] = []
+        self.added = 0
+
+    def __bool__(self) -> bool:
+        return bool(self.starts or self._pending)
+
+    def add(self, lo: int, hi: int) -> None:
+        self._pending.append((lo, hi))
+        self.added += 1
+
+    def _merge(self) -> None:
+        merged: list[list[int]] = []
+        for lo, hi in sorted([*zip(self.starts, self.ends, strict=True), *self._pending]):
+            if merged and lo <= merged[-1][1] + 1:
+                merged[-1][1] = max(merged[-1][1], hi)
+            else:
+                merged.append([lo, hi])
+        self.starts = [lo for lo, _ in merged]
+        self.ends = [hi for _, hi in merged]
+        self._pending.clear()
+
+    def intervals(self) -> list[tuple[int, int]]:
+        if self._pending:
+            self._merge()
+        return list(zip(self.starts, self.ends, strict=True))
+
+    def __contains__(self, col: int) -> bool:
+        if self._pending:
+            self._merge()
+        i = bisect_right(self.starts, col) - 1
+        return i >= 0 and col <= self.ends[i]
+
+
 @dataclass
 class SheetScan:
     rows: list[RowIR] = field(default_factory=list)
     cells: int = 0
     rows_with_cells: int = 0
     hidden_rows: int = 0
-    hidden_cols: list[tuple[int, int]] = field(default_factory=list)
+    hidden_cols: ColumnRanges = field(default_factory=ColumnRanges)
     hidden_col_cells: list[str] = field(default_factory=list)
     styled_empty: int = 0
     declared: str | None = None
@@ -388,10 +434,6 @@ def _is_zero_dim(raw: str | None) -> bool:
     except InvalidOperation:
         return False
     return value.is_finite() and value <= 0
-
-
-def _in_col_ranges(col: int, ranges: Sequence[tuple[int, int]]) -> bool:
-    return any(lo <= col <= hi for lo, hi in ranges)
 
 
 @dataclass
@@ -511,7 +553,7 @@ def scan_sheet(
     row_hidden = False
     row_cells: list[CellIR] = []
     row_count = 0
-    rows_seen = 0
+    rows_seen = cells_seen = 0
     letters_cache: dict[str, int] = {}
     for event, elem in iter_events(stream, part):
         if event == "start":
@@ -528,11 +570,11 @@ def scan_sheet(
                 col_hidden = elem.get("hidden") in ("1", "true") or (
                     elem.get("customWidth") in ("1", "true") and _is_zero_dim(elem.get("width"))
                 )
-                if col_hidden and len(scan.hidden_cols) < MAX_COLUMN:
+                if col_hidden and scan.hidden_cols.added < MAX_COLUMN:
                     cmin = _uint(elem.get("min"), part, "col min")
                     cmax = _uint(elem.get("max"), part, "col max")
                     if 1 <= cmin <= cmax <= MAX_COLUMN:
-                        scan.hidden_cols.append((cmin, cmax))
+                        scan.hidden_cols.add(cmin, cmax)
             elif depth == 2 and elem.tag == row_tag and stack[1].tag == sheet_data:
                 r = elem.get("r")
                 row_index = prev_row + 1 if r is None else _uint(r, part, "row number")
@@ -593,6 +635,9 @@ def scan_sheet(
             if col <= prev_col or col > MAX_COLUMN:
                 raise _malformed(part, "cell columns must increase", row=row_index)
             prev_col = col
+            cells_seen += 1
+            if cells_seen % CELL_CLOCK_INTERVAL == 0:
+                budget.check_clock()
             v = f = inline = None
             for child in elem:
                 tag = child.tag
@@ -621,7 +666,7 @@ def scan_sheet(
                     cells=total,
                     limit=max_cells,
                 )
-            if scan.hidden_cols and _in_col_ranges(col, scan.hidden_cols):
+            if scan.hidden_cols and col in scan.hidden_cols:
                 if context is not None:
                     context.comments.pop((row_index, col), None)
                     scan.hidden_col_cells.append(cell_ref(row_index, col))

@@ -13,11 +13,11 @@ define run-check
 endef
 
 .PHONY: help setup check check-fast precommit lock lint format types test boundaries confidentiality secrets \
-	external-hygiene synth-verify drift results prereg report demo data eval bench eval-live external
+	secrets-history external-hygiene synth-verify drift results prereg report demo data eval bench eval-live external
 
 help:
 	@echo "make setup      install the locked dev environment and the git pre-commit hook"
-	@echo "make check-fast fast offline verification (~25s: lint, mypy, lock, drift, core tests)"
+	@echo "make check-fast fast offline verification (~30–60 s: lint, mypy, lock, drift, core tests)"
 	@echo "make check      full offline CI suite (~10-13 min local; replays all 12 cassettes)"
 	@echo "make precommit  the fast subset the pre-commit hook runs"
 	@echo "make data    regenerate the dev split (manifest, gold, and gitignored binaries)"
@@ -37,8 +37,8 @@ setup:
 	git config core.hooksPath tools/git-hooks
 	@echo "setup: environment synced; pre-commit hook active (core.hooksPath=tools/git-hooks)"
 
-check: lock lint format types test boundaries confidentiality secrets external-hygiene synth-verify \
-	drift results prereg
+check: lock lint format types test boundaries confidentiality secrets secrets-history external-hygiene \
+	synth-verify drift results prereg
 	@echo "check: all gates passed"
 
 check-fast: lock lint format types boundaries secrets external-hygiene drift prereg
@@ -71,6 +71,10 @@ confidentiality:
 
 secrets:
 	$(call run-check,PII and secret scan,$(RUN) python -m tools.scan_secrets,See the fix line above.)
+
+# Every blob in git history, plus empty committed denylists in every commit (about a minute).
+secrets-history:
+	$(call run-check,git history secret and denylist scan,$(RUN) python -m tools.scan_secrets --git-history,See the fix line above.)
 
 external-hygiene:
 	$(call run-check,external data hygiene,$(RUN) python -m tools.check_external_hygiene,See the fix line above.)

@@ -32,6 +32,15 @@ RETRY_ERRORS: tuple[type[httpx.TransportError], ...] = (
     httpx.RemoteProtocolError,
 )
 
+# Failures raised before any request byte can reach the provider, so nothing can be billed.
+UNSENT_ERRORS: tuple[type[httpx.TransportError], ...] = (
+    httpx.ConnectError,
+    httpx.ConnectTimeout,
+    httpx.PoolTimeout,
+    httpx.UnsupportedProtocol,
+)
+_UNSENT_ERROR_NAMES = frozenset(error.__name__ for error in UNSENT_ERRORS)
+
 
 class Disposition(StrEnum):
     SUCCESS = "success"
@@ -53,6 +62,21 @@ def classify(outcome: int | type[BaseException]) -> Disposition:
     if issubclass(outcome, RETRY_ERRORS):
         return Disposition.RETRY
     return Disposition.FAIL
+
+
+def may_be_billed(outcome: int | type[BaseException] | str) -> bool:
+    """Whether an attempt without reported usage may still have been billed upstream.
+
+    Fails closed: a success without usage, a 5xx (the gateway may have forwarded the
+    request), and any transport failure after the connection opened (timeouts, resets,
+    or a recorded error by name) all may be billed. Only a 4xx rejection or a failure
+    before transmission is known to be free.
+    """
+    if isinstance(outcome, int):
+        return 200 <= outcome < 300 or outcome >= 500
+    if isinstance(outcome, str):
+        return outcome not in _UNSENT_ERROR_NAMES
+    return not issubclass(outcome, UNSENT_ERRORS)
 
 
 def is_terminal(disposition: Disposition, attempt: int) -> bool:

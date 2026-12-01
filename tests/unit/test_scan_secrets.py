@@ -7,10 +7,14 @@ literal string the scan would flag.
 from __future__ import annotations
 
 import gzip
+import json
+import re
 from pathlib import Path
 
 import pytest
 
+from evals.runner.git import git
+from tests.git_support import ISOLATED
 from tools import scan_secrets
 
 POSITIVES = {
@@ -98,3 +102,74 @@ def test_gzip_files_are_scanned_decompressed(
 
     assert scan_secrets.main(["--root", str(tmp_path), str(cassette)]) == 1
     assert "calls.jsonl.gz:2: email" in capsys.readouterr().out
+
+
+# --- Git history (--git-history) -----------------------------------------------------------
+
+
+def history_repo(tmp_path: Path) -> Path:
+    root = tmp_path / "repo"
+    root.mkdir()
+    git(root, "init", "--quiet", "--initial-branch=main")
+    return root
+
+
+def commit_all(root: Path, message: str) -> None:
+    git(root, "add", "--all")
+    git(root, *ISOLATED, "commit", "--quiet", "--allow-empty", "-m", message)
+
+
+EMPTY_DENYLIST = '{"format": 1, "salt": "00", "entries": [], "exemptions": []}\n'
+
+
+def test_git_history_finds_a_secret_deleted_from_the_working_tree(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = history_repo(tmp_path)
+    (root / "notes.txt").write_text(f"first\n{POSITIVES['openai_key']}\n", encoding="utf-8")
+    cassette = root / "calls.jsonl.gz"
+    cassette.write_bytes(gzip.compress(f"{POSITIVES['email']}\n".encode(), mtime=0))
+    commit_all(root, "leak")
+    (root / "notes.txt").write_text("first\nclean\n", encoding="utf-8")
+    cassette.unlink()
+    commit_all(root, "scrub")
+
+    assert scan_secrets.main(["--root", str(root)]) == 0  # the working tree is clean
+    capsys.readouterr()
+    assert scan_secrets.main(["--root", str(root), "--git-history"]) == 1
+    out = capsys.readouterr().out
+    assert re.search(r"^notes\.txt@[0-9a-f]{12}:2: openai_key$", out, re.MULTILINE)
+    assert re.search(r"^calls\.jsonl\.gz@[0-9a-f]{12}:1: email$", out, re.MULTILINE)
+    assert "sk-" not in out  # the matched text is never echoed
+
+
+def test_git_history_requires_committed_denylists_to_stay_empty(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = history_repo(tmp_path)
+    for relative in scan_secrets.COMMITTED_DENYLISTS:
+        (root / relative).parent.mkdir(parents=True, exist_ok=True)
+        (root / relative).write_text(EMPTY_DENYLIST, encoding="utf-8")
+    commit_all(root, "empty denylists")
+    assert scan_secrets.main(["--root", str(root), "--git-history"]) == 0
+    assert "committed denylists empty" in capsys.readouterr().out
+
+    leaked = json.loads(EMPTY_DENYLIST) | {"entries": [{"category": "x", "sha256": "ab" * 32}]}
+    denylist = root / scan_secrets.COMMITTED_DENYLISTS[0]
+    denylist.write_text(json.dumps(leaked), encoding="utf-8")
+    commit_all(root, "add an entry")
+    denylist.write_text(EMPTY_DENYLIST, encoding="utf-8")
+    commit_all(root, "remove it again")
+
+    assert scan_secrets.main(["--root", str(root), "--git-history"]) == 1
+    out = capsys.readouterr().out
+    pattern = (
+        rf"^{re.escape(scan_secrets.COMMITTED_DENYLISTS[0])}@[0-9a-f]{{12}}: committed entries$"
+    )
+    assert re.search(pattern, out, re.MULTILINE)
+    assert scan_secrets.COMMITTED_DENYLISTS[1] not in out
+
+
+def test_git_history_takes_no_paths(tmp_path: Path) -> None:
+    with pytest.raises(SystemExit):
+        scan_secrets.main(["--root", str(tmp_path), "--git-history", "x.txt"])

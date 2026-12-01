@@ -6,6 +6,7 @@ no test fabricates model output.
 
 from __future__ import annotations
 
+import dataclasses
 import gzip
 import json
 from datetime import UTC, datetime
@@ -25,9 +26,10 @@ from doc_extract_eval.llm.cassette import (
     Cassette,
     CassetteMissError,
     RecordingTransport,
+    ReplayedTransportError,
     ReplayTransport,
 )
-from doc_extract_eval.llm.client import PricingRequiredError, ProviderAuthError
+from doc_extract_eval.llm.client import LlmRequest, PricingRequiredError, ProviderAuthError
 from doc_extract_eval.llm.openai_compatible import (
     REPAIR_ERRORS_LIMIT,
     OpenAICompatibleClient,
@@ -52,6 +54,7 @@ from tests.llm_support import (
     Scripted,
     Sentinel,
     Sleeps,
+    Step,
     client,
     make_request,
 )
@@ -261,6 +264,127 @@ def test_auth_failure_aborts_without_leaking_the_key(status: int) -> None:
     with pytest.raises(ProviderAuthError, match=r"provider\.auth_failed") as caught:
         client(Scripted([status])).complete(make_request())
     assert SECRET not in str(caught.value)
+
+
+# --- Per-attempt reservation and fencing (fail closed) -------------------------------------------
+
+
+class CountingGuard(BudgetGuard):
+    """A budget guard that counts reservations, so a test can see one per attempt."""
+
+    reservations: int = 0
+
+    def try_reserve(self, worst_case: Decimal) -> bool:
+        admitted = super().try_reserve(worst_case)
+        self.reservations += admitted
+        return admitted
+
+
+def call_worst_case(request: LlmRequest) -> Decimal:
+    """The worst case of one call attempt under structured-output mode ``none``."""
+    body = client(Sentinel()).request_body(request, request.messages, "none")
+    return worst_case_usd(len(canonical_json(body)), request.max_output_tokens, PRICING)
+
+
+def guarded_request(guard: BudgetGuard) -> LlmRequest:
+    return dataclasses.replace(make_request(None), budgets=(guard,))
+
+
+def test_each_retry_attempt_reserves_its_own_worst_case() -> None:
+    guard = CountingGuard(Decimal(1))
+    request = guarded_request(guard)
+    worst = call_worst_case(request)
+    response = client(Scripted([*UNSUPPORTED, httpx.ReadTimeout, 503, 400])).complete(request)
+    assert response.outcome == "provider_error"
+    assert guard.reservations == 2 + 3  # two probes, then one reservation per call attempt
+    # The read timeout and the 503 may have been billed upstream; the 400 is a free rejection.
+    assert guard.spent_usd == 2 * worst
+    assert response.calls[-1].cost_usd == 2 * worst
+    assert guard.remaining_usd == Decimal(1) - 2 * worst
+
+
+def test_retry_stops_when_the_fenced_attempts_exhaust_the_budget() -> None:
+    worst = call_worst_case(make_request())
+    guard = BudgetGuard(worst + worst / 2)  # room for one fenced attempt, not two
+    script = Scripted([*UNSUPPORTED, httpx.ReadTimeout])
+    response = client(script).complete(guarded_request(guard))
+    assert response.outcome == "budget_exceeded"
+    assert script.steps == []  # the second attempt never reached the transport
+    assert (response.calls[-1].attempts, response.calls[-1].cost_usd) == (1, worst)
+    assert guard.spent_usd == worst
+
+
+@pytest.mark.parametrize(
+    "error", [httpx.ReadTimeout, httpx.ReadError, httpx.WriteError, httpx.RemoteProtocolError]
+)
+def test_transport_failure_after_sending_stays_fenced(error: type[httpx.TransportError]) -> None:
+    guard = BudgetGuard(Decimal(1))
+    request = guarded_request(guard)
+    worst = call_worst_case(request)
+    response = client(Scripted([*UNSUPPORTED, error, error, error])).complete(request)
+    assert response.outcome == "provider_error"
+    assert guard.spent_usd == 3 * worst  # never released to $0
+    assert guard.remaining_usd == Decimal(1) - 3 * worst
+    assert response.calls[-1].cost_usd == 3 * worst
+
+
+@pytest.mark.parametrize("error", [httpx.ConnectError, httpx.ConnectTimeout])
+def test_failure_before_sending_releases_the_reservation(
+    error: type[httpx.TransportError],
+) -> None:
+    guard = BudgetGuard(Decimal(1))
+    attempts = 3 if classify(error) is Disposition.RETRY else 1
+    steps: list[Step] = [*UNSUPPORTED, *[error] * attempts]
+    response = client(Scripted(steps)).complete(guarded_request(guard))
+    assert response.outcome == "provider_error"
+    assert guard.spent_usd == 0
+    assert guard.remaining_usd == Decimal(1)
+
+
+@pytest.mark.parametrize("status", [500, 502, 503, 504])
+def test_server_error_stays_fenced(status: int) -> None:
+    guard = BudgetGuard(Decimal(1))
+    request = guarded_request(guard)
+    worst = call_worst_case(request)
+    client(Scripted([*UNSUPPORTED, status, status, status])).complete(request)
+    assert guard.spent_usd == 3 * worst
+
+
+@pytest.mark.parametrize("status", [400, 408, 422, 429])
+def test_client_error_rejection_is_free(status: int) -> None:
+    guard = BudgetGuard(Decimal(1))
+    attempts = 3 if status in RETRY_STATUSES else 1
+    client(Scripted([*UNSUPPORTED, *[status] * attempts])).complete(guarded_request(guard))
+    assert guard.spent_usd == 0
+
+
+def test_unparseable_success_stays_fenced() -> None:
+    guard = BudgetGuard(Decimal(1))
+    request = guarded_request(guard)
+    worst = call_worst_case(request)
+    response = client(Scripted([*UNSUPPORTED, 200])).complete(request)
+    assert response.outcome == "provider_error"
+    assert guard.spent_usd == worst
+
+
+@pytest.mark.parametrize(("error", "fenced"), [("ReadTimeout", True), ("ConnectError", False)])
+def test_replayed_transport_failure_follows_the_same_fence(error: str, fenced: bool) -> None:
+    guard = BudgetGuard(Decimal(1))
+    request = guarded_request(guard)
+    worst = call_worst_case(request)
+
+    class ReplayedFailure(httpx.BaseTransport):
+        def __init__(self) -> None:
+            self.script = Scripted(UNSUPPORTED)
+
+        def handle_request(self, request: httpx.Request) -> httpx.Response:
+            if self.script.steps:
+                return self.script.handle_request(request)
+            raise ReplayedTransportError(error, 3, request)
+
+    response = client(ReplayedFailure()).complete(request)
+    assert response.outcome == "provider_error"
+    assert guard.spent_usd == (worst if fenced else 0)
 
 
 def test_probe_failure_is_cached_for_the_client() -> None:

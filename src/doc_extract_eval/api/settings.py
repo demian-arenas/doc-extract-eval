@@ -68,6 +68,11 @@ def _optional(env: Mapping[str, str], name: str) -> str | None:
     return value or None
 
 
+def _is_ascii_uint(text: str) -> bool:
+    """ASCII digits only: ``str.isdigit`` also accepts "²", which ``int`` then rejects."""
+    return text.isascii() and text.isdigit()
+
+
 @dataclass(frozen=True)
 class Settings:
     provider_mode: ProviderMode = "deterministic"
@@ -136,10 +141,10 @@ class Settings:
             ]
             pricing = Pricing(model, *values)
         tokens = _optional(env, "LLM_MAX_OUTPUT_TOKENS")
-        if tokens is not None and not tokens.isdigit():
+        if tokens is not None and not _is_ascii_uint(tokens):
             raise ConfigError("LLM_MAX_OUTPUT_TOKENS must be a positive integer")
         conc = _optional(env, "MAX_CONCURRENT_EXTRACTIONS")
-        if conc is not None and not conc.isdigit():
+        if conc is not None and not _is_ascii_uint(conc):
             raise ConfigError("MAX_CONCURRENT_EXTRACTIONS must be a positive integer")
         upload_timeout_raw = _optional(env, "UPLOAD_READ_TIMEOUT_S")
         upload_timeout = DEFAULT_UPLOAD_READ_TIMEOUT_S
@@ -153,7 +158,9 @@ class Settings:
         cap = _optional(env, "MAX_USD_PER_RUN")
         cassette = _optional(env, "CASSETTE_PATH")
         max_cells_raw = _optional(env, "INGESTION_MAX_CELLS")
-        if max_cells_raw is not None and (not max_cells_raw.isdigit() or int(max_cells_raw) < 1):
+        if max_cells_raw is not None and (
+            not _is_ascii_uint(max_cells_raw) or int(max_cells_raw) < 1
+        ):
             raise ConfigError("INGESTION_MAX_CELLS must be a positive integer")
         max_cells = DEFAULT_SERVICE_MAX_CELLS if max_cells_raw is None else int(max_cells_raw)
         return cls(

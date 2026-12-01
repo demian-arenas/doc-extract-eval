@@ -164,6 +164,7 @@ object. The CLI prints `dee <command>: <code>: <message>`, then
 | Code | HTTP | Cause | What to do |
 |---|---|---|---|
 | `request.invalid` | 400 | Not multipart; no workbook or more than one; an unknown form field (including `provider_mode` and ablation knobs); an unknown arm; `budget_usd` not a number or outside `0..MAX_USD_PER_RUN` | Send `files` (one workbook, 0–20 `.txt`/`.md`), and optionally `arm` and `budget_usd`. |
+| `request.timeout` | 408 | The upload body did not finish arriving within `UPLOAD_READ_TIMEOUT_S` (default 15 s), as from a stalled or very slow client | Retry on a faster link, or raise `UPLOAD_READ_TIMEOUT_S` on the server for large packages over slow networks. |
 | `request.too_large` | 413 | The body exceeded 32 MiB (`Content-Length` or streamed bytes) | Split the package; the limit is part of `IngestionLimits`. |
 | `arm.unavailable_in_provider_mode` | 422 | An LLM arm on a `deterministic` server or CLI | Ask for `arm=deterministic`, or run with `PROVIDER_MODE=replay` or `live`. |
 | `run.not_found` | 404 | No stored run with that ID, or a malformed ID | IDs are `run_` plus 32 hex digits, as returned in `Location`. Check `RUNS_DIR`. |

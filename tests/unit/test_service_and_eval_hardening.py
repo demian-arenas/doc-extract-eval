@@ -82,6 +82,15 @@ def test_settings_wires_reasoning_format_provider_model_and_max_cells() -> None:
         Settings.from_env({"INGESTION_MAX_CELLS": "0"})
 
 
+@pytest.mark.parametrize(
+    "name", ["LLM_MAX_OUTPUT_TOKENS", "MAX_CONCURRENT_EXTRACTIONS", "INGESTION_MAX_CELLS"]
+)
+@pytest.mark.parametrize("value", ["\u00b2", "1\u00b2", "\u0663"])  # superscript 2, Arabic-Indic 3
+def test_settings_reject_non_ascii_digits_as_config_errors(name: str, value: str) -> None:
+    with pytest.raises(ConfigError, match=name):
+        Settings.from_env({name: value})
+
+
 def test_run_id_covers_wire_level_llm_knobs(tmp_path: Path) -> None:
     """Changing an LLM wire knob must not return a cached run made with the old value."""
     base = live_settings(tmp_path)

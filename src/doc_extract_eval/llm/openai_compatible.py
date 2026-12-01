@@ -44,6 +44,7 @@ from .retry import (
     backoff_delay,
     classify,
     is_terminal,
+    may_be_billed,
     parse_retry_after,
 )
 from .usage import REPORT_PROBES, USAGE_MAPPERS, ZERO_USAGE
@@ -123,6 +124,18 @@ def _message(payload: JsonValue) -> tuple[str | None, Mapping[str, JsonValue]] |
     return (finish if isinstance(finish, str) else None), message
 
 
+def _reserve_all(budgets: tuple[BudgetGuard, ...], worst: Decimal) -> bool:
+    """Reserve ``worst`` in every guard, or in none of them."""
+    reserved: list[BudgetGuard] = []
+    for guard in budgets:
+        if not guard.try_reserve(worst):
+            for prev in reserved:
+                prev.settle(worst, Decimal(0))
+            return False
+        reserved.append(guard)
+    return True
+
+
 class OpenAICompatibleClient:
     """`LlmClient` for any `/chat/completions` endpoint, over an injected transport."""
 
@@ -190,20 +203,28 @@ class OpenAICompatibleClient:
         kind: Literal["probe", "call", "repair"],
         max_output_tokens: int,
     ) -> Exchange:
+        """POST ``body`` with retries; every attempt reserves its own worst case (SPEC §5.5).
+
+        An attempt settles at its usage cost when the provider reports usage. Without
+        usage it fails closed: an attempt that may have been billed upstream (a success
+        without usage, a 5xx, or a transport failure after the connection opened) stays
+        fenced at its worst case; only a 4xx rejection or a failure before transmission
+        is released. The record's ``cost_usd`` is the sum charged across all attempts.
+        """
         content = canonical_json(body)
         worst = worst_case_usd(len(content), max_output_tokens, self.pricing)
-        reserved: list[BudgetGuard] = []
-        for guard in budgets:
-            if not guard.try_reserve(worst):
-                for prev in reserved:
-                    prev.settle(worst, Decimal(0))
-                return "budget_exceeded", None, None
-            reserved.append(guard)
-        actual_cost = Decimal(0)
-        try:
-            attempt = 0
-            while True:
-                attempt += 1
+        charged_before = Decimal(0)  # settled by earlier attempts of this exchange
+        attempt = 0
+        started = self._clock()
+        while True:
+            attempt += 1
+            if not _reserve_all(budgets, worst):
+                if attempt == 1:
+                    return "budget_exceeded", None, None
+                record = self._record(kind, None, attempt - 1, started, cost=charged_before)
+                return "budget_exceeded", record, None
+            charge = worst  # fail closed: anything unexpected below keeps the fence
+            try:
                 request = self._http.build_request(
                     "POST",
                     CASSETTE_ENDPOINT,
@@ -214,31 +235,38 @@ class OpenAICompatibleClient:
                 try:
                     response = self._http.send(request)
                 except ReplayedTransportError as exc:
-                    return "provider_error", self._record(kind, None, exc.attempts, started), None
+                    charge = worst if may_be_billed(exc.error) else Decimal(0)
+                    record = self._record(
+                        kind, None, exc.attempts, started, cost=charged_before + charge
+                    )
+                    return "provider_error", record, None
                 except httpx.TransportError as exc:
+                    charge = worst if may_be_billed(type(exc)) else Decimal(0)
                     if is_terminal(classify(type(exc)), attempt):
-                        return "provider_error", self._record(kind, None, attempt, started), None
+                        record = self._record(
+                            kind, None, attempt, started, cost=charged_before + charge
+                        )
+                        return "provider_error", record, None
                     self._sleep(backoff_delay(attempt, self._rand()))
                     continue
                 replayed = response.extensions.get(ATTEMPTS_EXTENSION)
                 disposition = classify(response.status_code)
+                try:
+                    payload = cast(JsonValue, json.loads(response.content))
+                except ValueError:
+                    payload = None
+                usage = self._usage(payload) if isinstance(payload, dict) else None
+                if usage is not None:
+                    charge = cost_usd(usage, self.pricing)
+                elif not may_be_billed(response.status_code):
+                    charge = Decimal(0)
                 if disposition is Disposition.AUTH_ABORT:
                     raise ProviderAuthError(response.status_code)
                 if replayed is None and not is_terminal(disposition, attempt):
                     retry_after = parse_retry_after(response.headers.get("retry-after"))
                     self._sleep(backoff_delay(attempt, self._rand(), retry_after))
                     continue
-                try:
-                    payload = cast(JsonValue, json.loads(response.content))
-                except ValueError:
-                    payload = None
-                usage = self._usage(payload) if isinstance(payload, dict) else None
                 ok = disposition is Disposition.SUCCESS and isinstance(payload, dict)
-                if usage is not None:
-                    cost = cost_usd(usage, self.pricing)
-                else:  # a success without usage is charged its worst case, so the guard stays hard
-                    cost = worst if ok else Decimal(0)
-                actual_cost = cost
                 recorded = response.extensions.get(LATENCY_EXTENSION)
                 parsed = _message(payload)
                 record = self._record(
@@ -247,15 +275,16 @@ class OpenAICompatibleClient:
                     replayed if isinstance(replayed, int) else attempt,
                     started,
                     usage=usage or ZERO_USAGE,
-                    cost=cost,
+                    cost=charged_before + charge,
                     recorded_ms=recorded if isinstance(recorded, int) else None,
                     model=payload.get("model") if isinstance(payload, dict) else None,
                     finish_reason=None if parsed is None else parsed[0],
                 )
                 return ("ok" if ok else "provider_error"), record, payload
-        finally:
-            for guard in reserved:
-                guard.settle(worst, actual_cost)
+            finally:
+                for guard in budgets:
+                    guard.settle(worst, charge)
+                charged_before += charge
 
     def _record(
         self,
@@ -329,10 +358,11 @@ class OpenAICompatibleClient:
                 kind="probe",
                 max_output_tokens=PROBE_MAX_TOKENS,
             )
+            if record is not None:
+                records.append(record)
             if outcome == "budget_exceeded":
                 return _Probe(None, "budget_exceeded"), records
             assert record is not None
-            records.append(record)
             if outcome == "ok" and not self._probe_ok(answer) and record.finish_reason == "length":
                 # Reasoning models can spend all 32 probe tokens on internal thinking; retry once
                 # with a larger token ceiling before concluding structured outputs are unsupported.
@@ -343,10 +373,11 @@ class OpenAICompatibleClient:
                     kind="probe",
                     max_output_tokens=PROBE_REASONING_MAX_TOKENS,
                 )
+                if record is not None:
+                    records.append(record)
                 if outcome == "budget_exceeded":
                     return _Probe(None, "budget_exceeded"), records
                 assert record is not None
-                records.append(record)
             if outcome == "ok" and self._probe_ok(answer):
                 payload = answer
                 mode = candidate
