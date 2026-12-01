@@ -80,6 +80,32 @@
         "verdict": "falsified"
       },
       {
+        "a": "hybrid_verified",
+        "b": "llm_only",
+        "ci95": [
+          "0.548216",
+          "0.718243"
+        ],
+        "delta": "0.62705",
+        "hypothesis_id": "H4a.cost",
+        "p_holm": "1",
+        "p_perm": "0.0081499185",
+        "verdict": "falsified"
+      },
+      {
+        "a": "hybrid_verified",
+        "b": "llm_only",
+        "ci95": [
+          "-0.594834",
+          "-0.35766"
+        ],
+        "delta": "-0.488553",
+        "hypothesis_id": "H4a.f1",
+        "p_holm": "1",
+        "p_perm": "1",
+        "verdict": "falsified"
+      },
+      {
         "a": "llm_only_verified",
         "b": "llm_only",
         "ci95": [
@@ -150,11 +176,12 @@
         "verdict": "falsified"
       },
       "H4": {
-        "inputs": [],
-        "missing": "no committed test report for qwen3.8-flash with arms ['hybrid_verified', 'llm_only'] (framing delimited, hidden omit, repeat 0, subset None)",
+        "inputs": [
+          "test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__qwen3.8-flash__delimited-omit__r0__b0.25"
+        ],
         "model": "qwen3.8-flash",
-        "status": "not_run",
-        "verdict": "not_run"
+        "status": "evaluated",
+        "verdict": "falsified"
       },
       "H5": {
         "inputs": [
@@ -171,7 +198,15 @@
       "M3": "gemini-3.1-flash-lite"
     },
     "lock": {
-      "amendments": [],
+      "amendments": [
+        {
+          "amended_at": "2026-12-01T01:00:03.441847Z",
+          "field": "scorer_version",
+          "new": "1.2.1",
+          "old": "1.2.0",
+          "reason": "Fix _llm_usd() stage-cost aggregation in evals/scoring/aggregate.py to include amendments and systemone stages (H1.cost 0.2137 -> 0.2481, zero F1 or verdict change)"
+        }
+      ],
       "frozen": {
         "frozen_at": "2026-11-30T02:00:24.607579Z",
         "gate_config_sha": "64f728a4b60237134a691b2e807bb694d6fa682ceaefbc8f808a6b171e97f64f",
@@ -179,7 +214,7 @@
         "prompt_sha": "09ce2290eaecea47d1ee32ffb6767b7e393c8b186556964789101c331fb289dd",
         "rules_sha": "ac6844c2fb27f73033fb3145d8d77f7395aaed71ed1c02286d541b7548407845",
         "schema_sha": "d5e20c3b4782e9b607d2955d127b37b75d272242f5cb6f7737fb9428e63973f1",
-        "scorer_version": "1.2.0"
+        "scorer_version": "1.2.1"
       },
       "sealed_test_manifest_sha": "6fd66256f3ed8844d4b0b675b77fe27e8e3792843880ccc6967e5465ab1f4d09"
     },
@@ -558,6 +593,130 @@
         "model": "gpt-6-luna",
         "report_id": "test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25",
         "role": "M1"
+      },
+      {
+        "arm": "llm_only",
+        "break_even_vs_llm_only": null,
+        "grid": [
+          {
+            "c_error": "1",
+            "c_review": "0.1",
+            "tcc_per_100_packages": "3527.185836"
+          },
+          {
+            "c_error": "10",
+            "c_review": "0.1",
+            "tcc_per_100_packages": "34189.685836"
+          },
+          {
+            "c_error": "100",
+            "c_review": "0.1",
+            "tcc_per_100_packages": "340814.685836"
+          },
+          {
+            "c_error": "1",
+            "c_review": "0.5",
+            "tcc_per_100_packages": "3987.741392"
+          },
+          {
+            "c_error": "10",
+            "c_review": "0.5",
+            "tcc_per_100_packages": "34650.241392"
+          },
+          {
+            "c_error": "100",
+            "c_review": "0.5",
+            "tcc_per_100_packages": "341275.241392"
+          },
+          {
+            "c_error": "1",
+            "c_review": "2",
+            "tcc_per_100_packages": "5714.824725"
+          },
+          {
+            "c_error": "10",
+            "c_review": "2",
+            "tcc_per_100_packages": "36377.324725"
+          },
+          {
+            "c_error": "100",
+            "c_review": "2",
+            "tcc_per_100_packages": "343002.324725"
+          }
+        ],
+        "model": "qwen3.8-flash",
+        "report_id": "test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__qwen3.8-flash__delimited-omit__r0__b0.25",
+        "role": "M2"
+      },
+      {
+        "arm": "hybrid_verified",
+        "break_even_vs_llm_only": [
+          {
+            "a_beats_b_when": "ratio_below",
+            "break_even_ratio": "0.004111",
+            "c_review": "0.1"
+          },
+          {
+            "a_beats_b_when": "ratio_below",
+            "break_even_ratio": "0.003435",
+            "c_review": "0.5"
+          },
+          {
+            "a_beats_b_when": "ratio_below",
+            "break_even_ratio": "0.003309",
+            "c_review": "2"
+          }
+        ],
+        "grid": [
+          {
+            "c_error": "1",
+            "c_review": "0.1",
+            "tcc_per_100_packages": "26054.032858"
+          },
+          {
+            "c_error": "10",
+            "c_review": "0.1",
+            "tcc_per_100_packages": "259541.532858"
+          },
+          {
+            "c_error": "100",
+            "c_review": "0.1",
+            "tcc_per_100_packages": "2594416.532858"
+          },
+          {
+            "c_error": "1",
+            "c_review": "0.5",
+            "tcc_per_100_packages": "26485.143970"
+          },
+          {
+            "c_error": "10",
+            "c_review": "0.5",
+            "tcc_per_100_packages": "259972.643970"
+          },
+          {
+            "c_error": "100",
+            "c_review": "0.5",
+            "tcc_per_100_packages": "2594847.643970"
+          },
+          {
+            "c_error": "1",
+            "c_review": "2",
+            "tcc_per_100_packages": "28101.810636"
+          },
+          {
+            "c_error": "10",
+            "c_review": "2",
+            "tcc_per_100_packages": "261589.310636"
+          },
+          {
+            "c_error": "100",
+            "c_review": "2",
+            "tcc_per_100_packages": "2596464.310636"
+          }
+        ],
+        "model": "qwen3.8-flash",
+        "report_id": "test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__qwen3.8-flash__delimited-omit__r0__b0.25",
+        "role": "M2"
       }
     ],
     "threats_to_validity": "The same author wrote the generator, the rules, and the scorer, so the design is not blind. The hash commitment, the frozen rules, and the access log make that auditable but do not remove it. Cluster CIs capture package variance, not dialect variance: there are four held-out dialects. The synthetic corpus cannot prove real-world prevalence of any failure mode. ExtractBench supplies the external check."
@@ -581,6 +740,11 @@
     {
       "metrics_sha": "383786ea49b636179a35aed612e5c1cc3aca3d219e27c7a0a2038e61dd1e97c6",
       "report_id": "test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25",
+      "split": "test"
+    },
+    {
+      "metrics_sha": "ec7795b2f7eaa7f955afea05c91acc8b1e09b9614f0e0129bf103d5e9f7157ce",
+      "report_id": "test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__qwen3.8-flash__delimited-omit__r0__b0.25",
       "split": "test"
     },
     {
@@ -626,8 +790,8 @@
   ],
   "report_id": "confirmatory-summary",
   "stamp": {
-    "created_at": "2026-11-30T21:28:24.173137Z",
-    "git_commit": "2a091b16cd55f9cb36d1c13f311826e9a22db89e",
+    "created_at": "2026-12-01T03:02:53.502582Z",
+    "git_commit": "31c8a795c49e0c97fc118c27e925f7082faa995e",
     "git_dirty": false,
     "reproducible_offline": true
   }

@@ -13,7 +13,7 @@ circle,rect,polygon{stroke-width:0}circle.ring{stroke-width:2}
 </style>
 <rect width="720" height="440" fill="var(--surface)"/>
 <text x="64" y="24" font-size="15" font-weight="600">Cost-quality frontier: Sealed test split</text>
-<text x="64" y="42" font-size="12" class="muted">Model: gpt-6-luna. Shape: arm.</text>
+<text x="64" y="42" font-size="12" class="muted">Color: model. Shape: arm.</text>
 <line class="grid" x1="64" x2="544" y1="388.0" y2="388.0"/>
 <text x="56" y="392.0" font-size="11" text-anchor="end" class="muted">0.2</text>
 <line class="grid" x1="64" x2="544" y1="305.0" y2="305.0"/>
@@ -24,33 +24,38 @@ circle,rect,polygon{stroke-width:0}circle.ring{stroke-width:2}
 <text x="56" y="143.0" font-size="11" text-anchor="end" class="muted">0.8</text>
 <line class="grid" x1="64" x2="544" y1="56.0" y2="56.0"/>
 <text x="56" y="60.0" font-size="11" text-anchor="end" class="muted">1.0</text>
-<text x="64.0" y="406" font-size="11" text-anchor="middle" class="muted">0.0</text>
-<text x="184.0" y="406" font-size="11" text-anchor="middle" class="muted">0.5</text>
-<text x="304.0" y="406" font-size="11" text-anchor="middle" class="muted">1.0</text>
-<text x="424.0" y="406" font-size="11" text-anchor="middle" class="muted">1.5</text>
-<text x="544.0" y="406" font-size="11" text-anchor="middle" class="muted">2.0</text>
+<text x="64.0" y="406" font-size="11" text-anchor="middle" class="muted">0</text>
+<text x="224.0" y="406" font-size="11" text-anchor="middle" class="muted">2</text>
+<text x="384.0" y="406" font-size="11" text-anchor="middle" class="muted">4</text>
+<text x="544.0" y="406" font-size="11" text-anchor="middle" class="muted">6</text>
 <line class="axis" x1="64" x2="544" y1="388" y2="388"/>
 <text x="304.0" y="428" font-size="12" text-anchor="middle" class="muted">LLM USD per 100 packages</text>
 <text x="16" y="222.0" font-size="12" text-anchor="middle" class="muted" transform="rotate(-90 16 222.0)">Field micro-F1</text>
-<path class="front" d="M64.0,342.1H174.1V293.7H508.0V83.9"/>
+<path class="front" d="M64.0,342.1H100.7V293.7H212.0V83.9"/>
 <g><title>rules only deterministic: F1 0.310564, USD/100 0.000000</title><rect class="rules" x="59.0" y="337.1" width="10" height="10" rx="2"/></g>
-<g><title>gpt-6-luna hybrid: F1 0.427345, USD/100 0.458957</title><polygon class="s0" points="174.1,287.2 180.1,298.2 168.1,298.2"/></g>
-<g><title>gpt-6-luna hybrid_verified: F1 0.413033, USD/100 0.458957</title><polygon class="s0" points="174.1,293.1 180.6,299.6 174.1,306.1 167.6,299.6"/></g>
-<g><title>gpt-6-luna llm_only: F1 0.932841, USD/100 1.849942</title><circle class="s0" cx="508.0" cy="83.9" r="5.5"/></g>
-<g><title>gpt-6-luna llm_only_verified: F1 0.919785, USD/100 1.849942</title><circle class="s0 ring" cx="508.0" cy="89.3" r="5"/></g>
+<g><title>gpt-6-luna hybrid: F1 0.427345, USD/100 0.458957</title><polygon class="s0" points="100.7,287.2 106.7,298.2 94.7,298.2"/></g>
+<g><title>gpt-6-luna hybrid_verified: F1 0.413033, USD/100 0.458957</title><polygon class="s0" points="100.7,293.1 107.2,299.6 100.7,306.1 94.2,299.6"/></g>
+<g><title>gpt-6-luna llm_only: F1 0.932841, USD/100 1.849942</title><circle class="s0" cx="212.0" cy="83.9" r="5.5"/></g>
+<g><title>gpt-6-luna llm_only_verified: F1 0.919785, USD/100 1.849942</title><circle class="s0 ring" cx="212.0" cy="89.3" r="5"/></g>
+<g><title>qwen3.8-flash hybrid: F1 0.450066, USD/100 3.199525</title><polygon class="s1" points="320.0,277.7 326.0,288.7 314.0,288.7"/></g>
+<g><title>qwen3.8-flash hybrid_verified: F1 0.435006, USD/100 3.199525</title><polygon class="s1" points="320.0,284.0 326.5,290.5 320.0,297.0 313.5,290.5"/></g>
+<g><title>qwen3.8-flash llm_only: F1 0.923559, USD/100 5.102503</title><circle class="s1" cx="472.2" cy="87.7" r="5.5"/></g>
+<g><title>qwen3.8-flash llm_only_verified: F1 0.908805, USD/100 5.102503</title><circle class="s1 ring" cx="472.2" cy="93.8" r="5"/></g>
 <text x="74.0" y="346.1" font-size="11">deterministic</text>
-<text x="184.1" y="297.7" font-size="11">hybrid</text>
-<text x="184.1" y="311.7" font-size="11">hybrid_verified</text>
-<text x="498.0" text-anchor="end" y="87.9" font-size="11">llm_only</text>
-<text x="498.0" text-anchor="end" y="101.9" font-size="11">llm_only_verified</text>
-<rect class="key" x="563.0" y="59.0" width="10" height="10" rx="2"/>
-<text x="578" y="68.0" font-size="11">deterministic</text>
-<circle class="key" cx="568.0" cy="82.0" r="5.5"/>
-<text x="578" y="86.0" font-size="11">llm_only</text>
-<circle class="key ring" cx="568.0" cy="100.0" r="5"/>
-<text x="578" y="104.0" font-size="11">llm_only_verified</text>
-<polygon class="key" points="568.0,111.5 574.0,122.5 562.0,122.5"/>
-<text x="578" y="122.0" font-size="11">hybrid</text>
-<polygon class="key" points="568.0,129.5 574.5,136.0 568.0,142.5 561.5,136.0"/>
-<text x="578" y="140.0" font-size="11">hybrid_verified</text>
+<text x="110.7" y="297.7" font-size="11">hybrid (gpt-6-luna)</text>
+<text x="222.0" y="87.9" font-size="11">llm_only (gpt-6-luna)</text>
+<circle class="s0" cx="568.0" cy="64.0" r="5.5"/>
+<text x="578" y="68.0" font-size="11">gpt-6-luna</text>
+<circle class="s1" cx="568.0" cy="82.0" r="5.5"/>
+<text x="578" y="86.0" font-size="11">qwen3.8-flash</text>
+<rect class="key" x="563.0" y="105.0" width="10" height="10" rx="2"/>
+<text x="578" y="114.0" font-size="11">deterministic</text>
+<circle class="key" cx="568.0" cy="128.0" r="5.5"/>
+<text x="578" y="132.0" font-size="11">llm_only</text>
+<circle class="key ring" cx="568.0" cy="146.0" r="5"/>
+<text x="578" y="150.0" font-size="11">llm_only_verified</text>
+<polygon class="key" points="568.0,157.5 574.0,168.5 562.0,168.5"/>
+<text x="578" y="168.0" font-size="11">hybrid</text>
+<polygon class="key" points="568.0,175.5 574.5,182.0 568.0,188.5 561.5,182.0"/>
+<text x="578" y="186.0" font-size="11">hybrid_verified</text>
 </svg>

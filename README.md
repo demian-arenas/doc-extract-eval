@@ -81,6 +81,11 @@ cassette.
 | test | `gpt-6-luna` | `hybrid_verified` | 0.413033 | 0.322191 | 0.458957 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
 | test | `gpt-6-luna` | `llm_only` | 0.932841 | 0.980972 | 1.849942 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
 | test | `gpt-6-luna` | `llm_only_verified` | 0.919785 | 0.980972 | 1.849942 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test | `qwen3.8-flash` | `deterministic` | 0.310564 | 0.280792 | 0.000000 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__qwen3.8-flash__delimited-omit__r0__b0.25` |
+| test | `qwen3.8-flash` | `hybrid` | 0.450066 | 0.337876 | 3.199525 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__qwen3.8-flash__delimited-omit__r0__b0.25` |
+| test | `qwen3.8-flash` | `hybrid_verified` | 0.435006 | 0.329391 | 3.199525 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__qwen3.8-flash__delimited-omit__r0__b0.25` |
+| test | `qwen3.8-flash` | `llm_only` | 0.923559 | 0.994086 | 5.102503 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__qwen3.8-flash__delimited-omit__r0__b0.25` |
+| test | `qwen3.8-flash` | `llm_only_verified` | 0.908805 | 0.993572 | 5.102503 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__qwen3.8-flash__delimited-omit__r0__b0.25` |
 | test | `gpt-6-luna` | `hybrid_verified` | 0.430786 | 0.329582 | 0.473772 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25__repeats` |
 | test | `gpt-6-luna` | `llm_only` | 0.931221 | 0.990354 | 1.896925 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25__repeats` |
 | test | `gpt-6-luna` | `hybrid_verified` | 0.433566 | 0.337621 | 0.367141 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r1__b0.25__repeats` |
@@ -114,7 +119,7 @@ protocol of ADR-003; `verify-results` re-derives it.
 | H1 | `gpt-6-luna` | evaluated | falsified |
 | H2 | `gpt-6-luna` | evaluated | falsified |
 | H3 | `gpt-6-luna` | evaluated | falsified |
-| H4 | `qwen3.8-flash` | not_run | not_run |
+| H4 | `qwen3.8-flash` | evaluated | falsified |
 | H5 | `gpt-6-luna` | evaluated | falsified |
 
 | Contrast | A | B | Delta | 95% CI | p (perm.) | p (Holm) | Verdict |
@@ -125,6 +130,8 @@ protocol of ADR-003; `verify-results` re-derives it.
 | H2b | hybrid_verified | hybrid | 0.017356 | [0.009464, 0.025355] | n/a | n/a | falsified |
 | H3a | llm_only_verified | llm_only | -0.168981 | [-0.221719, -0.12156] | 0.0000099999 | 0.0000499995 | confirmed |
 | H3b | llm_only_verified | llm_only | 0.050926 | [0.022831, 0.084906] | n/a | n/a | falsified |
+| H4a.cost | hybrid_verified | llm_only | 0.62705 | [0.548216, 0.718243] | 0.0081499185 | 1 | falsified |
+| H4a.f1 | hybrid_verified | llm_only | -0.488553 | [-0.594834, -0.35766] | 1 | 1 | falsified |
 | H5.f1 | llm_only_verified | llm_only | -0.214651 | [-0.269315, -0.164467] | 1 | 1 | falsified |
 | H5.precision | llm_only_verified | llm_only | -0.298537 | [-0.360936, -0.241716] | 1 | 1 | falsified |
 
@@ -134,7 +141,7 @@ Any claim not listed in ADR-003's hypotheses is exploratory: the rendering ablat
 
 **Threats to validity.** The same author wrote the generator, the rules, and the scorer, so the design is not blind. The hash commitment, the frozen rules, and the access log make that auditable but do not remove it. Cluster CIs capture package variance, not dialect variance: there are four held-out dialects. The synthetic corpus cannot prove real-world prevalence of any failure mode. ExtractBench supplies the external check.
 
-Source `evals/results/confirmatory-summary.json` at commit `2a091b16cd55`, over 12 stamped results.
+Source `evals/results/confirmatory-summary.json` at commit `31c8a795c49e`, over 13 stamped results.
 <!-- generated:end hypotheses -->
 
 ### Prompt-injection robustness
