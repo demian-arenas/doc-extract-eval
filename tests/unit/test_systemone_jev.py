@@ -51,8 +51,6 @@ from doc_extract_eval.llm.systemone import (
     HttpSystemOneClient,
     NoulAnswer,
     NoulQuestion,
-    ScoreAnswer,
-    ScoreQuestion,
     SystemOneRequest,
     SystemOneResponse,
 )
@@ -186,12 +184,6 @@ def test_systemone_client_record_and_replay_offline(tmp_path: Path) -> None:
                         "confidence": 0.98,
                     },
                     "trap": {"type": "noul", "noul": 0.94},
-                    "severity": {
-                        "type": "score",
-                        "score": 1.5,
-                        "probabilities": {"low": 0.2, "high": 0.8},
-                        "confidence": 0.85,
-                    },
                 },
                 "usage": {"input_tokens": 500, "output_tokens": 90},
             },
@@ -211,7 +203,6 @@ def test_systemone_client_record_and_replay_offline(tmp_path: Path) -> None:
         questions={
             "role": ChoiceQuestion("Role?", {"unit_price": "Net price", "none": "Other"}),
             "trap": NoulQuestion("Trap?"),
-            "severity": ScoreQuestion("Severity?", ("low", "high")),
         },
         budgets=(BudgetGuard(Decimal("0.01")),),
     )
@@ -231,7 +222,6 @@ def test_systemone_client_record_and_replay_offline(tmp_path: Path) -> None:
     assert live_resp.answers["role"].choice == "unit_price"
     assert isinstance(live_resp.answers["trap"], NoulAnswer)
     assert live_resp.answers["trap"].probability == Decimal("0.94")
-    assert isinstance(live_resp.answers["severity"], ScoreAnswer)
     assert live_resp.calls[0].cost_usd == Decimal("0.000021")
 
     # Replay offline from saved gzip cassette without hitting the mock handler.

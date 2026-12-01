@@ -26,8 +26,9 @@ from doc_extract_eval.llm.client import PricingRequiredError
 PRICING = Path("evals/pricing.toml")
 PRICE_KEYS = ("input_per_1m", "cached_input_per_1m", "output_per_1m")
 REQUIRED_TEXT = ("source", "verified_on")
-OPTIONAL_TEXT = ("reasoning_effort", "provider_model", "role")
+OPTIONAL_TEXT = ("reasoning_effort", "reasoning_format", "provider_model", "role")
 Role = Literal["M1", "M2", "M3"]
+ReasoningFormat = Literal["openai", "openrouter"]
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,7 @@ class PricingEntry:
     verified_on: str
     provider_model: str | None = None  # the request body's model; None sends the table key
     role: Role | None = None
+    reasoning_format: ReasoningFormat = "openai"
 
     @property
     def request_model(self) -> str:
@@ -86,6 +88,10 @@ def _entry(model: str, entry: dict[str, object]) -> PricingEntry:
     role = optional["role"]
     if role is not None and role not in get_args(Role):
         raise ValueError(f"pricing for {model!r}: role must be one of {list(get_args(Role))}")
+    rformat = optional["reasoning_format"] or "openai"
+    if rformat not in get_args(ReasoningFormat):
+        allowed = list(get_args(ReasoningFormat))
+        raise ValueError(f"pricing for {model!r}: reasoning_format must be one of {allowed}")
     prices = [_price(model, key, entry[key]) for key in PRICE_KEYS]
     return PricingEntry(
         pricing=Pricing(model, *prices),
@@ -94,6 +100,7 @@ def _entry(model: str, entry: dict[str, object]) -> PricingEntry:
         verified_on=str(entry["verified_on"]),
         provider_model=provider_model,
         role=cast(Role | None, role),
+        reasoning_format=cast(ReasoningFormat, rformat),
     )
 
 

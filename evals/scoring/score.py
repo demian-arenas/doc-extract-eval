@@ -73,7 +73,7 @@ from evals.synth.gold import (
 
 from .taxonomy import NEGATIVE_ROW_CODES, OutcomeCode
 
-SCORER_VERSION = "1.2.0"
+SCORER_VERSION = "1.2.1"
 
 SKU_WEIGHT = 3000
 DESCRIPTION_WEIGHT = 2000

@@ -135,6 +135,7 @@ class OpenAICompatibleClient:
         base_url: str | None = None,
         api_key: str | None = None,
         reasoning_effort: str | None = None,
+        reasoning_format: Literal["openai", "openrouter"] = "openai",
         provider_model: str | None = None,
         max_tokens_param: Literal["max_completion_tokens", "max_tokens"] = "max_completion_tokens",
         usage_dialect: str = "openai",
@@ -151,6 +152,7 @@ class OpenAICompatibleClient:
         self.provider_model = provider_model or model
         self.pricing = pricing
         self.reasoning_effort = reasoning_effort
+        self.reasoning_format = reasoning_format
         self.max_tokens_param = max_tokens_param
         self._usage = USAGE_MAPPERS[usage_dialect]
         self._reports = REPORT_PROBES[usage_dialect]
@@ -386,7 +388,10 @@ class OpenAICompatibleClient:
         if response_format is not None:
             body["response_format"] = response_format
         if self.reasoning_effort is not None:
-            body["reasoning_effort"] = self.reasoning_effort
+            if self.reasoning_format == "openrouter":
+                body["reasoning"] = {"effort": self.reasoning_effort}
+            else:
+                body["reasoning_effort"] = self.reasoning_effort
         return body
 
     def request_body(

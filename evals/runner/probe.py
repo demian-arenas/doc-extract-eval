@@ -114,6 +114,7 @@ def run_probe(
         base_url=base_url,
         api_key=api_key,
         reasoning_effort=entry.reasoning_effort,
+        reasoning_format=entry.reasoning_format,
         provider_model=entry.provider_model,
     )
     try:

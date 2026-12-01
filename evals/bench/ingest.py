@@ -59,7 +59,7 @@ IMPLEMENTATIONS = (
     "openpyxl-full",
 )
 LIBRARIES = ("python-calamine", "openpyxl", "psutil")
-TRIALS = {"padding": 7, "dense": 5}
+TRIALS = {"padding": 7, "dense": 5, "dense_ingest": 5}
 WARMUPS = 1
 SHUFFLE_SEED = 0
 TRIAL_TIMEOUT_S = 1800.0
@@ -90,7 +90,7 @@ class Case:
 
     @property
     def mode(self) -> str:
-        return "ingest" if self.kind == "padding" else "count"
+        return "ingest" if self.kind in {"padding", "dense_ingest"} else "count"
 
 
 @dataclass(frozen=True)
@@ -119,9 +119,11 @@ def cases_from(labels: Sequence[dict[str, object]], perf_dir: Path) -> list[Case
             (path,) = sorted((perf_dir / name).glob("*.xlsx"))
             cases.append(Case(name, "padding", f"{label['factor']}x", path))
         else:
-            cases.append(
-                Case(name, "dense", name.removeprefix("dense-"), perf_dir / f"{name}.xlsx")
-            )
+            scale = name.removeprefix("dense-")
+            path = perf_dir / f"{name}.xlsx"
+            cases.append(Case(name, "dense", scale, path))
+            if scale == "100k":
+                cases.append(Case(f"{name}-ingest", "dense_ingest", "100k-ingest", path))
     return cases
 
 
@@ -219,7 +221,9 @@ def summarize(outcomes: Sequence[Outcome]) -> list[BenchMeasurement]:
             )
         )
     order = {impl: n for n, impl in enumerate(IMPLEMENTATIONS)}
-    scales = {scale: n for n, scale in enumerate(("1x", "10x", "100x", *DENSE_SIZES))}
+    scales = {
+        scale: n for n, scale in enumerate(("1x", "10x", "100x", "100k-ingest", *DENSE_SIZES))
+    }
     return sorted(measurements, key=lambda m: (order[m.implementation], scales[m.scale]))
 
 

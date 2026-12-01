@@ -236,7 +236,11 @@ def _mib(value: int) -> str:
 
 
 def _scale_mode(scale: str) -> str:
-    return "ingest (`DocumentIR`)" if scale.endswith("x") else "scan (`count_workbook_cells`)"
+    return (
+        "ingest (`DocumentIR`)"
+        if scale.endswith(("x", "-ingest"))
+        else "scan (`count_workbook_cells`)"
+    )
 
 
 def _pivot(
@@ -268,7 +272,7 @@ def _summary(report: BenchmarkReport) -> str:
         if m.implementation == "scanner"
     }
     padding = [scale for scale in rss if scale.endswith("x")]
-    dense = [scale for scale in rss if not scale.endswith("x")]
+    dense = [scale for scale in rss if not scale.endswith(("x", "-ingest"))]
 
     def rise(scales: Sequence[str]) -> str:
         if len(scales) < 2:

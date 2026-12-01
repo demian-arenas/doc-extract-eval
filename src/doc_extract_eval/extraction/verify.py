@@ -777,6 +777,30 @@ def _leaf_numbers(text: str) -> list[Decimal]:
     return [Decimal(m.group(1).replace(",", "")) for m in _LEAF_NUMBER.finditer(text)]
 
 
+_LEAF_INDEX_CACHE: dict[tuple[str, str], DocumentIndex] = {}
+_LEAF_INDEX_MAX = 64
+
+
+def _leaf_index(doc: TextDocIR) -> DocumentIndex:
+    key = (doc.doc_id, doc.byte_sha256)
+    cached = _LEAF_INDEX_CACHE.get(key)
+    if cached is not None:
+        return cached
+    index = DocumentIndex(
+        DocumentIR(
+            package_id="leaf",
+            workbook=None,
+            texts=(doc,),
+            findings=(),
+            semantic_sha256="0" * 64,
+        )
+    )
+    if len(_LEAF_INDEX_CACHE) >= _LEAF_INDEX_MAX:
+        _LEAF_INDEX_CACHE.pop(next(iter(_LEAF_INDEX_CACHE)))
+    _LEAF_INDEX_CACHE[key] = index
+    return index
+
+
 def verify_leaf(value: object, quotes: Sequence[str], doc: TextDocIR) -> bool:
     """The generic leaf rule of the external track (§5.7).
 
@@ -787,15 +811,7 @@ def verify_leaf(value: object, quotes: Sequence[str], doc: TextDocIR) -> bool:
     """
     if value is None or isinstance(value, bool):
         return True
-    index = DocumentIndex(
-        DocumentIR(
-            package_id="leaf",
-            workbook=None,
-            texts=(doc,),
-            findings=(),
-            semantic_sha256="0" * 64,
-        )
-    )
+    index = _leaf_index(doc)
     spans = [index.resolve_quote(doc.doc_id, quote) for quote in quotes]
     if not spans or any(span is None for span in spans):
         return False

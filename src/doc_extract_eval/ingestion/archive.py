@@ -83,8 +83,21 @@ def _end_record(source: BinaryIO, size: int) -> tuple[int, int, int]:
     tail_size = min(size, _EOCD.size + 0xFFFF)
     source.seek(size - tail_size)
     tail = source.read(tail_size)
-    at = tail.rfind(b"PK\x05\x06")
-    if at < 0 or at + _EOCD.size > len(tail):
+    # Walk backward across PK\x05\x06 signatures verifying EOCD comment length to ignore fake
+    # signatures inside a ZIP archive comment.
+    at = -1
+    search_end = len(tail)
+    while search_end >= _EOCD.size:
+        pos = tail.rfind(b"PK\x05\x06", 0, search_end)
+        if pos < 0:
+            break
+        if pos + _EOCD.size <= len(tail):
+            comment_len = _EOCD.unpack_from(tail, pos)[7]
+            if pos + _EOCD.size + comment_len == len(tail):
+                at = pos
+                break
+        search_end = pos
+    if at < 0:
         raise CorruptZipError("no end-of-central-directory record", reason="eocd_missing")
     _, disk, cd_disk, _, entries, cd_size, cd_offset, _ = _EOCD.unpack_from(tail, at)
     if disk or cd_disk:
@@ -150,8 +163,13 @@ def _central_directory(source: BinaryIO, size: int, max_members: int) -> list[Me
         fields = _CENTRAL.unpack(header)
         flags, method, crc, compressed, declared = fields[3], fields[4], fields[7], *fields[8:10]
         name_len, extra_len, comment_len, offset = fields[10], fields[11], fields[12], fields[16]
+        entry_end = at + _CENTRAL.size + name_len + extra_len + comment_len
+        if entry_end > end:
+            raise CorruptZipError("central directory entry overflows bounds", reason="cd_bounds")
         raw_name = source.read(name_len)
         extra = source.read(extra_len)
+        if len(raw_name) < name_len or len(extra) < extra_len:
+            raise CorruptZipError("central directory entry is truncated", reason="cd_entry")
         source.seek(comment_len, os.SEEK_CUR)
         if _U32 in (declared, compressed, offset):
             declared, compressed, offset = _zip64_fields(extra, declared, compressed, offset)

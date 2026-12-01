@@ -590,6 +590,7 @@ def _record(
             base_url=live.base_url,
             api_key=live.api_key,
             reasoning_effort=entry.reasoning_effort,
+            reasoning_format=entry.reasoning_format,
             provider_model=entry.provider_model,
             sleep=live.sleep,
         )
@@ -719,6 +720,7 @@ def _replay(
                 model=spec.model,
                 pricing=entry.pricing,
                 reasoning_effort=entry.reasoning_effort,
+                reasoning_format=entry.reasoning_format,
                 provider_model=entry.provider_model,
             )
         )

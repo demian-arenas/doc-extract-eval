@@ -76,22 +76,7 @@ class NoulQuestion:
         return payload
 
 
-@dataclass(frozen=True)
-class ScoreQuestion:
-    """Ordered rubric rating question."""
-
-    instructions: str
-    criteria: tuple[str, ...]
-
-    def to_payload(self) -> dict[str, JsonValue]:
-        return {
-            "type": "score",
-            "instructions": self.instructions,
-            "criteria": list(self.criteria),
-        }
-
-
-SystemOneQuestion = ChoiceQuestion | NoulQuestion | ScoreQuestion
+SystemOneQuestion = ChoiceQuestion | NoulQuestion
 
 
 @dataclass(frozen=True)
@@ -106,14 +91,7 @@ class NoulAnswer:
     probability: Decimal
 
 
-@dataclass(frozen=True)
-class ScoreAnswer:
-    score: Decimal
-    probabilities: Mapping[str, Decimal]
-    confidence: Decimal
-
-
-SystemOneAnswer = ChoiceAnswer | NoulAnswer | ScoreAnswer
+SystemOneAnswer = ChoiceAnswer | NoulAnswer
 
 
 @dataclass(frozen=True)
@@ -167,19 +145,6 @@ def _parse_answer(raw: Any) -> SystemOneAnswer | None:
                 return None
             probs[k] = dec
         return ChoiceAnswer(choice=choice, probabilities=probs, confidence=conf)
-    if kind == "score":
-        score = _to_decimal(raw.get("score"))
-        conf = _to_decimal(raw.get("confidence"))
-        probs_raw = raw.get("probabilities")
-        if score is None or conf is None or not isinstance(probs_raw, dict):
-            return None
-        probs = {}
-        for k, v in probs_raw.items():
-            dec = _to_decimal(v)
-            if not isinstance(k, str) or dec is None:
-                return None
-            probs[k] = dec
-        return ScoreAnswer(score=score, probabilities=probs, confidence=conf)
     return None
 
 
