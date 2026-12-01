@@ -649,16 +649,24 @@ def _record(
             if worker_s1 is not None:
                 worker_s1.close()
 
-    for arm in spec.recording_arms:
-        config = spec.config(arm, "live", entry.pricing.sha, s1_sha)
-        # Warm the capability probe serially on the first package so workers replay it.
-        a0, p0, o0 = run_case(arm, config, cases[0])
-        recorded[(a0, p0)] = o0
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            futures = [pool.submit(run_case, arm, config, case) for case in cases[1:]]
-            for fut in futures:
-                a_id, p_id, outcome = fut.result()
-                recorded[(a_id, p_id)] = outcome
+    # Warm only the 1-request capability probe serially so worker threads replay it
+    # instead of blocking behind a potentially 200-row first package (e.g. Dialect E).
+    if spec.recording_arms:
+        probe_client = make_client()
+        try:
+            probe_client._ensure_probe((invocation,))
+        finally:
+            probe_client.close()
+    work = [
+        (arm, spec.config(arm, "live", entry.pricing.sha, s1_sha), case)
+        for arm in spec.recording_arms
+        for case in cases
+    ]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(run_case, arm, config, case) for arm, config, case in work]
+        for fut in futures:
+            a_id, p_id, outcome = fut.result()
+            recorded[(a_id, p_id)] = outcome
     return recorded
 
 
