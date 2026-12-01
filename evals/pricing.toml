@@ -29,12 +29,14 @@ source = "https://developers.openai.com/api/docs/pricing (standard tier) and htt
 verified_on = "2026-11-28"
 
 # M2 (ADR-003): small model from a distinct family (Qwen); strict json_schema probe passed via
-# OpenRouter, 1,000,000-token context window, `low` effort pinned for reasoning-token control.
+# OpenRouter, 1,000,000-token context window. `reasoning_effort = "none"` via OpenRouter's
+# nested `reasoning` object disables unbounded thinking chains that otherwise exhaust the
+# per-call completion cap on multi-row tables.
 ["qwen3.8-flash"]
 input_per_1m = "0.15"
 cached_input_per_1m = "0.016"
 output_per_1m = "0.47"
-reasoning_effort = "low"
+reasoning_effort = "none"
 reasoning_format = "openrouter"
 provider_model = "qwen/qwen3.8-flash"
 role = "M2"
