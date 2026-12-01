@@ -98,7 +98,7 @@ def children(spans: list[ReadableSpan], root: ReadableSpan) -> list[ReadableSpan
 
 def test_a_replayed_hybrid_run_emits_the_exact_span_tree(tmp_path: Path, logs: io.StringIO) -> None:
     settings = replay_settings(tmp_path / "runs", llm_api_key=API_KEY)
-    run, spans = traced_run(settings)
+    run, spans = traced_run(settings, arm="hybrid_verified")
     roots = [s for s in spans if s.parent is None]
     assert [s.name for s in roots] == [ROOT_NAME]
     root = roots[0]
@@ -159,7 +159,7 @@ def test_no_span_or_log_carries_document_content_or_secrets(
         assert not any(piece in value for piece in content if len(piece) >= 8), value
     allowed = {
         run.run_id,
-        "hybrid_verified",
+        run.config.arm,
         "chat",
         MODEL,
         *run.models_returned,
