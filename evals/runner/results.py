@@ -101,8 +101,7 @@ class ResultWriter:
 
 def no_reproducer(report: EvalReport, root: Path) -> Metrics:
     raise NotReproducibleError(
-        f"no offline reproducer for split {report.split!r} yet; the deterministic and "
-        "replay arms land with the arm runner (docs/BUILD_PLAN.md Phase 1c-1d)"
+        f"no offline reproducer for split {report.split!r} yet; pass a reproducer callback"
     )
 
 

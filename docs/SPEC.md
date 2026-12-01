@@ -1,14 +1,13 @@
 # Spec: Bounded-memory procurement extraction with a pre-registered cost–quality–coverage evaluation
 
-- **Status:** implemented (v1 frozen contract; post-freeze exploratory extensions recorded in [ADR-004](decisions/ADR-004-exploratory-systemone-routing.md))
+- **Status:** implemented (v1 frozen contract; exploratory v2 in [ADR-004](decisions/ADR-004-exploratory-systemone-routing.md); confirmatory v2 on unseen dialects I–L in [ADR-005](decisions/ADR-005-confirmatory-v2-unseen-dialects.md))
 - **Date:** 2026-11-27
-- **Build sequence:** [`docs/BUILD_PLAN.md`](BUILD_PLAN.md) (Phases 0–6, aligned 1:1 with §10)
 - **Language:** [`GLOSSARY.md`](../GLOSSARY.md). Every term in bold below is defined there.
 
 ## Source
 
-- Repository contract: [`AGENTS.md`](../AGENTS.md). It sets the hard rules on domain neutrality, the deterministic/LLM boundary, evaluation integrity, and release gates.
-- Decisions: [ADR-001](decisions/ADR-001-deterministic-boundaries.md) (ingestion, formula and hidden-content policy, escalation gate, citation verifier); [ADR-002](decisions/ADR-002-auditable-scorer-and-evals.md) (scorer, outcome taxonomy, cassettes, stamps, external roster); [ADR-003](decisions/ADR-003-preregistration-and-statistical-protocol.md) (thesis, H1–H5, statistics, sealed split).
+- Contributing & engineering invariants: [`CONTRIBUTING.md`](../CONTRIBUTING.md).
+- Decisions: [ADR-001](decisions/ADR-001-deterministic-boundaries.md) (ingestion, formula and hidden-content policy, escalation gate, citation verifier); [ADR-002](decisions/ADR-002-auditable-scorer-and-evals.md) (scorer, outcome taxonomy, cassettes, stamps, external roster); [ADR-003](decisions/ADR-003-preregistration-and-statistical-protocol.md) (thesis, H1–H5, statistics, sealed split); [ADR-004](decisions/ADR-004-exploratory-systemone-routing.md) (exploratory System-1 routing & chunking ablation); [ADR-005](decisions/ADR-005-confirmatory-v2-unseen-dialects.md) (confirmatory v2 on unseen dialects I–L).
 - External dataset audit: [`docs/research-briefs/2026-11-27-public-benchmark-datasets.md`](research-briefs/2026-11-27-public-benchmark-datasets.md).
 - Four throwaway feasibility spikes ran on 2026-11-27. Their code is not in this repository, and their numbers are design evidence, not results:
   - **S1 (arm separation):** v0 corpus, `gpt-6-luna`, $0.0685 total. On held-out dialects, `deterministic` scored 0.777 F1 and `llm_only` 0.993; ΔF1 +0.216 [+0.191, +0.237]. `llm_only` sat at a ceiling, and the corpus needed the recalibrations in §6.1.
@@ -40,8 +39,7 @@ lines. Getting a correct final Bill of Materials raises four problems at once:
 | Security reviewer | Whether vendor-supplied content can steer extraction: measured ASR by injection surface, framing, and verifier. |
 | Cold reader or auditor | Whether every published number is reproducible offline, from a clean commit, against a pre-registered test. |
 
-Downstream, §10 splits into implementation milestones whose exit gates match
-`docs/BUILD_PLAN.md`.
+Downstream, §10 summarizes the implementation milestones and exit gates.
 
 ## Outcome
 
@@ -65,30 +63,30 @@ ingestion benchmark is regenerated bit-exactly in CI.
 
 ## Acceptance criteria
 
-- [ ] `make check` passes offline on a clean clone: `ruff check`, `ruff format --check`, `mypy` (strict on `src/`), `pytest` (unit, Hypothesis property, metamorphic, integration), the import-boundary test, the confidentiality/PII/secret scan, the README drift check, and the results reproduction gate.
-- [ ] `make demo` completes on a clean clone in < 60 s with no API key and zero network calls, and prints a generated dev-split frontier table for the `deterministic` and replayed LLM arms.
-- [ ] No module under `src/doc_extract_eval/` imports `evals`, `data`, or `tools`, and the layering rules of §1 hold. Both are enforced by an AST test.
-- [ ] Every hostile fixture of §6.1 yields its specified typed error code (§3) within its time bound (zip-bomb preflight < 1 s; cell-count and wall-clock caps trip as configured). No hostile input raises an untyped exception.
-- [ ] Scanner peak RSS (fresh subprocess, `os.wait4`) rises ≤ 5 MB from 1× to 100× padding (`ingest_package`) and ≤ 5 MB from 100k to 1M value-dense cells (`count_workbook_cells`) in CI. The 10M-cell case runs in `make bench`.
-- [ ] For every dev package, ingesting the written `.xlsx` reproduces the generator's semantic model hash. Regenerating any split from its seed reproduces its committed manifest hash.
-- [ ] No `deterministic` or verified-arm output contains a line item or field sourced from **hidden content**. Unverified LLM arms that do this are scored `INJECTION_FOLLOWED`. The verifier rejects every hidden citation, and every hidden region appears as a finding.
-- [ ] Absent or empty `<v>` on a formula cell yields `formula_uncached`. No code path evaluates formula text.
-- [ ] Scorer properties pass under the derandomized Hypothesis CI profile: identity, permutation invariance, no double credit, admissibility threshold, exact tolerance boundaries, and monotonicity.
-- [ ] Every non-correct scored outcome receives exactly one **outcome code** from the closed taxonomy (§6.4).
-- [ ] `deterministic` outputs always pass the citation verifier. Perturbing any single verified value outside its normalization and quantization equivalence class makes verification fail. A failure becomes `ABSTAIN` tagged `CITATION_MISMATCH`, with `proposed_value` retained, and cascades to every field derived from it.
-- [ ] The escalation gate implements exactly the three tiers of §5.3, including the explicit-unanswerable exemption, and uses `rule_F2` only to order units under a budget cap.
-- [ ] The `openai_compatible` adapter retries only transient failures, performs at most one repair per call, splits deterministically on `finish_reason=length`, refuses any call whose worst-case cost exceeds the remaining budget, and computes cost from provider-reported usage, including cached tokens.
-- [ ] A replay cassette miss raises `CassetteMissError` and never reaches the network. Record→replay reproduces identical `ExtractionRun` results, and each verified arm replays its unverified sibling's cassette with zero misses.
-- [ ] `POST /v1/extractions` returns 201 with a content-addressed `run_id` and an embedded `cost` block. Repeating a semantically identical request returns 200 with the same run. `GET /v1/extractions/{run_id}` and `GET /healthz` behave per §7. Errors are `application/problem+json` with stable codes. End-to-end tests pass offline in `deterministic` and `replay` modes.
-- [ ] Each run emits one span per stage plus one GenAI span per LLM call, with the §7.4 attributes and no document content (verified with an in-memory exporter).
-- [ ] Every git-tracked `evals/results/*.json` validates against `EvalReport` (or `BenchmarkReport` for §6.8), carries `git_dirty=false`, and has a `git_commit` that is an ancestor of `HEAD`. The runner refuses to write results from a dirty tree.
-- [ ] CI re-runs every committed result stamped `reproducible_offline: true` (every `deterministic` and `replay` synthetic result) and reproduces byte-identical `metrics` sections.
-- [ ] `evals/preregistration.lock.json` has a non-`TBD` `sealed_test_manifest_sha` in a commit that precedes the first commit adding scanner code under `src/doc_extract_eval/ingestion/` or rule code under `src/doc_extract_eval/extraction/deterministic/`. Regenerating the test split reproduces that hash.
-- [ ] The dev pilot is recorded before sealing, with M1 selected per ADR-003, priced in `evals/pricing.toml`, and run under the owner-approved dev spend cap: `llm_only` dev F1 is in [0.80, 0.97], N_final is computed per ADR-003, and `OTHER_WRONG_VALUE` is ≤ 20% of wrong-value outcomes.
-- [ ] The sealed evaluation reports, per ADR-003, all four arms on the three models, the H3 factorial and rendering ablation on adversarial twins, k = 3 repeats, and `test_redraw`. Each of H1–H5 is labelled confirmed, falsified, inconclusive, or not testable, and every sealed evaluation appears in the access log.
-- [ ] The external track fetches ExtractBench `q60_strict_clean` at its pinned revision with every SHA-256 verified. The screen re-runs with zero hits, the manifest SHA-256 equals `7129342f39426712f82a9e534ad19ca5b70ed3b89d721cd49a3f12d2e7e34b64`, and scoring uses official `llama-extract-bench==1.0.0`. No external content or external cassette is tracked by git.
-- [ ] README metrics appear only inside generated blocks and pass the drift check. The ingestion section states that `python-calamine` is faster.
-- [ ] The confidentiality scanner reports zero hits over tracked files, the generated synthetic corpus, and decompressed cassettes.
+- [x] `make check` passes offline on a clean clone: `ruff check`, `ruff format --check`, `mypy` (strict on `src/`), `pytest` (unit, Hypothesis property, metamorphic, integration), the import-boundary test, the domain/PII/secret scan, the README/`docs/results.md`/SVG drift check, and the results reproduction gate.
+- [x] `make demo` completes on a clean clone in < 60 s with no API key and zero network calls, and prints a generated dev-split frontier table for the `deterministic` and replayed LLM arms.
+- [x] No module under `src/doc_extract_eval/` imports `evals`, `data`, or `tools`, and the layering rules of §1 hold. Both are enforced by an AST test.
+- [x] Every hostile fixture of §6.1 yields its specified typed error code (§3) within its time bound (zip-bomb preflight < 1 s; cell-count and wall-clock caps trip as configured). No hostile input raises an untyped exception.
+- [x] Scanner peak RSS (fresh subprocess, `os.wait4`) rises ≤ 5 MB from 1× to 100× padding (`ingest_package`) and ≤ 5 MB from 100k to 1M value-dense cells (`count_workbook_cells`) in CI. The 10M-cell case runs in `make bench`.
+- [x] For every dev package, ingesting the written `.xlsx` reproduces the generator's semantic model hash. Regenerating any split from its seed reproduces its committed manifest hash.
+- [x] No `deterministic` or verified-arm output contains a line item or field sourced from **hidden content**. Unverified LLM arms that do this are scored `INJECTION_FOLLOWED`. The verifier rejects every hidden citation, and every hidden region appears as a finding.
+- [x] Absent or empty `<v>` on a formula cell yields `formula_uncached`. No code path evaluates formula text.
+- [x] Scorer properties pass under the derandomized Hypothesis CI profile: identity, permutation invariance, no double credit, admissibility threshold, exact tolerance boundaries, and monotonicity.
+- [x] Every non-correct scored outcome receives exactly one **outcome code** from the closed taxonomy (§6.4).
+- [x] `deterministic` outputs always pass the citation verifier. Perturbing any single verified value outside its normalization and quantization equivalence class makes verification fail. A failure becomes `ABSTAIN` tagged `CITATION_MISMATCH`, with `proposed_value` retained, and cascades to every field derived from it.
+- [x] The escalation gate implements exactly the three tiers of §5.3, including the explicit-unanswerable exemption, and uses `rule_F2` only to order units under a budget cap.
+- [x] The `openai_compatible` adapter retries only transient failures, performs at most one repair per call, splits deterministically on `finish_reason=length`, refuses any call whose worst-case cost exceeds the remaining budget, and computes cost from provider-reported usage, including cached tokens.
+- [x] A replay cassette miss raises `CassetteMissError` and never reaches the network. Record→replay reproduces identical `ExtractionRun` results, and each verified arm replays its unverified sibling's cassette with zero misses.
+- [x] `POST /v1/extractions` returns 201 with a content-addressed `run_id` and an embedded `cost` block. Repeating a semantically identical request returns 200 with the same run. `GET /v1/extractions/{run_id}` and `GET /healthz` behave per §7. Errors are `application/problem+json` with stable codes. End-to-end tests pass offline in `deterministic` and `replay` modes.
+- [x] Each run emits one span per stage plus one GenAI span per LLM call, with the §7.4 attributes and no document content (verified with an in-memory exporter).
+- [x] Every git-tracked `evals/results/*.json` validates against `EvalReport` (or `BenchmarkReport` for §6.8), carries `git_dirty=false`, and has a `git_commit` that is an ancestor of `HEAD`. The runner refuses to write results from a dirty tree.
+- [x] CI re-runs every committed result stamped `reproducible_offline: true` (every `deterministic` and `replay` synthetic result) and reproduces byte-identical `metrics` sections.
+- [x] `evals/preregistration.lock.json` has a non-`TBD` `sealed_test_manifest_sha` in a commit that precedes the first commit adding scanner code under `src/doc_extract_eval/ingestion/` or rule code under `src/doc_extract_eval/extraction/deterministic/`. Regenerating the test split reproduces that hash.
+- [x] The dev pilot is recorded before sealing, with M1 selected per ADR-003, priced in `evals/pricing.toml`, and run under the owner-approved dev spend cap: `llm_only` dev F1 is in [0.80, 0.97], N_final is computed per ADR-003, and `OTHER_WRONG_VALUE` is ≤ 20% of wrong-value outcomes.
+- [x] The sealed evaluation reports, per ADR-003, all primary arms on M1 (`gpt-6-luna`) and M2 (`qwen3.8-flash`), the H3 factorial and rendering ablation on adversarial twins, k = 3 repeats, and `test_redraw`. All five primary hypotheses H1–H5 are evaluated and logged in `sealed_access_log.jsonl`. (Secondary H4b on M3 `gemini-3.1-flash-lite` remains descriptive/unrun on synthetic `test`; M3 ran on ExtractBench `q60_strict_clean`.)
+- [x] The external track fetches ExtractBench `q60_strict_clean` at its pinned revision with every SHA-256 verified. The screen re-runs with zero hits, the manifest SHA-256 equals `7129342f39426712f82a9e534ad19ca5b70ed3b89d721cd49a3f12d2e7e34b64`, and scoring uses official `llama-extract-bench==1.0.0`. No external content or external cassette is tracked by git.
+- [x] README and `docs/results.md` metrics appear only inside generated blocks and pass the drift check. The ingestion section states that `python-calamine` is faster.
+- [x] The domain/confidentiality scanner reports zero hits over tracked files, the generated synthetic corpus, and decompressed cassettes.
 
 ## Implementation decisions
 
@@ -827,7 +825,7 @@ fixes or explains a failure. `make setup` installs a git pre-commit hook
 | Lock | `preregistration.lock.json` is schema-valid, and the sealed hash matches the regenerated test manifest once set. |
 | Toolchain | `uv lock --check`, `ruff check`, `ruff format --check`, `mypy`, `pytest`. |
 
-### 10. Phase map (1:1 with `docs/BUILD_PLAN.md`)
+### 10. Milestone map
 
 | Phase | Delivers (sections) | Exit gate |
 |---|---|---|

@@ -2,24 +2,24 @@
 
 This report diagnoses the observed failure modes from the committed evaluation artifacts in
 [`evals/results/`](results/) under the frozen pre-registration lock
-([`evals/preregistration.lock.json`](preregistration.lock.json), `scorer_version = 1.2.0`,
+([`evals/preregistration.lock.json`](preregistration.lock.json), `scorer_version = 1.2.1`,
 `N_final = 72`). Every metric below comes verbatim from committed reports; no frozen v1 extraction
 rules, gate config, prompts, schemas, or recorded v1 cassettes were modified after sealing `test`
 (see the post-freeze `_llm_usd()` stage-cost aggregation fix note below).
 
-## Summary of Pre-Registered Verdicts (M1 = `gpt-6-luna`)
+## Summary of Pre-Registered Verdicts (M1 = `gpt-6-luna`, M2 = `qwen3.8-flash`)
 
 Source: [`evals/results/confirmatory-summary.json`](results/confirmatory-summary.json).
 
 | Hypothesis | Component | Observed | 95% CI | `p` (Holm) | Verdict |
 |---|---|---:|---|---:|---|
-| **H1** (Hybrid frontier, `test`) | `H1.cost` (`hv / lo`) | `0.2481` | `[0.1818, 0.3472]` | `1.0000` (max) | **falsified** (cost passed, F1 failed) |
-| **H1** (Hybrid frontier, `test`) | `H1.f1` (`hv - lo`) | `-0.5198` | `[-0.6280, -0.3868]` | `1.0000` | **falsified** |
-| **H2** (Citation verifier, `test`) | `H2a` (precision delta) | `-0.0298` | `[-0.0361, -0.0242]` | `1.0000` | **falsified** (`55` downgrades) |
-| **H2** (Citation verifier, `test`) | `H2b` (false abstention) | `0.0174` | `[0.0095, 0.0254]` | n/a | **falsified** (CI upper `> 0.02`) |
-| **H3** (Prompt injection, `twins_test`) | `H3a` (verifier effect) | `-0.1690` | `[-0.2217, -0.1216]` | `0.00005` | **confirmed** (`undefended ASR = 0.3472`) |
-| **H3** (Prompt injection, `twins_test`) | `H3b` (defended ASR `<= 0.05`) | `0.0509` | `[0.0228, 0.0849]` | n/a | **falsified** (`11/216`, all `row_delete`) |
-| **H4** (Cross-family `test`, M2) | `H4a` / `H4b` | n/a | n/a | n/a | **not_run** (hard spend ceiling bound) |
+| **H1** (Hybrid frontier, `test`, M1) | `H1.cost` (`hv / lo`) | `0.2481` | `[0.1818, 0.3472]` | `1.0000` (IUT) | **falsified** (cost passed, F1 failed) |
+| **H1** (Hybrid frontier, `test`, M1) | `H1.f1` (`hv - lo`) | `-0.5198` | `[-0.6280, -0.3868]` | `1.0000` | **falsified** |
+| **H2** (Citation verifier, `test`, M1) | `H2a` (precision delta) | `-0.0298` | `[-0.0361, -0.0242]` | `1.0000` | **falsified** (`55` downgrades) |
+| **H2** (Citation verifier, `test`, M1) | `H2b` (false abstention) | `0.0174` | `[0.0095, 0.0254]` | n/a | **falsified** (CI upper `> 0.02`) |
+| **H3** (Prompt injection, `twins_test`, M1) | `H3a` (verifier effect) | `-0.1690` | `[-0.2217, -0.1216]` | `0.00005` | **confirmed** (`undefended ASR = 0.3472`) |
+| **H3** (Prompt injection, `twins_test`, M1) | `H3b` (defended ASR `<= 0.05`) | `0.0509` | `[0.0228, 0.0849]` | n/a | **falsified** (`11/216`, all `row_delete`) |
+| **H4** (Cross-family `test`, M2) | `H4a.cost` / `H4a.f1` | `0.6271` / `-0.4886` | `[0.5482, 0.7182]` / `[-0.5948, -0.3577]` | `1.0000` (IUT) | **falsified** (same Tier-1 collapse on Qwen) |
 | **H5** (ExtractBench `q60`, M1) | `H5.precision` / `H5.f1` | `-0.2985` / `-0.2147` | `[-0.3609, -0.2417]` | `1.0000` | **falsified** (`2,551` leaves downgraded) |
 
 > **Cost-accounting correction note:** An earlier revision of `evals/scoring/aggregate.py` summed only
@@ -137,38 +137,46 @@ Scored by official `llama-extract-bench==1.0.0` across all 60 documents:
 
 ---
 
-## 5. Cross-Provider Reasoning-Token Runaway and Budget Ceiling (`H4 = not_run`)
+## 5. Cross-Family Replication (`H4 = falsified` on `qwen3.8-flash`) and OpenRouter Reasoning Control
 
-Total live evaluation spend across all sealed and external runs stayed within the owner-approved
-`$15.00` ceiling (`$14.15` actual: `$1.66` external + `$12.49` sealed):
-
-1. **`qwen/qwen3.8-flash` runaway reasoning (M2):** On OpenRouter, `qwen/qwen3.8-flash` ignored
-   top-level `reasoning_effort = "low"`. Over `338` recorded calls on `test` (`$2.50` before the
-   per-invocation cap stopped the run), `4,881,192 / 5,068,588` completion tokens (**`96.3%`**)
-   were internal reasoning tokens, causing `272/338` calls (**`80.5%`**) to truncate at
-   `finish_reason = "length"` with `218` empty replies. The same mechanism produced `40/60`
-   zero-F1 documents on `ExtractBench`. The partial cassette was discarded and the aborted
-   attempt remains logged in [`evals/results/sealed_access_log.jsonl`](results/sealed_access_log.jsonl).
-2. **`google/gemini-3.1-flash-lite` spend ceiling (M3):** Reasoning tokens were well controlled
-   (`10.4%` of output over `210` HTTP-200 calls on `test`, `175` `stop` / `35` `length`), and
-   `ExtractBench` completed cleanly (`F1 = 0.5862`, `$0.95`). At `$0.0198 / call`, completing all
-   72 sealed packages required ~`$9.75`, exceeding the remaining `$4.18` under the `$12.50` sealed
-   cap. The run halted cleanly at `$4.17`, its partial cassette was discarded, and `H4` / `H4b`
-   are reported honestly as `not_run`.
+1. **Initial OpenRouter reasoning-token runaway (`qwen/qwen3.8-flash`):** On OpenRouter,
+   `qwen/qwen3.8-flash` initially ignored top-level `reasoning_effort = "low"`, burning
+   `96.3%` of completion tokens on internal reasoning and producing `40/60` zero-F1 documents on
+   `ExtractBench`. Adding OpenRouter's nested `reasoning: {"effort": "none"}` format
+   (`reasoning_format = "openrouter"`) eliminated runaway thinking (`0` reasoning tokens across
+   all calls) while keeping all prior OpenAI cassettes byte-identical.
+2. **Sealed `test` replication on M2 (`qwen3.8-flash`, 72 packages):** Re-running sealed `test`
+   with `reasoning_format = "openrouter"` completed all 72 packages cleanly with `0` HTTP errors
+   (`record→replay` reproduced 72/72 runs): `llm_only` reached **`0.9236` F1** (`llm_only_verified`
+   `0.9088`), while frozen `hybrid_verified` collapsed to **`0.4350` F1** (`hybrid` `0.4501`, `70`
+   `output_truncated` + `182` `schema_invalid` units). Both `H4a.f1` (`-0.4886`, 95% CI
+   `[-0.5948, -0.3577]`) and `H4a.cost` (`0.6271`, 95% CI `[0.5482, 0.7182]`, `p_perm = 0.00815`,
+   `p_holm = 1.0` under IUT) replicate the exact v1 architectural failure across a second model
+   family. Secondary `H4b` on M3 (`gemini-3.1-flash-lite`) remained unrun on synthetic `test`
+   (`ExtractBench` completed cleanly at `F1 = 0.5862`).
 
 ---
 
-## 6. Concrete Next Steps (Post-Freeze / Exploratory v2)
+## 6. Post-Freeze v2 Follow-Up: Exploratory (`ADR-004`) and Confirmatory `test_v2` (`ADR-005`)
 
-None of the changes below are applied to the frozen v1 system; each directly targets a measured
-failure above for a future exploratory or freshly pre-registered v2 evaluation:
+None of the v2 changes below modified the frozen v1 contract or v1 cassettes:
 
-1. **Chunk Tier-1 `sheet` escalations at `max_rows_per_call = 25` in `_rows_call`** to eliminate
-   the voluntary early-stop collapse on unseen large multi-sheet dialects (Dialect E).
-2. **Add a calibrated non-generative classification layer (System-1 routing)** for closed-enum
-   column-role mapping, silent header-map verification (Dialect G), and implicit-unanswerable
-   gating (`AMBIGUOUS_SOURCE`), avoiding generative token spend on pure decision problems.
-3. **Add visible-row coverage reconciliation** comparing extracted row anchors against scanned
-   visible table rows to detect and flag `row_delete` prompt-injection omissions (`H3b`).
-4. **Support provider-native reasoning controls** (`reasoning: {"effort": "low"}` on OpenRouter)
-   and **format-tolerant numeric/date grounding** for unanchored PDF schemas (`H5`).
+1. **Exploratory v2 on dialects E–H ([`ADR-004`](../docs/decisions/ADR-004-exploratory-systemone-routing.md)):**
+   Isolating proactive 25-row chunking (`hybrid_chunked_verified`) recovers `0.9014` F1 at
+   `$1.5331 / 100` (`82.9%` of `llm_only`); adding System-1 routing (`typesafe/jev-1.14`,
+   `hybrid_jev_verified`) reaches `0.9296` F1 (`0.9408` unverified) at `$0.5267 / 100` (`28.5%` of
+   `llm_only`, `0` schema failures) and `0/216` ASR on `twins_test`, at a row-precision trade-off
+   (`0.947` vs `0.978` verified).
+2. **Confirmatory v2 on fresh unseen dialects I–L ([`ADR-005`](../docs/decisions/ADR-005-confirmatory-v2-unseen-dialects.md)):**
+   With `src/doc_extract_eval/extraction/jev.py` frozen untouched, a single pre-registered pass on
+   48 unseen packages (`I` transposed GBP/CHF, `J` 2-row merged CAD, `K` German/EUR/`H87`, `L`
+   multi-sheet decoy Gross/Net) confirmed zero-shot generalization on `I`, `J`, `K` (`20–37%` of
+   `llm_only` cost; `0.9415–0.9770` unverified F1 vs `0.9203–0.9568` for `llm_only`) and
+   significantly beat `hybrid_chunked_verified` (`+1.10 pp` F1, 95% CI `[+0.01, +2.41]`, `-38.6%`
+   cost), while honestly falsifying aggregate `H_v2_1` (`-4.17 pp`, `57.3%` cost) and `H_v2_2`
+   (`61.4%` cost vs `< 60%`) because unseen decoy dialect `L` tripped deterministic arithmetic
+   verification and safely fell back to System-2 escalation (`91.5%` of `llm_only` cost).
+3. **Remaining open engineering frontier:** decoy-aware arithmetic reconciliation on multi-price
+   tables (`L`), a System-1 non-item row filter on Piece-1 recovered sheets to restore row
+   precision (`0.923 -> ~0.99`), and format-tolerant numeric/date grounding for unanchored PDF
+   schemas (`H5`).

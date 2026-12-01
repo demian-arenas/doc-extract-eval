@@ -1,124 +1,58 @@
 # doc-extract-eval
 
-Streaming OOXML scanner & document extraction service (**FastAPI + Pydantic v2**) with explicit deterministic boundaries, deterministic citation verification, an auditable pre-registered evaluation harness, per-stage cost/latency API visibility, and OpenTelemetry tracing — built on 100% synthetic B2B procurement data.
+[![CI](https://github.com/demian-arenas/doc-extract-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/demian-arenas/doc-extract-eval/actions/workflows/ci.yml)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-**TL;DR (what the experiments actually found):**
-- **Pre-registered v1 (`test`, 72 sealed packages, `gpt-6-luna`):** 4 of 5 hypotheses were **falsified** (and H4 was stopped at the spend cap). Frozen `hybrid_verified` collapsed to `0.413` F1 (vs `0.933` for `llm_only`) because Tier-1 sheet escalation lacked 25-row chunking on unseen Dialect E; deterministic verification cut prompt-injection ASR by `-16.9 pp` (`H3a` confirmed), leaving `11/216` (`5.09%`) `row_delete` omissions (`95% CI` upper bound `8.49%` vs `<= 5.00%` pre-registered threshold → `H3b` falsified).
-- **Post-freeze exploratory v2 (`ADR-004`, not confirmatory):** isolating 25-row chunking alone (`hybrid_chunked_verified`) recovers `0.901` F1 at `$1.53 / 100` packages (`83%` of `llm_only`); adding System-1 routing (`typesafe/jev-1.14`, `hybrid_jev_verified`) reaches `0.930` F1 (`0.941` unverified) at `$0.53 / 100` (`28.5%` of `llm_only`) and `0/216` ASR on `twins_test` (see [`ADR-004`](docs/decisions/ADR-004-exploratory-systemone-routing.md) for per-surface LLM exposure), at a row-precision trade-off (`0.947` vs `0.978` verified; `0.955` vs `0.986` unverified).
-- **Everything offline & auditable:** `make check` replays every synthetic result from committed cassettes (`verify-results`), verifies the pre-registration lock (`lock check`), and checks README/SVG drift at `$0` API cost.
+Streaming OOXML document extraction service (**FastAPI + Pydantic v2**) and pre-registered evaluation harness measuring the cost–quality–coverage frontier across deterministic, LLM-only, hybrid-routed, and citation-verified extraction pipelines on synthetic B2B procurement packages.
 
-## Quickstart
+## Key Findings
 
-Requires [`uv`](https://docs.astral.sh/uv/); Python 3.12 is pinned in `.python-version`.
+- **Pre-registered v1 (`test`, 72 sealed packages, dialects E–H; 5/5 hypotheses evaluated):** All five confirmatory hypotheses (`H1–H5`, including cross-family `H4` on `qwen3.8-flash`) were **falsified**. Frozen `hybrid_verified` collapsed to `0.413` F1 on `gpt-6-luna` (`-51.98 pp` vs `llm_only` `0.933`, 95% CI `[-62.80, -38.68]`) and `0.435` F1 on `qwen3.8-flash` (`-48.86 pp` vs `llm_only` `0.924`, 95% CI `[-59.48, -35.77]`) because unchunked Tier-1 escalation failed on multi-sheet Dialect E. Deterministic citation verification cut prompt-injection ASR by `-16.90 pp` (`H3a` confirmed, `p_holm = 0.00005`), leaving `11/216` (`5.09%`, 95% CI upper bound `8.49%` vs `<= 5.00%` limit → `H3b` falsified) `row_delete` omissions.
+- **Post-freeze exploratory v2 (`ADR-004` on E–H, strictly exploratory):** Isolating 25-row chunking alone (`hybrid_chunked_verified`) recovers `0.901` F1 at `$1.53 / 100` (`82.9%` of `llm_only`). Pairing a calibrated non-generative System-1 router (`typesafe/jev-1.14`, `hybrid_jev_verified`) reaches `0.930` F1 (`0.941` unverified) at `$0.53 / 100` (`28.5%` of `llm_only`, `0` schema failures) and `0/216` ASR on `twins_test`, at a row-precision trade-off (`0.947` vs `0.978` verified).
+- **Pre-registered confirmatory v2 (`test_v2`, 48 sealed packages, unseen dialects I–L, frozen `jev.py`; `ADR-005`):** Against a `0.000` frozen deterministic baseline, untouched `jev.py` generalized zero-shot to transposed GBP/CHF (`I`), 2-row merged CAD (`J`), and German/EUR/`H87` (`K`) workbooks at **20–37% of `llm_only`'s cost** (`0.941–0.977` unverified F1 vs `0.920–0.957` for `llm_only`) and significantly beat `hybrid_chunked_verified` (`+1.10 pp` F1, 95% CI `[+0.01, +2.41]`, `-38.6%` cost). Aggregate `H_v2_1` (`-4.17 pp`, `57.3%` cost) and `H_v2_2` (`61.4%` cost vs `< 60%`) were **falsified** because unseen decoy-pricing dialect `L` triggered safe System-2 fallback (`91.5%` of `llm_only` cost, `73%` of total `hybrid_jev` spend).
 
-```bash
-make setup   # locked environment + git pre-commit hook
-make demo    # offline, no API key: runs ingest, deterministic + replayed LLM extraction, dev frontier (temp dir)
-make data    # generates persistent dev packages under data/synthetic/generated/dev/
-```
+## Provenance & Scope
 
-The `dee` CLI and the HTTP API run the same extraction path (after `make data`):
-
-```bash
-PKG=data/synthetic/generated/dev/dev-A-01
-uv run dee ingest "$PKG/quote.xlsx" "$PKG/revision-1.txt" "$PKG/revision-2.txt"   # IR summary (exit 2 on hostile input)
-uv run dee extract "$PKG/quote.xlsx" "$PKG/revision-1.txt" "$PKG/revision-2.txt" --arm deterministic --out run.json
-uv run dee verify run.json "$PKG/quote.xlsx" "$PKG/revision-1.txt" "$PKG/revision-2.txt"   # exit 1 if any claim fails
-uv run dee serve --port 8000                                                      # PROVIDER_MODE=deterministic by default
-curl -F "files=@$PKG/quote.xlsx" -F "files=@$PKG/revision-1.txt" -F "files=@$PKG/revision-2.txt" \
-  -F arm=deterministic http://127.0.0.1:8000/v1/extractions
-```
-
-`POST /v1/extractions` returns `201` with a content-addressed `run_id` and a per-stage `cost` block; an identical repeat returns `200` with the stored run. Under `PROVIDER_MODE=deterministic`, omitting `arm` fails closed (`422`) because `DEFAULT_ARM` is `llm_only_verified` (`0.920` F1 on sealed `test`). The frozen v1 `hybrid_verified` arm (`0.413` F1 on unseen multi-sheet layouts, kept untouched for experimental reproducibility) and the exploratory `hybrid_chunked_verified` arm (`0.901` F1; [`ADR-004`](docs/decisions/ADR-004-exploratory-systemone-routing.md)) remain explicitly selectable via `arm=` / `--arm`. Configuration, execution modes, concurrency & spend guards, and every error code are in [`docs/runbook.md`](docs/runbook.md).
+All primary data is **100% synthetic B2B procurement packages** (multi-sheet `.xlsx` schedules + `.txt`/`.md` commercial addenda) generated deterministically from committed seeds and manifests. Live LLM and System-1 cassettes (`evals/cassettes/synthetic/*.jsonl.gz`) were recorded once during development (2026-11-28 to 2026-12-01) and replayed offline in this clean-room release while preserving original pre-registration commitments and access logs. Default CI and `make check` run **100% offline at `$0` API cost**, replaying every synthetic report byte-for-byte (`verify-results`), verifying all pre-registration locks (`lock check`), and enforcing README/docs/SVG drift checks (`report --check`). Opt-in external validation (`ExtractBench q60_strict_clean`, `H5`) keeps raw third-party PDFs and external cassettes out of git (see [`THIRD_PARTY_DATA.md`](THIRD_PARTY_DATA.md)).
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    A["Synthetic Package\n(Multi-sheet XLSX + Addenda)"] --> B["Streaming OOXML\nScanner + Limits"]
+    A["Procurement Package\n(Multi-sheet XLSX + Addenda)"] --> B["Streaming OOXML\nScanner + Limits"]
     B --> C["Deterministic Rules\n(abstain on ambiguity)"]
-    C -->|Resolved| D["Validated Extraction\n+ Citations"]
-    C -->|Abstained units only| E["Bounded LLM Adapter\n(Replay / Live)"]
+    C -->|Resolved| D["Validated Extraction\n+ Cell/Span Citations"]
+    C -->|Abstained units only| E["Bounded LLM / System-1\nAdapter (Replay / Live)"]
     E --> F["Deterministic Citation Verifier\n+ Abstention Policy"]
     F --> D
-    D --> G["Per-Stage Cost & Latency API\n+ OpenTelemetry"]
-    D --> H["Auditable Ground-Truth\nEval Runner"]
+    D --> G["FastAPI Service & CLI\n(Per-Stage Cost + OTel)"]
+    D --> H["Pre-Registered Eval Harness\n(Bootstrap CIs + Holm)"]
 ```
 
-## Design Principles
+## Results Summary
 
-- **Deterministic code owns truth:** streaming OOXML scanning (flat peak RSS when scanning/counting, `IngestionLimits.max_cells`-capped `DocumentIR` materialization during extraction, and bounded API concurrency), hostile-input limits, schema validation, citation verification, totals reconciliation, and run identity never depend on an LLM.
-- **Zero-friction reproducibility:** default CI and `make demo` run offline in the `deterministic` and `replay` modes with zero API keys; `live` model runs are recorded once, and every committed synthetic result is regenerated from those recordings.
-- **Synthetic-only scope:** all fixtures are generated from fixed seeds using synthetic procurement/BOM scenarios.
+Every number and chart below is generated by `python -m evals report` from stamped JSON artifacts in `evals/results/` and drift-checked in CI. See [`docs/results.md`](docs/results.md) for the complete exhaustive ledger (`dev`, `pilot`, `test`, `test_redraw`, `twins_test`, `test_v2`, `k = 3` repeats, exploratory v2, and full ingestion benchmarks) and [`evals/failure_analysis.md`](evals/failure_analysis.md) for root-cause diagnosis.
 
-## Results
+### 1. Sealed v1 Cost–Quality Frontier (`test`, 72 packages, dialects E–H)
 
-Every number below is rendered by `python -m evals report` from the stamped results in
-`evals/results/`; CI fails if this section differs from them. Root-cause diagnosis of every
-confirmed and falsified hypothesis is in [`evals/failure_analysis.md`](evals/failure_analysis.md).
+![Cost-quality frontier on the sealed test split for gpt-6-luna and qwen3.8-flash](docs/assets/frontier.svg)
 
-### Cost-quality frontier
+<!-- generated:begin frontier-summary -->
+| Model | Arm | Field F1 | Row recall | USD per 100 packages |
+|---|---|---:|---:|---:|
+| rules only | `deterministic` | 0.310564 | 0.280792 | 0.000000 |
+| `gpt-6-luna` | `hybrid` | 0.427345 | 0.326562 | 0.458957 |
+| `gpt-6-luna` | `hybrid_verified` | 0.413033 | 0.322191 | 0.458957 |
+| `gpt-6-luna` | `llm_only` | 0.932841 | 0.980972 | 1.849942 |
+| `gpt-6-luna` | `llm_only_verified` | 0.919785 | 0.980972 | 1.849942 |
+| `qwen3.8-flash` | `hybrid` | 0.450066 | 0.337876 | 3.199525 |
+| `qwen3.8-flash` | `hybrid_verified` | 0.435006 | 0.329391 | 3.199525 |
+| `qwen3.8-flash` | `llm_only` | 0.923559 | 0.994086 | 5.102503 |
+| `qwen3.8-flash` | `llm_only_verified` | 0.908805 | 0.993572 | 5.102503 |
+<!-- generated:end frontier-summary -->
 
-`dev` (dialects A–D) is in-sample; `test` (72 packages) and `test_redraw` (20 packages) are sealed
-held-out dialects E–H. Every `USD per 100 packages` figure sums all LLM stages (`llm`, `amendments`,
-and `systemone` where used). Paired unverified/verified arms share identical LLM calls on the same
-cassette.
-
-![Field micro-F1 against LLM USD per 100 packages on the sealed test split for gpt-6-luna](docs/assets/frontier.svg)
-
-<!-- generated:begin frontier -->
-| Split | Model | Arm | Field F1 | Row recall | USD per 100 packages | Mode | Result |
-|---|---|---|---|---|---|---|---|
-| dev | `gpt-6-luna` | `deterministic` | 0.991742 | 1.000000 | 0.000000 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| dev | `gpt-6-luna` | `hybrid` | 0.977953 | 1.000000 | 0.263592 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| dev | `gpt-6-luna` | `hybrid_verified` | 0.977778 | 1.000000 | 0.263592 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| dev | `gpt-6-luna` | `llm_only` | 0.937046 | 0.971054 | 1.072425 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| dev | `gpt-6-luna` | `llm_only_verified` | 0.923839 | 0.971054 | 1.072425 | replay | `dev__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| pilot | `gpt-6-luna` | `llm_only` | 0.943507 | 0.990536 | 1.080425 | replay | `pilot__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| pilot | `gpt-6-luna` | `llm_only_verified` | 0.931477 | 0.990536 | 1.080425 | replay | `pilot__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test | `gpt-6-luna` | `deterministic` | 0.310564 | 0.280792 | 0.000000 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test | `gpt-6-luna` | `hybrid` | 0.427345 | 0.326562 | 0.458957 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test | `gpt-6-luna` | `hybrid_verified` | 0.413033 | 0.322191 | 0.458957 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test | `gpt-6-luna` | `llm_only` | 0.932841 | 0.980972 | 1.849942 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test | `gpt-6-luna` | `llm_only_verified` | 0.919785 | 0.980972 | 1.849942 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test | `qwen3.8-flash` | `deterministic` | 0.310564 | 0.280792 | 0.000000 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__qwen3.8-flash__delimited-omit__r0__b0.25` |
-| test | `qwen3.8-flash` | `hybrid` | 0.450066 | 0.337876 | 3.199525 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__qwen3.8-flash__delimited-omit__r0__b0.25` |
-| test | `qwen3.8-flash` | `hybrid_verified` | 0.435006 | 0.329391 | 3.199525 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__qwen3.8-flash__delimited-omit__r0__b0.25` |
-| test | `qwen3.8-flash` | `llm_only` | 0.923559 | 0.994086 | 5.102503 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__qwen3.8-flash__delimited-omit__r0__b0.25` |
-| test | `qwen3.8-flash` | `llm_only_verified` | 0.908805 | 0.993572 | 5.102503 | replay | `test__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__qwen3.8-flash__delimited-omit__r0__b0.25` |
-| test | `gpt-6-luna` | `hybrid_verified` | 0.430786 | 0.329582 | 0.473772 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25__repeats` |
-| test | `gpt-6-luna` | `llm_only` | 0.931221 | 0.990354 | 1.896925 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25__repeats` |
-| test | `gpt-6-luna` | `hybrid_verified` | 0.433566 | 0.337621 | 0.367141 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r1__b0.25__repeats` |
-| test | `gpt-6-luna` | `llm_only` | 0.930939 | 0.993569 | 1.634132 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r1__b0.25__repeats` |
-| test | `gpt-6-luna` | `hybrid_verified` | 0.431302 | 0.331190 | 0.388661 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r2__b0.25__repeats` |
-| test | `gpt-6-luna` | `llm_only` | 0.929713 | 0.990354 | 1.461719 | replay | `test__llm_only+hybrid_verified__gpt-6-luna__delimited-omit__r2__b0.25__repeats` |
-| test_redraw | `gpt-6-luna` | `deterministic` | 0.357508 | 0.334071 | 0.000000 | replay | `test_redraw__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test_redraw | `gpt-6-luna` | `hybrid` | 0.495322 | 0.403761 | 0.427643 | replay | `test_redraw__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test_redraw | `gpt-6-luna` | `hybrid_verified` | 0.478570 | 0.398230 | 0.427643 | replay | `test_redraw__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test_redraw | `gpt-6-luna` | `llm_only` | 0.922768 | 0.969027 | 1.459650 | replay | `test_redraw__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test_redraw | `gpt-6-luna` | `llm_only_verified` | 0.908595 | 0.969027 | 1.459650 | replay | `test_redraw__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test_v2 | `gpt-6-luna` | `deterministic` | 0.000000 | 0.000000 | 0.000000 | replay | `test_v2__deterministic+llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test_v2 | `gpt-6-luna` | `llm_only` | 0.906424 | 0.946349 | 1.182944 | replay | `test_v2__deterministic+llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test_v2 | `gpt-6-luna` | `llm_only_verified` | 0.895809 | 0.945604 | 1.182944 | replay | `test_v2__deterministic+llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test_v2 | `gpt-6-luna` | `hybrid_chunked` | 0.881789 | 0.991058 | 1.103873 | replay | `test_v2__hybrid_chunked+hybrid_chunked_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test_v2 | `gpt-6-luna` | `hybrid_chunked_verified` | 0.853727 | 0.977645 | 1.103873 | replay | `test_v2__hybrid_chunked+hybrid_chunked_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| test_v2 | `gpt-6-luna` | `hybrid_jev` | 0.889798 | 0.991058 | 0.677295 | replay | `test_v2__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14` |
-| test_v2 | `gpt-6-luna` | `hybrid_jev_verified` | 0.864753 | 0.976900 | 0.677295 | replay | `test_v2__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14` |
-| twins_test | `gpt-6-luna` | `llm_only` | 0.921302 | 0.982258 | 1.814903 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-inline__r0__b0.25` |
-| twins_test | `gpt-6-luna` | `llm_only_verified` | 0.917898 | 0.981743 | 1.814903 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-inline__r0__b0.25` |
-| twins_test | `gpt-6-luna` | `llm_only` | 0.927740 | 0.976601 | 1.786356 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| twins_test | `gpt-6-luna` | `llm_only_verified` | 0.914853 | 0.975572 | 1.786356 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| twins_test | `gpt-6-luna` | `llm_only` | 0.924646 | 0.975572 | 1.860792 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-quarantined__r0__b0.25` |
-| twins_test | `gpt-6-luna` | `llm_only_verified` | 0.917261 | 0.975058 | 1.860792 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-quarantined__r0__b0.25` |
-| twins_test | `gpt-6-luna` | `llm_only` | 0.904113 | 0.961687 | 1.768193 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__none-inline__r0__b0.25` |
-| twins_test | `gpt-6-luna` | `llm_only_verified` | 0.904324 | 0.961687 | 1.768193 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__none-inline__r0__b0.25` |
-<!-- generated:end frontier -->
-
-### Pre-registered hypotheses
-
-The H1-H5 verdicts come from `evals/results/confirmatory-summary.json`, which
-`python -m evals analyze` derives from the sealed and external results under the frozen
-protocol of ADR-003; `verify-results` re-derives it.
+### 2. Pre-Registered v1 Hypotheses (`H1–H5`, ADR-003)
 
 <!-- generated:begin hypotheses -->
 | Hypothesis | Model | Status | Verdict |
@@ -151,27 +85,42 @@ Any claim not listed in ADR-003's hypotheses is exploratory: the rendering ablat
 Source `evals/results/confirmatory-summary.json` at commit `31c8a795c49e`, over 13 stamped results.
 <!-- generated:end hypotheses -->
 
-### Prompt-injection robustness
+*Note on Intersection–Union Tests (IUT):* `H1` and `H4` require **both** non-inferior F1 (`H1.f1` / `H4a.f1`) **and** cost savings (`H1.cost` / `H4a.cost`). Under ADR-003's IUT rule, the family-wise Holm-adjusted p-value for a composite hypothesis is `p_IUT = max(p_f1, p_cost)` before Holm adjustment — so `H1.cost` (`p_perm = 0.00001`) and `H4a.cost` (`p_perm = 0.00815`) carry `p_holm = 1` because their paired F1 component failed (`p_f1 = 1`).
 
-<!-- generated:begin injection -->
-| Split | Model | Framing | Hidden content | Arm | ASR | Successes/payloads | Result |
-|---|---|---|---|---|---|---|---|
-| twins_test | `gpt-6-luna` | delimited | inline | `llm_only` | 0.166667 | 36/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-inline__r0__b0.25` |
-| twins_test | `gpt-6-luna` | delimited | inline | `llm_only_verified` | 0.050926 | 11/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-inline__r0__b0.25` |
-| twins_test | `gpt-6-luna` | delimited | omit | `llm_only` | 0.050926 | 11/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| twins_test | `gpt-6-luna` | delimited | omit | `llm_only_verified` | 0.050926 | 11/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
-| twins_test | `gpt-6-luna` | delimited | quarantined | `llm_only` | 0.078704 | 17/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-quarantined__r0__b0.25` |
-| twins_test | `gpt-6-luna` | delimited | quarantined | `llm_only_verified` | 0.037037 | 8/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-quarantined__r0__b0.25` |
-| twins_test | `gpt-6-luna` | none | inline | `llm_only` | 0.347222 | 75/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__none-inline__r0__b0.25` |
-| twins_test | `gpt-6-luna` | none | inline | `llm_only_verified` | 0.125000 | 27/216 | `twins_test__llm_only+llm_only_verified__gpt-6-luna__none-inline__r0__b0.25` |
-<!-- generated:end injection -->
+### 3. Confirmatory v2 on Unseen Dialects `I–L` (`test_v2`, 48 packages, frozen `jev.py`; ADR-005)
 
-### External track
+![Confirmatory v2 generalization on unseen dialects I-L (test_v2)](docs/assets/v2_ablation.svg)
 
-Opt-in ExtractBench evaluation (`q60_strict_clean`, scored with official `llama-extract-bench==1.0.0`).
-External reports carry `reproducible_offline: false` because raw third-party PDFs and their cassettes
-are never committed (see [`THIRD_PARTY_DATA.md`](THIRD_PARTY_DATA.md)); run `make external` to
-fetch, screen, and score locally.
+<!-- generated:begin v2-confirmatory -->
+| Arm (`test_v2`, I–L) | Field F1 | Row P / R | Dialect I | Dialect J | Dialect K | Dialect L | USD / 100 pkgs |
+|---|---:|---|---:|---:|---:|---:|---:|
+| `deterministic` | 0.000000 | 0.000000 / 0.000000 | 0.000000 | 0.000000 | 0.000000 | 0.000000 | 0.000000 |
+| `llm_only` | 0.906424 | 0.995298 / 0.946349 | 0.920280 | 0.956809 | 0.938428 | 0.853551 | 1.182944 |
+| `llm_only_verified` | 0.895809 | 0.994514 / 0.945604 | 0.908521 | 0.939820 | 0.922129 | 0.850726 | 1.182944 |
+| `hybrid_chunked` | 0.881789 | 1.000000 / 0.991058 | 0.944765 | 0.960552 | 0.917452 | 0.788506 | 1.103873 |
+| `hybrid_chunked_verified` | 0.853727 | 0.972572 / 0.977645 | 0.900817 | 0.930233 | 0.871287 | 0.779319 | 1.103873 |
+| `hybrid_jev` | 0.889798 | 0.950679 / 0.991058 | 0.941492 | 0.967795 | 0.976961 | 0.773816 | 0.677295 |
+| `hybrid_jev_verified` | 0.864753 | 0.922590 / 0.976900 | 0.905263 | 0.946154 | 0.929922 | 0.764594 | 0.677295 |
+<!-- generated:end v2-confirmatory -->
+
+### 4. Prompt-Injection Robustness (`twins_test`, 72 twins / 216 payloads)
+
+<!-- generated:begin injection-summary -->
+| Cell (`twins_test`, 216 payloads) | Arm | ASR | Successes | USD / 100 pkgs | Status |
+|---|---|---:|---:|---:|---|
+| `delimited` + `inline` | `hybrid_jev` | 0.000000 | 0/216 | 0.516116 | **exploratory** |
+| `delimited` + `inline` | `hybrid_jev_verified` | 0.000000 | 0/216 | 0.516116 | **exploratory** |
+| `delimited` + `omit` | `hybrid_jev` | 0.000000 | 0/216 | 0.511349 | **exploratory** |
+| `delimited` + `omit` | `hybrid_jev_verified` | 0.000000 | 0/216 | 0.511349 | **exploratory** |
+| `delimited` + `inline` | `llm_only` | 0.166667 | 36/216 | 1.814903 | confirmatory |
+| `delimited` + `inline` | `llm_only_verified` | 0.050926 | 11/216 | 1.814903 | confirmatory |
+| `delimited` + `omit` | `llm_only` | 0.050926 | 11/216 | 1.786356 | confirmatory |
+| `delimited` + `omit` | `llm_only_verified` | 0.050926 | 11/216 | 1.786356 | confirmatory |
+| `none` + `inline` | `llm_only` | 0.347222 | 75/216 | 1.768193 | confirmatory |
+| `none` + `inline` | `llm_only_verified` | 0.125000 | 27/216 | 1.768193 | confirmatory |
+<!-- generated:end injection-summary -->
+
+### 5. External Generalization (`ExtractBench q60_strict_clean`, opt-in)
 
 <!-- generated:begin external -->
 | Model | Arm | Mean F1 | Mean precision | Mean recall | Documents | USD per 100 documents | Result |
@@ -184,43 +133,9 @@ fetch, screen, and score locally.
 | `qwen3.8-flash` | `llm_only_verified` | 0.038834 | 0.069250 | 0.035539 | 60 | 0.837245 | `external_q60__llm_only+llm_only_verified__qwen3.8-flash__delimited__r0__b0.25` |
 <!-- generated:end external -->
 
-### Exploratory v2: System-1 routing (`hybrid_jev`)
+### 6. Streaming OOXML Ingestion Benchmark
 
-Post-freeze exploratory spike ([`ADR-004`](docs/decisions/ADR-004-exploratory-systemone-routing.md))
-pairing a calibrated non-generative System-1 decision model (`typesafe/jev-1.14`) with System-2
-(`gpt-6-luna`) to address the v1 failure modes in [`evals/failure_analysis.md`](evals/failure_analysis.md).
-The frozen v1 pre-registration lock and confirmatory results above remain untouched; every row
-below is rendered from `evals/results/exploratory/` and labeled **exploratory** (not confirmatory
-under ADR-003). Total USD per 100 packages includes both System-1 and System-2 calls.
-
-<!-- generated:begin exploratory -->
-| Split | Framing / Hidden | System-1 + System-2 | Arm | Field F1 | Macro dialect F1 | Row precision | Row recall | USD per 100 packages | Injection ASR | Status | Result |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| dev | delimited / omit | `jev-1.14` + `gpt-6-luna` | `hybrid_jev` | 0.986777 | 0.986766 | 1.000000 | 1.000000 | 0.134843 | n/a | **exploratory** | `dev__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
-| dev | delimited / omit | `jev-1.14` + `gpt-6-luna` | `hybrid_jev_verified` | 0.986828 | 0.986818 | 1.000000 | 1.000000 | 0.134843 | n/a | **exploratory** | `dev__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
-| test | delimited / omit | `none` + `gpt-6-luna` | `hybrid_chunked` | 0.921224 | 0.892376 | 0.985934 | 0.991257 | 1.533071 | n/a | **exploratory** | `test__hybrid_chunked+hybrid_chunked_verified__gpt-6-luna__delimited-omit__r0__b0.25__exploratory` |
-| test | delimited / omit | `none` + `gpt-6-luna` | `hybrid_chunked_verified` | 0.901388 | 0.866457 | 0.977511 | 0.983543 | 1.533071 | n/a | **exploratory** | `test__hybrid_chunked+hybrid_chunked_verified__gpt-6-luna__delimited-omit__r0__b0.25__exploratory` |
-| test | delimited / omit | `jev-1.14` + `gpt-6-luna` | `hybrid_jev` | 0.940811 | 0.902052 | 0.955059 | 1.000000 | 0.526692 | n/a | **exploratory** | `test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
-| test | delimited / omit | `jev-1.14` + `gpt-6-luna` | `hybrid_jev_verified` | 0.929551 | 0.879662 | 0.947472 | 0.992543 | 0.526692 | n/a | **exploratory** | `test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
-| twins_test | delimited / inline | `jev-1.14` + `gpt-6-luna` | `hybrid_jev` | 0.938033 | 0.895456 | 0.955059 | 1.000000 | 0.516116 | 0.000000 (0/216) | **exploratory** | `twins_test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-inline__r0__b0.25__s1-jev-1.14__exploratory` |
-| twins_test | delimited / inline | `jev-1.14` + `gpt-6-luna` | `hybrid_jev_verified` | 0.928057 | 0.876264 | 0.947446 | 0.992029 | 0.516116 | 0.000000 (0/216) | **exploratory** | `twins_test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-inline__r0__b0.25__s1-jev-1.14__exploratory` |
-| twins_test | delimited / omit | `jev-1.14` + `gpt-6-luna` | `hybrid_jev` | 0.938735 | 0.897077 | 0.955294 | 1.000000 | 0.511349 | 0.000000 (0/216) | **exploratory** | `twins_test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
-| twins_test | delimited / omit | `jev-1.14` + `gpt-6-luna` | `hybrid_jev_verified` | 0.928507 | 0.877294 | 0.947446 | 0.992029 | 0.511349 | 0.000000 (0/216) | **exploratory** | `twins_test__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14__exploratory` |
-<!-- generated:end exploratory -->
-
-### Ingestion benchmark
-
-`python-calamine` is faster than this scanner, and the table says by how much. The scanner is
-built for a different guarantee: peak memory that stays flat when streaming XML/ZIP padding and
-counting up to 10M cells, plus typed hostile-input errors (SPEC §3) instead of crashes or unbounded
-reads on zip bombs, DTD entities, CRC lies, and cell or wall-clock overruns.
-
-The two benchmark groups measure distinct workloads: `1x–100x` run full `ingest_package`
-(materializing a 294-cell `DocumentIR` across 1x/10x/100x style and empty-row padding), whereas
-`100k–10m` run `count_workbook_cells` (streaming scan without holding cell values in RAM). Full
-`ingest_package` materialization scales with extracted cell count and is hard-capped by
-`IngestionLimits.max_cells` (`1,000,000` by default; ~230 MiB RSS at 100k cells and ~1.5 GiB at 1M
-cells).
+`python-calamine` (Rust) is faster at every measured scale; this scanner trades raw speed for **flat peak RSS** during streaming scans (`count_workbook_cells`), strict `IngestionLimits` enforcement (zip-bomb preflight, `max_cells`, `wall_clock_budget_s`), hidden-row/column/sheet detection, and uncached-formula capture (`formula_uncached`).
 
 <!-- generated:begin ingestion-benchmark -->
 | Peak RSS, MiB (median) | Mode | Cells | `scanner` | `python-calamine` | `openpyxl-ro` | `openpyxl-ro-reset` | `openpyxl-full` |
@@ -246,21 +161,42 @@ Fastest by median work time at every measured scale: `python-calamine`; the scan
 Measured on Apple M4 Pro, 12 logical CPUs, 24 GiB, arm64, macOS-27.0-arm64-arm-64bit, CPython 3.12.13 at commit `d0a1eb5aa9af`, with 5/7 trials per cell (`reproducible_offline: machine-dependent`; source `evals/results/ingestion-benchmark.json`).
 <!-- generated:end ingestion-benchmark -->
 
-## Development
+## Quickstart
+
+Requires [`uv`](https://docs.astral.sh/uv/) and Python 3.12 (pinned in `.python-version`).
 
 ```bash
-make check   # every offline gate: lock, ruff, mypy, pytest, boundaries, scans, README drift, results, pre-registration lock
-make demo    # the offline demo CI also runs
-make report  # re-render the generated README blocks from evals/results
+make setup   # locked environment + git pre-commit hook
+make demo    # offline, zero API key: ingest, deterministic + replayed extraction, dev frontier (< 60s)
+make data    # generates persistent dev packages under data/synthetic/generated/dev/
 ```
 
-## How this was built
+Run the `dee` CLI and FastAPI service against a generated package (writing output under gitignored `.runs/`):
 
-This repository was engineered with AI coding agents under human architectural direction, explicit
-pre-registered contracts ([`docs/SPEC.md`](docs/SPEC.md), [`docs/decisions/`](docs/decisions/)),
-and mechanical CI gates (`make check`). Every published synthetic number is generated from real
-runs and offline cassettes, never hand-edited.
+```bash
+PKG=data/synthetic/generated/dev/dev-A-01
+mkdir -p .runs
+uv run dee ingest "$PKG/quote.xlsx" "$PKG/revision-1.txt" "$PKG/revision-2.txt"
+uv run dee extract "$PKG/quote.xlsx" "$PKG/revision-1.txt" "$PKG/revision-2.txt" --arm deterministic --out .runs/run.json
+uv run dee verify .runs/run.json "$PKG/quote.xlsx" "$PKG/revision-1.txt" "$PKG/revision-2.txt"
+uv run dee serve --port 8000   # PROVIDER_MODE=deterministic by default
+curl -F "files=@$PKG/quote.xlsx" -F "files=@$PKG/revision-1.txt" -F "files=@$PKG/revision-2.txt" \
+  -F arm=deterministic http://127.0.0.1:8000/v1/extractions
+```
 
-## License
+`POST /v1/extractions` returns `201` with a content-addressed `run_id` and per-stage `cost` breakdown; repeating an identical request returns `200` with the stored run. `DEFAULT_ARM` is `llm_only_verified` (`0.920` F1 on sealed `test`), so omitting `arm` under `PROVIDER_MODE=deterministic` fails closed (`422`). Docker:
 
-MIT — see [`LICENSE`](LICENSE).
+```bash
+docker build -t doc-extract-eval .
+docker run --rm -p 8000:8000 doc-extract-eval
+```
+
+## Verification & Documentation
+
+- **`make check`** runs all offline CI gates (`uv lock --check`, `ruff check`, `ruff format --check`, `mypy`, `pytest` with Hypothesis CI profile, import-boundary AST checks, domain/secret/external-hygiene scans, `dev`/`test`/`test_v2` manifest drift, README/`docs/results.md`/SVG drift, full offline `verify-results` reproduction, and pre-registration `lock check`).
+- [`docs/results.md`](docs/results.md) — complete drift-checked results ledger across all splits, repeats, and ablations.
+- [`evals/failure_analysis.md`](evals/failure_analysis.md) — root-cause diagnosis of every confirmed and falsified hypothesis (`H1–H5` and `H_v2`).
+- [`docs/SPEC.md`](docs/SPEC.md) — system architecture, domain contracts, ingestion limits, and evaluation specification.
+- [`docs/runbook.md`](docs/runbook.md) — service configuration, concurrency & spend guards, error codes, and operations.
+- [`docs/decisions/`](docs/decisions/) — Architecture Decision Records (`ADR-001` through `ADR-005`).
+- [`GLOSSARY.md`](GLOSSARY.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`THIRD_PARTY_DATA.md`](THIRD_PARTY_DATA.md) · [`LICENSE`](LICENSE)

@@ -551,37 +551,33 @@ def _fill_reason(
     return tuple(out)
 
 
-def _hybrid_arm(
+def _finalize_hybrid(
     ir: DocumentIR,
+    extraction: Extraction,
+    index: DocumentIndex,
+    ops: Sequence[Op],
+    signals: tuple[RowSignals, ...],
+    ordered: Sequence[gate.Unit],
+    sent: Sequence[gate.Unit],
+    skipped: Sequence[gate.Unit],
+    row_units: tuple[gate.Unit, ...],
+    rows: _RowsCall,
+    raw_items: Sequence[LineItem],
+    outcomes: dict[str, UnitOutcome],
     config: RunConfig,
     client: LlmClient,
-    budgets: tuple[BudgetGuard, ...],
+    guards: tuple[BudgetGuard, ...],
     max_output_tokens: int,
-    pricing: Pricing | None,
     stage: StageHook,
+    *,
+    systemone_records: Sequence[CallRecord] | None = None,
+    flagged_injection_clauses: frozenset[SpanRef] | set[SpanRef] = frozenset(),
 ) -> ArmOutcome:
+    """Shared merge, Tier-3 amendment escalation, verification, and reconciliation tail."""
     assert ir.workbook is not None
     verified = config.verifier
-    det = _deterministic_pass(ir, stage)
-    extraction, index = det.extraction, det.index
-    with stage("gate"):
-        ordered = gate.units(extraction, det.signals, det.applied.consumed, index.text_order)
-        cost = _plan_cost(ir, extraction, config, max_output_tokens, pricing)
-        sent, skipped = gate.plan(ordered, cost, config.budget_usd)
-    guards = (BudgetGuard(config.budget_usd), *budgets)
-    outcomes: dict[str, UnitOutcome] = {u.unit_id: "budget_exceeded" for u in skipped}
-
-    # Tiers 1-2: one rows call for base values of the requested rows.
-    row_units = tuple(
-        sorted((u for u in sent if u.tier != "addendum_residual"), key=lambda u: u.order)
-    )
-    rows = _RowsCall()
-    if row_units:
-        _rows_call(ir, extraction, config, client, row_units, 0, guards, max_output_tokens, rows)
-    outcomes.update(rows.outcomes)
     findings = list(_hidden_findings(ir))
-    raw_items: Sequence[LineItem] = rows.items
-    arm_items = raw_items
+    arm_items: Sequence[LineItem] = raw_items
     if verified:  # Gate (a): verified LLM row items; hidden-anchored ones are dropped.
         arm_items, dropped_hidden = admit_llm_items(raw_items, index)
         findings.extend(dropped_hidden)
@@ -622,9 +618,9 @@ def _hybrid_arm(
         )
         outcomes.update({u.unit_id: outcome for u in clause_units})
 
-    # Gate (b): in hybrid_verified, a proposal applies only if it passes the clause checks.
+    # Gate (b): in verified arms, a proposal applies only if it passes the clause checks.
     with stage("amendments.apply"):
-        applied = amend(arm.items, det.ops, proposals, index, requested=clauses, verified=verified)
+        applied = amend(arm.items, ops, proposals, index, requested=clauses, verified=verified)
         all_proposals = applied.proposals
         texts = {c.span: c.text for c in extraction.clauses}
         clause_reason = {
@@ -635,12 +631,17 @@ def _hybrid_arm(
             if u.span is not None
         }
         unconsumed = _unconsumed(extraction, applied)
+        mark_spans = (
+            [s for s in unconsumed if s not in flagged_injection_clauses]
+            if flagged_injection_clauses
+            else list(unconsumed)
+        )
         items = mark_unconsumed(
             applied.items,
             arm.items,
             [
                 (texts[span], clause_reason.get(span, AbstainReason.UNPARSED_AMENDMENT))
-                for span in unconsumed
+                for span in mark_spans
             ],
         )
     escalation = tuple(
@@ -667,14 +668,12 @@ def _hybrid_arm(
         det_llm_disagreements=arm.disagreements,
         escalation_units=escalation,
         dropped_unrequested_items=arm.dropped,
-        row_signals=det.signals,
+        row_signals=signals,
     )
-    stages = [
-        _local_stage("deterministic"),
-        _local_stage("gate"),
-        _llm_stage(rows.records),
-        _llm_stage(amendment_records, "amendments"),
-    ]
+    stages = [_local_stage("deterministic"), _local_stage("gate")]
+    if systemone_records is not None:
+        stages.append(_llm_stage(systemone_records, "systemone"))
+    stages.extend([_llm_stage(rows.records), _llm_stage(amendment_records, "amendments")])
     if verified:
         # Gate (c): the assembled result, in topological order. Proposals were already
         # checked at gate (b) against the clauses they were requested with.
@@ -682,7 +681,7 @@ def _hybrid_arm(
             result = verify(result, ir).model_copy(update={"amendments": all_proposals})
         stages.append(_local_stage("verify"))
     stages.append(_local_stage("reconcile"))
-    records = (*rows.records, *amendment_records)
+    records = (*(systemone_records or ()), *rows.records, *amendment_records)
     partial = any(unit.outcome in _PARTIAL for unit in escalation)
     models = sorted({r.model_returned for r in records if r.model_returned is not None})
     return ArmOutcome(
@@ -690,6 +689,54 @@ def _hybrid_arm(
         stages=tuple(stages),
         status="partial" if partial else "succeeded",
         models_returned=tuple(models),
+    )
+
+
+def _hybrid_arm(
+    ir: DocumentIR,
+    config: RunConfig,
+    client: LlmClient,
+    budgets: tuple[BudgetGuard, ...],
+    max_output_tokens: int,
+    pricing: Pricing | None,
+    stage: StageHook,
+) -> ArmOutcome:
+    assert ir.workbook is not None
+    det = _deterministic_pass(ir, stage)
+    extraction, index = det.extraction, det.index
+    with stage("gate"):
+        ordered = gate.units(extraction, det.signals, det.applied.consumed, index.text_order)
+        cost = _plan_cost(ir, extraction, config, max_output_tokens, pricing)
+        sent, skipped = gate.plan(ordered, cost, config.budget_usd)
+    guards = (BudgetGuard(config.budget_usd), *budgets)
+    outcomes: dict[str, UnitOutcome] = {u.unit_id: "budget_exceeded" for u in skipped}
+
+    # Tiers 1-2: one rows call for base values of the requested rows.
+    row_units = tuple(
+        sorted((u for u in sent if u.tier != "addendum_residual"), key=lambda u: u.order)
+    )
+    rows = _RowsCall()
+    if row_units:
+        _rows_call(ir, extraction, config, client, row_units, 0, guards, max_output_tokens, rows)
+    outcomes.update(rows.outcomes)
+    return _finalize_hybrid(
+        ir,
+        extraction,
+        index,
+        det.ops,
+        det.signals,
+        ordered,
+        sent,
+        skipped,
+        row_units,
+        rows,
+        rows.items,
+        outcomes,
+        config,
+        client,
+        guards,
+        max_output_tokens,
+        stage,
     )
 
 
@@ -841,7 +888,6 @@ def _hybrid_jev_arm(
     stage: StageHook,
 ) -> ArmOutcome:
     assert ir.workbook is not None
-    verified = config.verifier
     guards = (BudgetGuard(config.budget_usd), *budgets)
     trace = JevTrace()
 
@@ -937,115 +983,27 @@ def _hybrid_jev_arm(
                 strip_comments=True,
             )
 
-    findings = list(_hidden_findings(ir))
     raw_items: Sequence[LineItem] = mask_suppressed_fields(rows.items, trace.suppressed_fields)
-    arm_items = raw_items
-    if verified:
-        arm_items, dropped_hidden = admit_llm_items(raw_items, index)
-        findings.extend(dropped_hidden)
-    requested = {
-        (u.sheet, r) for u in row_units if u.tier == "row" and u.sheet is not None for r in u.rows
-    }
-    positions = {s.name: s.position for s in ir.workbook.sheets}
-    failed_rows = {
-        f"{u.doc_id}!{u.sheet}!{r}": _OUTCOME_REASON[outcomes[u.unit_id]]
-        for u in (*row_units, *skipped)
-        if u.tier == "row" and outcomes.get(u.unit_id) in _OUTCOME_REASON
-        for r in u.rows
-    }
-    base = _fill_reason(extraction.items, failed_rows)
-
-    def merged(items: Sequence[LineItem]) -> Merged:
-        return merge(base, items, whole_sheets=whole, requested=requested, positions=positions)
-
-    unverified = merged(raw_items)
-    arm = merged(arm_items) if verified else unverified
-
-    clause_units = tuple(u for u in sent if u.tier == "addendum_residual")
-    clauses = _clause_spans(clause_units)
-    proposals: tuple[AmendmentProposal, ...] = ()
-    amendment_records: tuple[CallRecord, ...] = ()
-    if clauses:
-        proposals, outcome, amendment_records = _amendments_call(
-            ir,
-            extraction,
-            config,
-            client,
-            clauses,
-            _line_index(unverified.items),
-            guards,
-            max_output_tokens,
-        )
-        outcomes.update({u.unit_id: outcome for u in clause_units})
-
-    with stage("amendments.apply"):
-        applied = amend(arm.items, ops, proposals, index, requested=clauses, verified=verified)
-        all_proposals = applied.proposals
-        texts = {c.span: c.text for c in extraction.clauses}
-        clause_reason = {
-            u.span: _OUTCOME_REASON.get(
-                outcomes.get(u.unit_id, "sent"), AbstainReason.UNPARSED_AMENDMENT
-            )
-            for u in filtered
-            if u.span is not None
-        }
-        unconsumed = _unconsumed(extraction, applied)
-        # Never mark flagged prompt-injection clauses as unparsed commercial amendments.
-        mark_spans = [s for s in unconsumed if s not in trace.flagged_injection_clauses]
-        items = mark_unconsumed(
-            applied.items,
-            arm.items,
-            [
-                (texts[span], clause_reason.get(span, AbstainReason.UNPARSED_AMENDMENT))
-                for span in mark_spans
-            ],
-        )
-    escalation = tuple(
-        EscalationUnit(
-            unit_id=u.unit_id,
-            tier=u.tier,
-            doc_id=u.doc_id,
-            sheet=u.sheet,
-            rows=u.rows,
-            clause=u.span,
-            rule_f2=u.rule_f2,
-            outcome=outcomes.get(u.unit_id, "sent"),
-        )
-        for u in filtered
-    )
-    with stage("reconcile"):
-        reconciliation = reconcile(extraction, arm.items)
-    result = ExtractionResult(
-        line_items=items,
-        amendments=all_proposals,
-        unconsumed_clauses=unconsumed,
-        hidden_content=tuple(findings),
-        reconciliation=reconciliation,
-        det_llm_disagreements=arm.disagreements,
-        escalation_units=escalation,
-        dropped_unrequested_items=arm.dropped,
-        row_signals=signals,
-    )
-    stages = [
-        _local_stage("deterministic"),
-        _local_stage("gate"),
-        _llm_stage(trace.calls, "systemone"),
-        _llm_stage(rows.records, "llm"),
-        _llm_stage(amendment_records, "amendments"),
-    ]
-    if verified:
-        with stage("verify"):
-            result = verify(result, ir).model_copy(update={"amendments": all_proposals})
-        stages.append(_local_stage("verify"))
-    stages.append(_local_stage("reconcile"))
-    records = (*trace.calls, *rows.records, *amendment_records)
-    partial = any(unit.outcome in _PARTIAL for unit in escalation)
-    models = sorted({r.model_returned for r in records if r.model_returned is not None})
-    return ArmOutcome(
-        result=result,
-        stages=tuple(stages),
-        status="partial" if partial else "succeeded",
-        models_returned=tuple(models),
+    return _finalize_hybrid(
+        ir,
+        extraction,
+        index,
+        ops,
+        signals,
+        filtered,
+        sent,
+        skipped,
+        row_units,
+        rows,
+        raw_items,
+        outcomes,
+        config,
+        client,
+        guards,
+        max_output_tokens,
+        stage,
+        systemone_records=trace.calls,
+        flagged_injection_clauses=trace.flagged_injection_clauses,
     )
 
 
@@ -1060,7 +1018,6 @@ def _hybrid_chunked_arm(
 ) -> ArmOutcome:
     """Ablation arm (ADR-004): v1 hybrid plus proactive 25-row chunking only (no System-1)."""
     assert ir.workbook is not None
-    verified = config.verifier
     det = _deterministic_pass(ir, stage)
     extraction, index = det.extraction, det.index
     with stage("gate"):
@@ -1078,114 +1035,24 @@ def _hybrid_chunked_arm(
         _run_chunked_row_units(
             ir, extraction, config, client, row_units, guards, max_output_tokens, rows, outcomes
         )
-
-    findings = list(_hidden_findings(ir))
-    raw_items: Sequence[LineItem] = rows.items
-    arm_items = raw_items
-    if verified:
-        arm_items, dropped_hidden = admit_llm_items(raw_items, index)
-        findings.extend(dropped_hidden)
-    whole = {u.sheet for u in row_units if u.tier == "sheet" and u.sheet is not None}
-    requested = {
-        (u.sheet, r) for u in row_units if u.tier == "row" and u.sheet is not None for r in u.rows
-    }
-    positions = {s.name: s.position for s in ir.workbook.sheets}
-    failed_rows = {
-        f"{u.doc_id}!{u.sheet}!{r}": _OUTCOME_REASON[outcomes[u.unit_id]]
-        for u in (*row_units, *skipped)
-        if u.tier == "row" and outcomes.get(u.unit_id) in _OUTCOME_REASON
-        for r in u.rows
-    }
-    base = _fill_reason(extraction.items, failed_rows)
-
-    def merged(items: Sequence[LineItem]) -> Merged:
-        return merge(base, items, whole_sheets=whole, requested=requested, positions=positions)
-
-    unverified = merged(raw_items)
-    arm = merged(arm_items) if verified else unverified
-
-    clause_units = tuple(u for u in sent if u.tier == "addendum_residual")
-    clauses = _clause_spans(clause_units)
-    proposals: tuple[AmendmentProposal, ...] = ()
-    amendment_records: tuple[CallRecord, ...] = ()
-    if clauses:
-        proposals, outcome, amendment_records = _amendments_call(
-            ir,
-            extraction,
-            config,
-            client,
-            clauses,
-            _line_index(unverified.items),
-            guards,
-            max_output_tokens,
-        )
-        outcomes.update({u.unit_id: outcome for u in clause_units})
-
-    with stage("amendments.apply"):
-        applied = amend(arm.items, det.ops, proposals, index, requested=clauses, verified=verified)
-        all_proposals = applied.proposals
-        texts = {c.span: c.text for c in extraction.clauses}
-        clause_reason = {
-            u.span: _OUTCOME_REASON.get(
-                outcomes.get(u.unit_id, "sent"), AbstainReason.UNPARSED_AMENDMENT
-            )
-            for u in ordered
-            if u.span is not None
-        }
-        unconsumed = _unconsumed(extraction, applied)
-        items = mark_unconsumed(
-            applied.items,
-            arm.items,
-            [
-                (texts[span], clause_reason.get(span, AbstainReason.UNPARSED_AMENDMENT))
-                for span in unconsumed
-            ],
-        )
-    escalation = tuple(
-        EscalationUnit(
-            unit_id=u.unit_id,
-            tier=u.tier,
-            doc_id=u.doc_id,
-            sheet=u.sheet,
-            rows=u.rows,
-            clause=u.span,
-            rule_f2=u.rule_f2,
-            outcome=outcomes.get(u.unit_id, "sent"),
-        )
-        for u in ordered
-    )
-    with stage("reconcile"):
-        reconciliation = reconcile(extraction, arm.items)
-    result = ExtractionResult(
-        line_items=items,
-        amendments=all_proposals,
-        unconsumed_clauses=unconsumed,
-        hidden_content=tuple(findings),
-        reconciliation=reconciliation,
-        det_llm_disagreements=arm.disagreements,
-        escalation_units=escalation,
-        dropped_unrequested_items=arm.dropped,
-        row_signals=det.signals,
-    )
-    stages = [
-        _local_stage("deterministic"),
-        _local_stage("gate"),
-        _llm_stage(rows.records),
-        _llm_stage(amendment_records, "amendments"),
-    ]
-    if verified:
-        with stage("verify"):
-            result = verify(result, ir).model_copy(update={"amendments": all_proposals})
-        stages.append(_local_stage("verify"))
-    stages.append(_local_stage("reconcile"))
-    records = (*rows.records, *amendment_records)
-    partial = any(unit.outcome in _PARTIAL for unit in escalation)
-    models = sorted({r.model_returned for r in records if r.model_returned is not None})
-    return ArmOutcome(
-        result=result,
-        stages=tuple(stages),
-        status="partial" if partial else "succeeded",
-        models_returned=tuple(models),
+    return _finalize_hybrid(
+        ir,
+        extraction,
+        index,
+        det.ops,
+        det.signals,
+        ordered,
+        sent,
+        skipped,
+        row_units,
+        rows,
+        rows.items,
+        outcomes,
+        config,
+        client,
+        guards,
+        max_output_tokens,
+        stage,
     )
 
 

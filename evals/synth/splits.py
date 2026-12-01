@@ -34,8 +34,7 @@ TWIN_SPLITS: dict[Split, Split] = {"dev": "twins_dev", "test": "twins_test"}
 def check_seed(seed: str) -> None:
     if seed.startswith(RESERVED_SEED_PREFIX):
         raise ValueError(
-            f"seed {seed!r} is reserved for sealed splits, which are generated only at sealing "
-            "time (docs/BUILD_PLAN.md Phase 1e)"
+            f"seed {seed!r} is reserved for sealed splits, which are generated only at sealing time"
         )
 
 

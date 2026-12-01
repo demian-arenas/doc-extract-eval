@@ -22,9 +22,10 @@ from evals.schemas import EvalReport
 from .run import RunSpec
 
 FRONTIER_SVG = Path("docs/assets/frontier.svg")
-WIDTH, HEIGHT = 720, 440
-LEFT, RIGHT, TOP, BOTTOM = 64, 176, 56, 52
-LABEL_GAP = 14  # minimum vertical distance between direct labels, px
+V2_ABLATION_SVG = Path("docs/assets/v2_ablation.svg")
+WIDTH, HEIGHT = 740, 440
+LEFT, RIGHT, TOP, BOTTOM = 64, 196, 56, 52
+LABEL_GAP = 15  # minimum vertical distance between direct labels, px
 DIRECT_LABELS_MAX = 6  # beyond this many points, only the frontier is labelled
 # Categorical slots 1-3 of the reference palette (validated all-pairs in both modes).
 SERIES_LIGHT = ("#257de0", "#f47230", "#00b894")
@@ -240,21 +241,37 @@ def render_svg(reports: Sequence[EvalReport]) -> str:
         out.append(f'<path class="front" d="{"".join(path)}"/>')
     # Direct labels: every point while few, else only the frontier (the legend names the rest).
     labelled = set(points if len(points) <= DIRECT_LABELS_MAX else front)
+    coords: dict[Point, tuple[float, float]] = {
+        p: (sx(float(p.usd_per_100)), sy(float(p.f1))) for p in points
+    }
+    # Separate coincident paired markers (unverified vs verified share identical cost) slightly
+    # on x so both shapes stay cleanly visible without changing any underlying metric value.
+    placed_xy: dict[Point, tuple[float, float]] = {}
+    for p in points:
+        x, y = coords[p]
+        close = [
+            q
+            for q in points
+            if q != p and abs(coords[q][0] - x) < 2.0 and abs(coords[q][1] - y) < 12.0
+        ]
+        if close:
+            x += 4.0 if p.arm.endswith("_verified") else -4.0
+        placed_xy[p] = (x, y)
     labels = []
     for p in points:
-        x, y = sx(float(p.usd_per_100)), sy(float(p.f1))
+        x, y = placed_xy[p]
         css = "rules" if p.model == RULES else f"s{colors[p.model]}"
         tip = escape(f"{p.model} {p.arm}: F1 {p.f1}, USD/100 {p.usd_per_100}")
         out.append(f"<g><title>{tip}</title>{_marker(MARKERS.get(p.arm, 'circle'), x, y, css)}</g>")
         if p in labelled:
             name = p.arm if len(models) <= 1 or p.model == RULES else f"{p.arm} ({p.model})"
             labels.append((x, y, name))
-    placed = _spread([y + 4 for _, y, _ in labels], TOP + 4, TOP + plot_h)
+    placed = _spread([y + 4 for _, y, _ in labels], TOP + 6, TOP + plot_h - 4)
     for (x, _, name), ly in zip(labels, placed, strict=True):
-        if x > LEFT + plot_w * 0.6:  # right half: the label sits left of its point
-            anchor = f'x="{_fmt(x - 10)}" text-anchor="end"'
+        if x > LEFT + plot_w * 0.55:  # right half: the label sits left of its point
+            anchor = f'x="{_fmt(x - 16)}" text-anchor="end"'
         else:
-            anchor = f'x="{_fmt(x + 10)}"'
+            anchor = f'x="{_fmt(x + 16)}"'
         out.append(f'<text {anchor} y="{_fmt(ly)}" font-size="11">{escape(name)}</text>')
     lx, ly = WIDTH - RIGHT + 24, TOP + 8
     if len(models) > 1:
@@ -275,5 +292,125 @@ def render_svg(reports: Sequence[EvalReport]) -> str:
             f'<text x="{LEFT + plot_w / 2:.1f}" y="{TOP + plot_h / 2:.1f}" font-size="13" '
             'text-anchor="middle" class="muted">No committed results yet</text>'
         )
+    out.append("</svg>")
+    return "\n".join(out) + "\n"
+
+
+def render_v2_ablation_svg(reports: Sequence[EvalReport]) -> str:
+    """Two-panel confirmatory v2 chart on unseen dialects I-L (`test_v2`; ADR-005).
+
+    Left panel: per-dialect Field F1 (`llm_only`, `hybrid_chunked_verified`, `hybrid_jev`,
+    `hybrid_jev_verified`). Right panel: per-dialect USD per 100 packages showing zero-shot
+    savings on I/J/K (20-37%) vs safe System-2 fallback on decoy dialect L (91.5%).
+    """
+    v2_arms: dict[str, tuple[dict[str, float], dict[str, float]]] = {}
+    for report in sorted(reports, key=lambda r: r.report_id):
+        if report.split != "test_v2":
+            continue
+        for arm, metrics in report.metrics.arms.items():
+            per_d = metrics.f1.get("per_dialect")
+            tables = metrics.f1.get("package_tables")
+            if not isinstance(per_d, dict) or not isinstance(tables, dict):
+                continue
+            f1_by_d: dict[str, float] = {}
+            for d in ("I", "J", "K", "L"):
+                entry = per_d.get(d)
+                if isinstance(entry, dict) and "f1" in entry:
+                    f1_by_d[d] = float(str(entry["f1"]))
+            usd_by_d: dict[str, float] = {}
+            for d in ("I", "J", "K", "L"):
+                vals = [
+                    float(str(v["llm_usd"]))
+                    for k, v in tables.items()
+                    if isinstance(v, dict) and f"-{d}-" in k and "llm_usd" in v
+                ]
+                usd_by_d[d] = (sum(vals) / len(vals) * 100.0) if vals else 0.0
+            v2_arms[arm] = (f1_by_d, usd_by_d)
+
+    w, h = 760, 370
+    series = (
+        ("llm_only", "llm_only", "s0"),
+        ("hybrid_chunked_verified", "hybrid_chunked_verified", "s1"),
+        ("hybrid_jev_verified", "hybrid_jev_verified", "s2"),
+    )
+    dialects = ("I", "J", "K", "L")
+    d_labels = {"I": "I (transp.)", "J": "J (merged)", "K": "K (German)", "L": "L (decoy)"}
+    out = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" '
+        f'width="{w}" height="{h}" role="img" aria-labelledby="t2 d2">',
+        '<title id="t2">Confirmatory v2 generalization on unseen dialects I-L (test_v2)</title>',
+        '<desc id="d2">Per-dialect Field F1 and USD per 100 packages across unseen dialects I-L '
+        "with frozen jev.py (ADR-005). Deterministic baseline is 0.000 on all four "
+        "dialects.</desc>",
+        "<style>",
+        ":root{--surface:#ffffff;--ink:#191919;--muted:#666666;--grid:#e6e6e6}",
+        ".s0{fill:#257de0}.s1{fill:#f47230}.s2{fill:#00b894}",
+        "@media (prefers-color-scheme: dark){:root{--surface:#191919;--ink:#efefef;"
+        "--muted:#9c9c9c;--grid:#333333}.s0{fill:#338ced}.s1{fill:#e76624}.s2{fill:#00a888}}",
+        "text{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;fill:var(--ink)}",
+        ".muted{fill:var(--muted)}.grid{stroke:var(--grid);stroke-width:1}",
+        ".axis{stroke:var(--muted);stroke-width:1}",
+        "</style>",
+        f'<rect width="{w}" height="{h}" fill="var(--surface)"/>',
+        '<text x="48" y="24" font-size="14" font-weight="600">'
+        "Confirmatory v2 on unseen dialects I–L (frozen jev.py; ADR-005)</text>",
+        '<text x="48" y="42" font-size="11" class="muted">'
+        "Frozen deterministic baseline = 0.000 F1 on all four dialects. "
+        "Cost sums System-1 + System-2 USD per 100 packages.</text>",
+    ]
+    # Legend row
+    lx = 48
+    for _, label, css in series:
+        out.append(f'<rect class="{css}" x="{lx}" y="52" width="10" height="10" rx="2"/>')
+        out.append(f'<text x="{lx + 15}" y="61" font-size="11">{escape(label)}</text>')
+        lx += 168 if len(label) > 15 else 108
+
+    # Panel geometry
+    top, bottom = 92, 54
+    plot_h = h - top - bottom
+    panels = (
+        ("Field micro-F1", 48, 308, 0.70, 1.00, (0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 1.00), 0),
+        ("USD per 100 packages", 424, 308, 0.0, 2.50, (0.0, 0.5, 1.0, 1.5, 2.0, 2.5), 1),
+    )
+    for title, x0, pw, y_min, y_max, ticks, idx in panels:
+        out.append(
+            f'<text x="{x0 + pw / 2:.1f}" y="{top - 10}" font-size="12" font-weight="600" '
+            f'text-anchor="middle">{escape(title)}</text>'
+        )
+        for v in ticks:
+            yy = top + (1.0 - (v - y_min) / (y_max - y_min)) * plot_h
+            out.append(
+                f'<line class="grid" x1="{x0}" x2="{x0 + pw}" y1="{_fmt(yy)}" y2="{_fmt(yy)}"/>'
+            )
+            lbl = f"{v:.2f}" if idx == 0 else f"${v:.1f}"
+            out.append(
+                f'<text x="{x0 - 6}" y="{_fmt(yy + 4)}" font-size="10" text-anchor="end" '
+                f'class="muted">{lbl}</text>'
+            )
+        out.append(
+            f'<line class="axis" x1="{x0}" x2="{x0 + pw}" y1="{top + plot_h}" y2="{top + plot_h}"/>'
+        )
+        group_w = pw / len(dialects)
+        bar_w = 18.0
+        gap = 3.0
+        total_bars_w = len(series) * bar_w + (len(series) - 1) * gap
+        for di, d in enumerate(dialects):
+            gx = x0 + di * group_w + (group_w - total_bars_w) / 2.0
+            out.append(
+                f'<text x="{_fmt(x0 + (di + 0.5) * group_w)}" y="{top + plot_h + 18}" '
+                f'font-size="10.5" text-anchor="middle" class="muted">{d_labels[d]}</text>'
+            )
+            for si, (arm_key, _, css) in enumerate(series):
+                val = v2_arms.get(arm_key, ({}, {}))[idx].get(d, 0.0)
+                clamped = max(y_min, min(y_max, val))
+                bh = (clamped - y_min) / (y_max - y_min) * plot_h
+                bx = gx + si * (bar_w + gap)
+                by = top + plot_h - bh
+                tip = f"{d} {arm_key}: {val:.4f}" if idx == 0 else f"{d} {arm_key}: ${val:.2f}/100"
+                out.append(
+                    f"<g><title>{escape(tip)}</title>"
+                    f'<rect class="{css}" x="{_fmt(bx)}" y="{_fmt(by)}" '
+                    f'width="{_fmt(bar_w)}" height="{_fmt(max(bh, 1.0))}" rx="2"/></g>'
+                )
     out.append("</svg>")
     return "\n".join(out) + "\n"
