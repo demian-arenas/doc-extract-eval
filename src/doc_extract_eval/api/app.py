@@ -142,16 +142,19 @@ _CODED = (
 
 def _handlers() -> dict[type[Exception], Handler]:
     async def coded(request: Request, error: Exception) -> Response:
-        assert isinstance(error, _CODED)
+        if not isinstance(error, _CODED):
+            raise TypeError(f"unexpected coded error: {type(error).__name__}")
         detail = str(error).removeprefix(f"{error.code}: ")
         return problem(error.http_status, error.code, detail)
 
     async def ingestion(request: Request, error: Exception) -> Response:
-        assert isinstance(error, IngestionError)
+        if not isinstance(error, IngestionError):
+            raise TypeError(f"unexpected ingestion error: {type(error).__name__}")
         return problem(error.http_status, error.code, error.message, context=error.detail)
 
     async def cassette_miss(request: Request, error: Exception) -> Response:
-        assert isinstance(error, CassetteMissError)
+        if not isinstance(error, CassetteMissError):
+            raise TypeError(f"unexpected cassette error: {type(error).__name__}")
         return problem(
             422,
             error.code,
@@ -160,11 +163,13 @@ def _handlers() -> dict[type[Exception], Handler]:
         )
 
     async def auth(request: Request, error: Exception) -> Response:
-        assert isinstance(error, ProviderAuthError)
+        if not isinstance(error, ProviderAuthError):
+            raise TypeError(f"unexpected auth error: {type(error).__name__}")
         return problem(502, error.code, f"the provider answered HTTP {error.status_code}")
 
     async def http(request: Request, error: Exception) -> Response:
-        assert isinstance(error, StarletteHTTPException)
+        if not isinstance(error, StarletteHTTPException):
+            raise TypeError(f"unexpected HTTP error: {type(error).__name__}")
         if error.status_code == 400:
             return problem(400, RequestInvalidError.code, str(error.detail))
         if error.status_code == 404:

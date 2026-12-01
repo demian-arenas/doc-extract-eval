@@ -65,7 +65,8 @@ frozen v1 `hybrid` / `hybrid_verified` arms:
 
 Introduce two additive exploratory arm families alongside the untouched v1 arms (note: these are
 evaluation-harness exploratory arms built on the shared `src/doc_extract_eval/` library; the HTTP
-API and `dee` CLI continue to serve the five frozen v1 arms by default):
+API and `dee` CLI expose the seven non-System-1 arms — five v1 arms plus `hybrid_chunked` and
+`hybrid_chunked_verified` — with `DEFAULT_ARM = "llm_only_verified"`):
 
 1. **Chunking-only ablation (`hybrid_chunked` / `hybrid_chunked_verified`):** identical to frozen v1
    `hybrid` / `hybrid_verified` except Tier-1 and Tier-2 `rows` escalations are proactively
@@ -168,9 +169,9 @@ fewer payloads to `gpt-6-luna` than `llm_only`. Measured per-surface exposure in
 
 - **Not confirmatory:** results on dialects E–H are exploratory by construction under ADR-003.
 - **Row precision trade-off:** `hybrid_jev` achieves `1.000` row recall on `test` but drops row
-  precision to `0.9551` (`183` extra non-item rows admitted when Piece-1 header recovery runs the
+  precision to `0.9551` (`183` extra non-item rows admitted when System-1 header recovery runs the
   frozen deterministic row classifier on unseen sheets, compared to `0.9859` on `hybrid_chunked`).
-  Adding a System-1 non-item row filter on Piece-1 recovered sheets is a natural next step for a
+  Adding a System-1 non-item row filter on System-1 recovered sheets is a natural next step for a
   future freshly pre-registered evaluation.
 - **Verifier precision gap persists (`H2`):** on `test`, `hybrid_jev_verified` (`0.9296`) still
   trails `hybrid_jev` (`0.9408`) by `1.13 pp` because strict cell-level post-normalization checks

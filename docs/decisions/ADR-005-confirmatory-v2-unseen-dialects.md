@@ -113,7 +113,7 @@ unadjusted), `hybrid_jev_verified` cost `20–37%` of `llm_only` on `I`, `J`, an
 decoy dialect `L` (where `Gross Ext = qty * Gross Price != qty * Net Price`) tripped deterministic
 arithmetic verification and escalated `L`'s 50–80 row sheets to System-2 (`91.5%` of `llm_only`
 cost, `73%` of total `hybrid_jev` spend, `-8.90 pp` F1 vs `llm_only`). Strict post-normalization
-verification and Piece-1 row-precision drag also persisted from `E–H`.
+verification and System-1 column-mapped row-precision drag also persisted from `E–H`.
 
 ## Threats to validity
 

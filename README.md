@@ -1,25 +1,41 @@
 # doc-extract-eval
 
 [![CI](https://github.com/demian-arenas/doc-extract-eval/actions/workflows/ci.yml/badge.svg)](https://github.com/demian-arenas/doc-extract-eval/actions/workflows/ci.yml)
-[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-Streaming OOXML document extraction service (**FastAPI + Pydantic v2**) and pre-registered evaluation harness measuring the cost–quality–coverage frontier across deterministic, LLM-only, hybrid-routed, and citation-verified extraction pipelines on synthetic B2B procurement packages.
+Bounded-memory OOXML extraction service (**FastAPI + Pydantic v2 + custom ZIP64/XMLPullParser scanner**) paired with a pre-registered evaluation harness that measures accuracy, cost, abstention, and prompt-injection resistance across deterministic, LLM-only, hybrid, and citation-verified extraction pipelines.
 
-## Key Findings
+## What It Does
 
-Primary headline metrics, confidence intervals, and p-values live in the CI drift-checked generated tables below (enforced by `python -m evals report --check`); descriptive diagnostic notes cite the corresponding ADR and failure-analysis artifacts:
+Given a multi-sheet `.xlsx` vendor quote plus `.txt`/`.md` commercial addenda, the service parses the workbook under strict memory/zip-bomb/time bounds into a citation-indexed IR, extracts normalized line items where every value carries a verifiable cell or text-span citation (or an explicit `ABSTAIN` reason), and returns a content-addressed `ExtractionRun` with per-stage cost and OpenTelemetry spans:
 
-- **Pre-registered v1 (`test` & `twins_test`, dialects E–H; all five primary hypotheses `H1–H5` evaluated):** Every primary hypothesis was **falsified** across both `gpt-6-luna` (`H1–H3, H5`) and `qwen3.8-flash` (`H4`). Frozen `hybrid_verified` collapsed on multi-sheet Dialect E because Tier-1 sheet escalation lacked proactive chunking; deterministic citation verification confirmed `H3a` (large prompt-injection ASR reduction) while `row_delete` omissions kept the defended CI upper bound above the `H3b` ceiling.
-- **Post-freeze exploratory v2 (`ADR-004` on E–H, strictly exploratory):** Isolating proactive 25-row chunking (`hybrid_chunked_verified`) recovers most of the Dialect E collapse at high LLM cost; pairing a calibrated non-generative System-1 router (`typesafe/jev-1.14`, `hybrid_jev_verified`) cuts cost sharply and reaches zero surviving attacks on `twins_test` (`E–H`, post-hoc after a fix-and-rerecord cycle on `delimited + inline`, with `58/216` payloads reaching System-2 `gpt-6-luna` and no `twins_test_v2` on `I–L`), at a row-precision trade-off.
-- **Pre-registered confirmatory v2 (`test_v2`, unseen dialects I–L, frozen `jev.py`; `ADR-005`):** Both pre-registered aggregate hypotheses (`H_v2_1` vs `llm_only` and `H_v2_2` vs `hybrid_chunked_verified`) were **falsified**. The pre-registered arm `hybrid_jev_verified` trailed `llm_only` across all four dialects while remaining non-inferior to `hybrid_chunked_verified` at lower cost; in post-hoc per-dialect breakdown (`n = 12` per dialect), `I`, `J`, and `K` ran at lower System-2 cost while unseen decoy-pricing dialect `L` tripped deterministic arithmetic verification and escalated to System-2 (see [`ADR-005`](docs/decisions/ADR-005-confirmatory-v2-unseen-dialects.md) for single-author threats to validity).
+```json
+{
+  "run_id": "run_6deaa505cc2a1b31a4e7ac61c82fe75d",
+  "status": "succeeded",
+  "line_items": [{
+    "sku": { "value": "PMP-402", "evidence": [{"kind": "cell", "sheet": "Quote", "cell": "A4"}] },
+    "unit_price": { "value": "142.50", "evidence": [{"kind": "span", "doc_id": "revision-1.txt", "start": 48, "end": 86}] },
+    "lead_time_days": { "value": null, "abstain_reason": "AMBIGUOUS_SOURCE" }
+  }],
+  "cost": { "total_usd": "0.001427", "stages": [{"stage": "ingest"}, {"stage": "llm"}, {"stage": "verify"}] }
+}
+```
 
-## Provenance & Scope
+## Summary of Empirical Findings
 
-- **Synthetic-only primary corpus:** All primary packages (multi-sheet `.xlsx` schedules + `.txt`/`.md` commercial addenda) are generated deterministically from committed seeds and manifests; `tools/scan_confidentiality.py` + `tools/denylist.json` enforce a lightweight salted domain-scope filter (a hygiene guard, not a cryptographic secrecy mechanism) keeping fixtures free of out-of-scope vocabulary.
-- **Authentic history & offline auditability:** Full git history is preserved, including pre-registration seals preceding scanner/rule implementation (`v1`) and `test_v2` cassettes (`v2`), `37` logged v1 accesses in [`evals/results/sealed_access_log.jsonl`](evals/results/sealed_access_log.jsonl) plus `3` retroactively disclosed pre-logger live runs (`2` exploratory `ADR-004` runs and the initial `test_v2` pass before `V2_SEALED_SPLITS` was wired into `RunSpec.sealed` — all reconciled with exact cassette timestamps in [`evals/failure_analysis.md`](evals/failure_analysis.md)). Default CI and `make check` run **100% offline at `$0` API cost**, replaying every synthetic report's canonical metrics from committed cassettes (`verify-results`), checking both v1 and v2 pre-registration locks and git ancestry (`lock check`), and verifying README/docs/SVG drift (`report --check`).
-- **How this was built (AI assistance disclosure):** The human author owned the thesis, experimental design, pre-registered hypotheses, statistical protocol, failure diagnosis, and final reviews; coding agents assisted with implementation, refactoring, and verification sweeps. Internal agent instruction/planning files (`AGENTS.md`, `docs/BUILD_PLAN.md`) were retired prior to public release and remain intact in git history.
-- **Opt-in external validation (`ExtractBench q60_strict_clean`, `H5`):** Raw third-party PDFs and external cassettes are gitignored and never tracked (see [`THIRD_PARTY_DATA.md`](THIRD_PARTY_DATA.md)), so `H5` is not offline-reproducible from this repository alone.
+Primary headline metrics, confidence intervals, and p-values live in the CI drift-checked tables below (`python -m evals report --check`); root-cause diagnostics live in [`evals/failure_analysis.md`](evals/failure_analysis.md) and [`docs/decisions/`](docs/decisions/):
+
+- **Direct LLM beat the frozen hybrid pipeline (`0.93` vs `0.41` F1 at `4×` cost):** Deterministic rules overfit the `dev` dialects (`0.99` F1 on `dev` → `0.31` on held-out `test` → `0.00` on unseen `test_v2`). All five pre-registered v1 hypotheses (`H1–H5`) were **falsified** across both `gpt-6-luna` and `qwen3.8-flash` because whole-sheet escalation without proactive chunking caused truncation/schema collapse on large multi-sheet workbooks.
+- **Deterministic citation verification cut prompt-injection success sharply, but not to zero:** On adversarial twins (`216` planted payloads), verification reduced attack success rate from `34.7%` to `12.5%` (unframed) and from `16.7%` to `5.1%` (delimited), blocking `100%` of fabricated-row and value-override attacks (`H3a` confirmed) while `row_delete` omissions kept the upper CI bound above the `5%` target (`H3b` falsified).
+- **Post-freeze v2 ablations (`ADR-004`, `ADR-005`) diagnosed the collapse and tested generalization:** Adding 25-row chunking (`hybrid_chunked_verified`) recovered most of the v1 collapse (`0.90` F1 on `E–H`), and adding a calibrated non-generative System-1 classifier (`hybrid_jev_verified`) cut cost on familiar layouts (`0/216` exploratory ASR on `E–H` with `58/216` payloads reaching System-2 after a fix-and-rerecord cycle). On `48` fresh unseen workbooks (`test_v2`, dialects `I–L`), both pre-registered v2 aggregate hypotheses (`H_v2_1`, `H_v2_2`) were still **falsified** (`hybrid_jev_verified` trailed `llm_only` across all four dialects, and an unseen multi-price decoy layout triggered safe fallback to System-2 at `91.5%` of `llm_only` cost).
+
+## Scope, Reproducibility & Provenance
+
+- **Offline reproduction (`$0` API cost):** Primary procurement packages are generated deterministically from committed seeds and manifests; committed cassettes let `make demo` (~15 s) and `make check` (~10–13 min locally; ~6 min parallelized in CI) replay every synthetic report's canonical metrics offline (`verify-results`), validate v1/v2 pre-registration locks and git ancestry (`lock check`), and verify table/SVG drift (`report --check`).
+- **Opt-in external PDF benchmark (`ExtractBench q60_strict_clean`, `H5`):** Third-party PDFs and external cassettes are gitignored and never tracked (see [`THIRD_PARTY_DATA.md`](THIRD_PARTY_DATA.md)), so `H5` is not offline-reproducible from this repository alone.
+- **Development notes:** Built with AI coding-agent assistance under my specification, statistical design, failure analysis, and review; internal agent instruction and planning files were excluded from this public repository. `tools/scan_confidentiality.py` + `tools/denylist.json` provide a lightweight domain-scope filter for synthetic fixtures and the opt-in external screen.
 
 ## Architecture
 
@@ -218,7 +234,8 @@ docker run --rm -p 8000:8000 doc-extract-eval
 
 ## Verification & Documentation
 
-- **`make check`** runs all offline CI gates (`uv lock --check`, `ruff check`, `ruff format --check`, `mypy`, `pytest` with Hypothesis CI profile, import-boundary AST checks, domain/secret/external-hygiene scans, `dev`/`test`/`test_v2` manifest drift, README/`docs/results.md`/`ADR-005`/SVG drift, full offline `verify-results` reproduction, and v1+v2 pre-registration `lock check`).
+- **`make check-fast`** (~25 s offline) runs `uv lock --check`, `ruff`, `mypy --strict` (195 files), import-boundary AST checks, secret/external hygiene, README/SVG drift, v1+v2 `lock check`, and core API/stats/hardening tests.
+- **`make check`** (~10–13 min locally; ~6 min across 4 parallel CI jobs) adds the full Hypothesis CI test suite (876 tests), domain-scope scan, `dev`/`test`/`test_v2` manifest drift, and complete offline `verify-results` replay across all 12 committed cassettes.
 - [`docs/results.md`](docs/results.md) — complete drift-checked results ledger across all splits, repeats, and ablations.
 - [`evals/failure_analysis.md`](evals/failure_analysis.md) — root-cause diagnosis of `H1–H5`, `H_v2`, and the full sealed live-access reconciliation ledger.
 - [`docs/SPEC.md`](docs/SPEC.md) — system architecture, domain contracts, ingestion limits, and evaluation specification.

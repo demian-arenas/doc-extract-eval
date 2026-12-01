@@ -12,12 +12,13 @@ define run-check
 	@echo "==> $(1)"; $(2) || { echo "FAILED $(1). $(3)"; exit 1; }
 endef
 
-.PHONY: help setup check precommit lock lint format types test boundaries confidentiality secrets \
+.PHONY: help setup check check-fast precommit lock lint format types test boundaries confidentiality secrets \
 	external-hygiene synth-verify drift results prereg report demo data eval bench eval-live external
 
 help:
-	@echo "make setup   install the locked dev environment and the git pre-commit hook"
-	@echo "make check   every offline gate (what CI runs)"
+	@echo "make setup      install the locked dev environment and the git pre-commit hook"
+	@echo "make check-fast fast offline verification (~25s: lint, mypy, lock, drift, core tests)"
+	@echo "make check      full offline CI suite (~10-13 min local; replays all 12 cassettes)"
 	@echo "make precommit  the fast subset the pre-commit hook runs"
 	@echo "make data    regenerate the dev split (manifest, gold, and gitignored binaries)"
 	@echo "make report  re-render the README generated blocks from evals/results"
@@ -39,6 +40,10 @@ setup:
 check: lock lint format types test boundaries confidentiality secrets external-hygiene synth-verify \
 	drift results prereg
 	@echo "check: all gates passed"
+
+check-fast: lock lint format types boundaries secrets external-hygiene drift prereg
+	$(call run-check,core tests,$(RUN) pytest -q tests/unit/test_stats.py tests/unit/test_service_and_eval_hardening.py tests/integration/test_api.py,Run \`uv run pytest -x\` to inspect failures.)
+	@echo "check-fast: passed"
 
 precommit: lint format boundaries confidentiality secrets external-hygiene
 	@echo "precommit: fast checks passed"

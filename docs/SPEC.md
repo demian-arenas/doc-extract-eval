@@ -37,7 +37,7 @@ lines. Getting a correct final Bill of Materials raises four problems at once:
 | Procurement analyst consuming output | Which line items to accept as-is, and which abstained fields need review or a vendor query (every null carries a reason; every value carries evidence). |
 | Platform or ML engineer | Which arm and model to run at what budget: F1, USD per 100 packages, abstention load, and total cost of correctness on one frontier. |
 | Security reviewer | Whether vendor-supplied content can steer extraction: measured ASR by injection surface, framing, and verifier. |
-| Cold reader or auditor | Whether every published number is reproducible offline, from a clean commit, against a pre-registered test. |
+| Evaluation engineer | Whether every published number reproduces offline from committed cassettes against a pre-registered protocol. |
 
 Downstream, §10 summarizes the implementation milestones and exit gates.
 
@@ -809,7 +809,7 @@ from the environment, never logged, never written to cassettes, and never
 placed in exception messages. `.runs/` and `evals/results/scratch/` are
 gitignored.
 
-### 9. Guardrails and agent-experience checks
+### 9. Repository hygiene and CI checks
 
 Fast local checks (`make precommit`, `make demo`) run offline in `< 60 s`; the
 full `make check` suite (~9 min locally, parallelized across 4 CI jobs) runs

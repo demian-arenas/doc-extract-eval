@@ -227,6 +227,6 @@ None of the v2 changes below modified the frozen v1 contract or v1 cassettes:
    verification and escalated to System-2 (`91.5%` of `llm_only` cost, `73%` of total `hybrid_jev`
    spend). See `ADR-005` for single-author threats to validity.
 3. **Remaining open engineering frontier:** decoy-aware arithmetic reconciliation on multi-price
-   tables (`L`), a System-1 non-item row filter on Piece-1 recovered sheets to restore row
+   tables (`L`), a System-1 non-item row filter on System-1 recovered sheets to restore row
    precision (`0.923 -> ~0.99`), and format-tolerant numeric/date grounding for unanchored PDF
    schemas (`H5`).
