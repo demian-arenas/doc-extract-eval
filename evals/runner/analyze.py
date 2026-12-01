@@ -18,6 +18,7 @@ and requires the committed summary to match it byte for byte.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -562,7 +563,7 @@ def _contrast_json(contrast: Contrast) -> JsonValue:
     return cast(JsonValue, contrast.model_dump(mode="json"))
 
 
-def _v2_confirmatory(reports: Sequence[EvalReport]) -> dict[str, JsonValue] | None:
+def _v2_confirmatory(root: Path, reports: Sequence[EvalReport]) -> dict[str, JsonValue] | None:
     """Pre-registered H_v2_1 and H_v2_2 over `test_v2` (dialects I-L; ADR-005)."""
     arms: dict[str, Tables] = {}
     per_dialect_f1: dict[str, dict[str, str]] = {}
@@ -585,14 +586,25 @@ def _v2_confirmatory(reports: Sequence[EvalReport]) -> dict[str, JsonValue] | No
     needed = {"llm_only", "hybrid_chunked_verified", "hybrid_jev_verified"}
     if not (needed <= set(arms)):
         return None
+    v2_lock_path = root / lock.V2_LOCK
+    v2_thresholds: dict[str, tuple[Fraction, Fraction]] = {}
+    if v2_lock_path.is_file():
+        v2_data = json.loads(v2_lock_path.read_text(encoding="utf-8"))
+        for entry in v2_data.get("hypotheses", []):
+            v2_thresholds[str(entry["id"])] = (
+                Fraction(str(entry["delta_f1"])),
+                Fraction(str(entry["cost_ratio_max"])),
+            )
+    d1, c1 = v2_thresholds.get("H_v2_1", (DELTA_F1, Fraction(50, 100)))
+    d2, c2 = v2_thresholds.get("H_v2_2", (DELTA_F1, Fraction(60, 100)))
 
     def _eval_pair(
-        hid: str, a_name: str, b_name: str, cost_max: Fraction
+        hid: str, a_name: str, b_name: str, delta_f1: Fraction, cost_max: Fraction
     ) -> tuple[dict[str, JsonValue], Fraction]:
         ta, tb = arms[a_name], arms[b_name]
         ids = _paired(ta, tb)
         ci = _frontier_ci(ta, tb, cost_max)
-        f1_diffs = [_counts(ta[i]).f1 - _counts(tb[i]).f1 + DELTA_F1 for i in ids]
+        f1_diffs = [_counts(ta[i]).f1 - _counts(tb[i]).f1 + delta_f1 for i in ids]
         p_f1 = sign_flip_p(f1_diffs, alternative="greater")
         cost_diffs = [as_fraction(_usd(ta[i])) - cost_max * as_fraction(_usd(tb[i])) for i in ids]
         p_cost = sign_flip_p(cost_diffs, alternative="less")
@@ -608,10 +620,8 @@ def _v2_confirmatory(reports: Sequence[EvalReport]) -> dict[str, JsonValue] | No
         }
         return row, p_iut
 
-    h1_row, p1 = _eval_pair("H_v2_1", "hybrid_jev_verified", "llm_only", Fraction(50, 100))
-    h2_row, p2 = _eval_pair(
-        "H_v2_2", "hybrid_jev_verified", "hybrid_chunked_verified", Fraction(60, 100)
-    )
+    h1_row, p1 = _eval_pair("H_v2_1", "hybrid_jev_verified", "llm_only", d1, c1)
+    h2_row, p2 = _eval_pair("H_v2_2", "hybrid_jev_verified", "hybrid_chunked_verified", d2, c2)
     ranked = sorted([("H_v2_1", p1), ("H_v2_2", p2)], key=lambda item: item[1])
     holm_adj: dict[str, Fraction] = {}
     prev = Fraction(0)
@@ -706,7 +716,7 @@ def analysis(root: Path, reports: Sequence[EvalReport]) -> dict[str, JsonValue]:
         "threats_to_validity": threats_to_validity(root),
         "exploratory": EXPLORATORY,
     }
-    v2 = _v2_confirmatory(reports)
+    v2 = _v2_confirmatory(root, reports)
     if v2 is not None:
         out["v2_confirmatory"] = v2
     return out

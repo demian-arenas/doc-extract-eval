@@ -205,7 +205,7 @@ def build_test_v2(root: Path | None = None) -> SealedSplit:
 
 def generate_test_v2(root: Path, sealed_sha: str | None = None) -> SealedSplit:
     """Write `data/synthetic/manifests/test_v2.json` and gitignored binaries/gold (ADR-005)."""
-    split = build_test_v2()
+    split = build_test_v2(root)
     sha = dataset_manifest_sha(split.manifest)
     if sealed_sha is not None and sha != sealed_sha:
         raise ValueError(
@@ -219,7 +219,7 @@ def generate_test_v2(root: Path, sealed_sha: str | None = None) -> SealedSplit:
 
 def verify_test_v2(root: Path, sealed_sha: str | None = None) -> list[str]:
     """Regenerate `test_v2` in memory; every difference from its manifest is a drift line."""
-    split = build_test_v2()
+    split = build_test_v2(root)
     sha = dataset_manifest_sha(split.manifest)
     drift: list[str] = []
     manifest_path = root / TEST_V2_MANIFEST

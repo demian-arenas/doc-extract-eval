@@ -102,7 +102,11 @@ class RunStore:
             yield
 
     def get_or_create(
-        self, run_id: str, factory: Callable[[], ExtractionRun]
+        self,
+        run_id: str,
+        factory: Callable[[], ExtractionRun],
+        *,
+        should_persist: Callable[[ExtractionRun], bool] | None = None,
     ) -> tuple[ExtractionRun, bool]:
         """The stored run, or the factory's new run; True when this call created it."""
         stored = self.find(run_id)
@@ -115,7 +119,8 @@ class RunStore:
             run = factory()
             if run.run_id != run_id:
                 raise ValueError(f"the factory built {run.run_id}, not the requested run_id")
-            self.put(run)
+            if should_persist is None or should_persist(run):
+                self.put(run)
             return run, True
 
 

@@ -190,7 +190,7 @@ class RunSpec:
 
     @property
     def sealed(self) -> bool:
-        return self.split in SEALED_RUN_SPLITS
+        return self.split in SEALED_RUN_SPLITS or self.split in V2_SEALED_SPLITS
 
     @property
     def report_id(self) -> str:
@@ -854,17 +854,41 @@ def run_eval(
     )
     loaded = load_split(root, spec.split, spec.limit, spec.subset)
     cases, manifest_sha = loaded.cases, loaded.manifest_sha
-    if spec.sealed and not spec.exploratory:
-        _check_sealed(spec, root, loaded, provider_mode, access, reproducing=reproducing)
-    elif spec.split in V2_SEALED_SPLITS:
+    if spec.split in V2_SEALED_SPLITS:
         v2_problems = lock.check_v2_lock(root)
         if v2_problems:
             raise lock.SealedRunRefused("; ".join(v2_problems))
+        if access is not None:
+            arm_prompts: dict[str, str | None] = {
+                a: None if a == "deterministic" else prompt_sha(a) for a in spec.arms
+            }
+            arm_schemas: dict[str, str | None] = {
+                a: None if a == "deterministic" else schema_sha(a) for a in spec.arms
+            }
+            lock.log_v2_sealed_access(
+                root,
+                dataset_manifest_sha=manifest_sha,
+                hashes={
+                    "rules_sha": rules_sha(),
+                    "gate_config_sha": gate_config_sha(),
+                    "prompt_sha": _lineup(arm_prompts),
+                    "schema_sha": _lineup(arm_schemas),
+                    "scorer_version": SCORER_VERSION,
+                },
+                reason=access.reason,
+                writer=access.writer,
+                details={
+                    **_access_details(spec, provider_mode),
+                    "systemone_model": spec.systemone_model,
+                },
+            )
+    elif spec.sealed and not spec.exploratory:
+        _check_sealed(spec, root, loaded, provider_mode, access, reproducing=reproducing)
     elif spec.sealed and spec.exploratory and access is not None:
-        arm_prompts: dict[str, str | None] = {
+        exp_prompts: dict[str, str | None] = {
             a: None if a == "deterministic" else prompt_sha(a) for a in spec.arms
         }
-        arm_schemas: dict[str, str | None] = {
+        exp_schemas: dict[str, str | None] = {
             a: None if a == "deterministic" else schema_sha(a) for a in spec.arms
         }
         lock.log_exploratory_sealed_access(
@@ -874,8 +898,8 @@ def run_eval(
             hashes={
                 "rules_sha": rules_sha(),
                 "gate_config_sha": gate_config_sha(),
-                "prompt_sha": _lineup(arm_prompts),
-                "schema_sha": _lineup(arm_schemas),
+                "prompt_sha": _lineup(exp_prompts),
+                "schema_sha": _lineup(exp_schemas),
                 "scorer_version": SCORER_VERSION,
             },
             reason=access.reason,

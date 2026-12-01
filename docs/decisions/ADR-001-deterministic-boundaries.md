@@ -24,6 +24,13 @@ Headline results come exclusively from `evals/results/`.
 `python-calamine` and `openpyxl(read_only=True)` only as named benchmark
 baselines.
 
+**Implementation note (hardened after Phase 2):** To defeat central-directory
+spoofing, zip bombs, and DTD/encoding attacks without relying on `zipfile.ZipFile`
+internals, the shipped scanner in `src/doc_extract_eval/ingestion/` parses the
+ZIP central directory directly (including ZIP64), inflates streams with
+`zlib.decompressobj(-15)` under live byte/ratio/CRC checks, and parses XML with
+`xml.etree.ElementTree.XMLPullParser` after blocking DTD/ENTITY and UTF-16/32.
+
 **Honest concession.** The scanner is slower. S4 measured `python-calamine`
 4–7× faster (167 ms vs 662 ms on a 100×-padded workbook; 2.87 s vs 20.1 s at
 10M value-dense cells). We never claim faster ingestion.

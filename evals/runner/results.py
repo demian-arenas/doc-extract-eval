@@ -30,7 +30,7 @@ Reproducer = Callable[[EvalReport, Path], Metrics]
 # Re-derives the summary's (inputs, analysis) from the committed reports, canonical JSON.
 Summarizer = Callable[[Path, Sequence[EvalReport]], bytes]
 SUMMARY_NAME = "confirmatory-summary.json"
-ANALYZED_SPLITS = frozenset({"test", "twins_test", "test_redraw", "external_q60"})
+ANALYZED_SPLITS = frozenset({"test", "twins_test", "test_redraw", "test_v2", "external_q60"})
 
 
 class DirtyTreeError(RuntimeError):

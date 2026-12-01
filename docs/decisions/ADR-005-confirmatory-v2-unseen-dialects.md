@@ -62,11 +62,17 @@ unverified vs verified (`hybrid_jev` vs `hybrid_jev_verified`) precision/recall 
 
 ## Confirmatory execution & results
 
-Single clean confirmatory pass recorded on 2026-12-01 UTC (`854` total calls across `gpt-6-luna`
-and `typesafe/jev-1.14`, `0` HTTP errors, `$1.22` total spend) with `src/doc_extract_eval/extraction/jev.py`
-untouched at frozen SHA-256 `a08e2fa230befeefd8ebade6e67fc1c3485e914a17dc120eb15bf04647d10fb1`.
-Every figure below is reproduced offline from the committed `test_v2` cassettes in
-`evals/cassettes/synthetic/` and tracked in `evals/results/test_v2__*.json`.
+Recorded on 2026-12-01 UTC (`2026-12-01T03:12:12Z`–`03:25:40Z`, strictly after seal commit `1ef4e9a`
+at `03:10:28Z`; `852` unique cassette records / `929` total rows across the three split cassettes for
+`gpt-6-luna` and `typesafe/jev-1.14`, `0` HTTP errors, `$1.22` total spend) with
+`src/doc_extract_eval/extraction/jev.py` untouched at frozen SHA-256
+`a08e2fa230befeefd8ebade6e67fc1c3485e914a17dc120eb15bf04647d10fb1`.
+*Auditability disclosure:* at recording time, `V2_SEALED_SPLITS` was excluded from `RunSpec.sealed`,
+so this initial live pass did not append to `evals/results/sealed_access_log.jsonl` (see
+`evals/failure_analysis.md` §5 for the cassette-timestamp reconciliation). `evals/runner/run.py` and
+`evals/runner/lock.py` now include `test_v2` in `RunSpec.sealed` and enforce seal-before-cassettes
+git ancestry in `lock check`. Every figure below is reproduced offline from the committed `test_v2`
+cassettes in `evals/cassettes/synthetic/` and tracked in `evals/results/test_v2__*.json`.
 
 ### 1. Aggregate arm comparison (`test_v2`, 48 packages, dialects I–L)
 
@@ -99,12 +105,26 @@ Every figure below is reproduced offline from the committed `test_v2` cassettes 
 <!-- generated:end v2-hypotheses -->
 
 **Takeaway:** Both pre-registered aggregate hypotheses (`H_v2_1` and `H_v2_2`) are **falsified** on
-`test_v2`. In post-hoc per-dialect analysis, untouched `jev.py` generalized zero-shot on transposed
-(`I`), two-row merged (`J`), and German/EUR/`H87` (`K`) workbooks against a `0.000` deterministic
-baseline (`hybrid_jev_verified` F1 `0.905–0.946` at `20–37%` of `llm_only`'s cost) and remained
-non-inferior to `hybrid_chunked_verified` (`+1.10 pp`, 95% CI `[+0.01, +2.41]`) at `38.6%` lower
-cost. On unseen decoy dialect `L` (where `Gross Ext = qty * Gross Price != qty * Net Price`),
-deterministic arithmetic verification safely rejected the header mapping and escalated `L`'s 50–80
-row sheets to System-2 (`91.5%` of `llm_only` cost, `73%` of total `hybrid_jev` spend), pushing
-aggregate cost above the pre-registered `50%` / `60%` caps. Strict post-normalization verification
-and Piece-1 row-precision drag also persisted from `E–H`.
+`test_v2`. The pre-registered arm `hybrid_jev_verified` trailed `llm_only` in F1 on all four unseen
+dialects (`-0.85` to `-1.50 pp` on `I–K`, `-8.90 pp` on `L`), while staying non-inferior to
+`hybrid_chunked_verified` (`+1.10 pp`, 95% CI `[+0.01, +2.41]`) at `61.4%` of its cost (missing the
+`< 60%` upper-bound threshold). In post-hoc per-dialect breakdown (`n = 12` packages per dialect,
+unadjusted), `hybrid_jev_verified` cost `20–37%` of `llm_only` on `I`, `J`, and `K` while unseen
+decoy dialect `L` (where `Gross Ext = qty * Gross Price != qty * Net Price`) tripped deterministic
+arithmetic verification and escalated `L`'s 50–80 row sheets to System-2 (`91.5%` of `llm_only`
+cost, `73%` of total `hybrid_jev` spend, `-8.90 pp` F1 vs `llm_only`). Strict post-normalization
+verification and Piece-1 row-precision drag also persisted from `E–H`.
+
+## Threats to validity
+
+- **Single-author designer knowledge:** Although `jev.py` was frozen before `test_v2` was generated
+  (enforced by SHA-256 and git ancestry in `lock check`), the same author who wrote `jev.py` designed
+  dialects `I–L`. That rules out tuning `jev.py` on `test_v2` outputs, but does not rule out
+  unconsciously choosing unseen layouts compatible with `jev.py`'s column-role grammar.
+- **Small dialect sample (`4` dialects):** Package-cluster bootstrap CIs capture package variance
+  within `I–L`, not variance over the space of real-world spreadsheet formats.
+- **No `test_v2` injection twins:** `ADR-005` evaluated extraction accuracy and cost on `test_v2`;
+  prompt-injection ASR for `hybrid_jev` was measured only exploratorily on `twins_test` (`E–H`).
+- **Pre-logger live pass:** Because `V2_SEALED_SPLITS` was not wired into `sealed_access_log.jsonl`
+  until after recording, external verification of the live pass rests on git ancestry (`1ef4e9a` ->
+  `50c1f07`) and cassette timestamps (`2026-12-01T03:12:12Z`–`03:25:40Z`), not on a pre-run log row.

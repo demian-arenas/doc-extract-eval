@@ -39,6 +39,7 @@ from .service import (
     RequestInvalidError,
     RequestTimeoutError,
     RequestTooLargeError,
+    is_transient_partial,
 )
 from .settings import ARMS, Settings
 
@@ -91,7 +92,7 @@ async def _form(request: Request, limit: int) -> FormData:
     length = request.headers.get("content-length", "")
     if length.isdigit() and int(length) > limit:
         raise RequestTooLargeError(limit)
-    if not request.headers.get("content-type", "").startswith("multipart/form-data"):
+    if not request.headers.get("content-type", "").lower().startswith("multipart/form-data"):
         raise RequestInvalidError("send multipart/form-data with a files field")
     capped = Request(request.scope, _capped(request.receive, limit))
     return await capped.form(max_files=MAX_FILES, max_fields=MAX_FIELDS)
@@ -206,6 +207,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
+        service.close()
         if owned:
             provider.shutdown()
 
@@ -245,7 +247,7 @@ def create_app(
                     )
             finally:
                 await form.close()
-        headers = {"Location": f"/v1/extractions/{run.run_id}"}
+        headers = {} if is_transient_partial(run) else {"Location": f"/v1/extractions/{run.run_id}"}
         return Response(
             run.model_dump_json(),
             status_code=201 if created else 200,

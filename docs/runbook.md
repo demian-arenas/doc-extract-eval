@@ -92,15 +92,21 @@ is an addendum, and exactly one other file must be the workbook.
 
 A repeat of a semantically identical request (the same bytes, uploads in any
 order, the same arm and budget) returns `200` with the stored run instead of
-`201`. Run identity (SPEC §7.3) covers the package, arm, provider mode, model,
-framing, hidden rendering, budget, limits, pricing, and the rules, gate,
-prompt, and schema hashes. It does not cover `LLM_MAX_OUTPUT_TOKENS` or
-`LLM_REASONING_EFFORT`: after changing either, delete `RUNS_DIR`, or the API
-keeps returning runs made with the old values.
+`201`. Runs degraded by transient provider or budget failures (`status="partial"`
+with `provider_error` or `budget_exceeded`) are returned to the caller without
+being permanently cached in `RUNS_DIR`, so retrying after provider recovery
+executes cleanly. Run identity (SPEC §7.3) covers the package, arm, provider
+mode, model, framing, hidden rendering, budget, limits (including
+`INGESTION_MAX_CELLS`, default `200000` for materialized `DocumentIR` vs
+`1000000` for streaming cell scan), pricing, and the rules, gate, prompt, and
+schema hashes. It does not cover wire-level provider knobs
+(`LLM_MAX_OUTPUT_TOKENS`, `LLM_REASONING_EFFORT`, `LLM_REASONING_FORMAT`, or
+`LLM_PROVIDER_MODEL`): after changing any of those four, clear or rotate
+`RUNS_DIR`, or the API will keep returning runs created with the old values.
 
 ## Sealed evaluation
 
-Sealed runs (`--split test`, `twins_test`, or `test_redraw`) follow ADR-003:
+Sealed runs (`--split test`, `twins_test`, `test_redraw`, or `test_v2`) follow ADR-003 / ADR-005:
 
 ```bash
 uv run python -m evals lock hashes            # the values `lock freeze` records

@@ -125,6 +125,10 @@ def _frontier(root: Path) -> None:
     else:
         print(f"demo: matches the committed result {spec.report_id}")
     print(f"demo: recorded LLM cost {replayed.stamp.cost_usd} USD, replayed at $0 now")
+    print(
+        "demo: note — dev (dialects A–D) is in-distribution for the deterministic rules "
+        "(held-out deterministic F1 drops to 0.31 on test and 0.00 on test_v2)"
+    )
 
 
 def run_demo(root: Path) -> int:

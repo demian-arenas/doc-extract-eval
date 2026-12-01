@@ -124,6 +124,14 @@ def package_ref(ir: DocumentIR) -> PackageRef:
     return PackageRef(package_id=ir.package_id, documents=refs, semantic_sha256=ir.semantic_sha256)
 
 
+def is_transient_partial(run: ExtractionRun) -> bool:
+    """True when ``run`` is partial due to transient provider/budget failures (do not cache)."""
+    return run.status == "partial" and any(
+        unit.outcome in {"provider_error", "budget_exceeded"}
+        for unit in run.result.escalation_units
+    )
+
+
 def _local_stage(stage: str, latency_ms: int) -> StageCost:
     return StageCost.model_validate(
         {
@@ -178,11 +186,16 @@ class ExtractionService:
         self._capabilities_lock = threading.Lock()
         self._cached_capabilities: ProviderCapabilities | None = None
         self._transport: httpx.BaseTransport | None = None
+        self._owned_transport: httpx.BaseTransport | None = None
         if settings.provider_mode == "replay":
             assert self._cassette is not None
             self._transport = ReplayTransport(self._cassette)
         elif settings.provider_mode == "live":
-            live = transport or httpx.HTTPTransport()
+            if transport is None:
+                live: httpx.BaseTransport = httpx.HTTPTransport()
+                self._owned_transport = live
+            else:
+                live = transport
             if self._cassette is not None:
                 assert settings.cassette_path is not None
                 assert settings.pricing is not None
@@ -190,6 +203,12 @@ class ExtractionService:
                     live, self._cassette, settings.pricing, persist_to=settings.cassette_path
                 )
             self._transport = _Shared(live, serialize=self._cassette is not None)
+
+    def close(self) -> None:
+        """Close the HTTP connection pool owned by this service, if any."""
+        if self._owned_transport is not None:
+            self._owned_transport.close()
+            self._owned_transport = None
 
     def config(self, options: Options) -> RunConfig:
         """The run's full config; the deterministic arm needs no model, so it runs offline."""
@@ -244,7 +263,11 @@ class ExtractionService:
                 if self._store is None:
                     run, created = build(), True
                 else:
-                    run, created = self._store.get_or_create(run_id, build)
+                    # Do not permanently cache runs degraded by transient provider or budget
+                    # failures: retrying after provider recovery should execute cleanly.
+                    run, created = self._store.get_or_create(
+                        run_id, build, should_persist=lambda r: not is_transient_partial(r)
+                    )
             except Exception as error:
                 log.warning(
                     "extraction failed",

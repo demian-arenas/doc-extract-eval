@@ -165,21 +165,33 @@ Scored by official `llama-extract-bench==1.0.0` across all 60 documents:
    `confirmatory-summary.json`. M3 completed `ExtractBench q60_strict_clean` cleanly (`F1 = 0.5862`,
    `$0.95`).
 
-### Complete Live Sealed-Access Reconciliation (`evals/results/sealed_access_log.jsonl`)
+### Complete Live Sealed-Access Reconciliation
 
-Every live access to a v1 sealed split (`test`, `twins_test`, `test_redraw`) is reconciled below:
+#### Logged live accesses in `evals/results/sealed_access_log.jsonl` (17 live rows of 37 total; remaining 20 rows are tracked replays)
 
-| Timestamp (UTC) | Split | Model | Reason | Outcome / Disposition |
+Every live row in `evals/results/sealed_access_log.jsonl` matches its exact UTC timestamp and `reason` below:
+
+| Line(s) | Timestamp (UTC) | Split | Model | Reason | Outcome / Disposition |
+|---:|---|---|---|---|---|
+| 1–2 | `2026-11-30T02:05:05Z`, `02:40:37Z` | `test` | `gpt-6-luna` | `confirmatory: test-all-arms`, `m1-test` | Two-part resumable recording into `test__gpt-6-luna.jsonl.gz` (72/72 complete; committed). |
+| 3–4 | `2026-11-30T03:04:50Z`, `03:20:19Z` | `test` (`repeats`) | `gpt-6-luna` | `confirmatory: m1-test-r1`, `m1-test-r2` | `k = 3` nondeterminism subset (12 pkgs × 2 extra repeats; committed). |
+| 5 | `2026-11-30T03:35:24Z` | `test_redraw` | `gpt-6-luna` | `confirmatory: m1-redraw` | Fresh-seed redraw (20 pkgs; committed). |
+| 6–9 | `2026-11-30T03:49:22Z`, `04:17:22Z`, `04:47:05Z`, `04:54:31Z` | `twins_test` (4 cells) | `gpt-6-luna` | `confirmatory: m1-twins-{none-inline,delimited-inline,delimited-quarantined,delimited-omit}` | 4 factorial/rendering cells; all committed. |
+| 10 | `2026-11-30T05:02:24Z` | `test` | `qwen3.8-flash` | `confirmatory: m2-test` | Halted at `$2.50` cap (`96.3%` reasoning-token runaway on OpenRouter); partial cassette discarded. |
+| 11 | `2026-11-30T16:05:03Z` | `test` | `gemini-3.1-flash-lite` | `confirmatory: m3-test` | Halted at `$4.17` remaining sealed cap (`210` HTTP-200 calls); incomplete cassette discarded (`H4b = not_run`). |
+| 21 | `2026-11-30T20:43:11Z` | `test` | `gpt-6-luna` | `exploratory-v2-chunked-ablation` | Exploratory `hybrid_chunked` ablation (72/72 complete; committed). |
+| 22, 32 | `2026-11-30T21:21:49Z`, `23:48:15Z` | `twins_test` (`inline`) | `gpt-6-luna` + `jev-1.14` | `exploratory-v2-twins-inline`, `...-fix` | Pass 1 missed multi-chunk hidden-row inline rendering in `render_rows_jev`; fixed and re-recorded in Pass 2 (`0/216` ASR, `58/216` exposed to S2; committed; see ADR-004). |
+| 34–36 | `2026-12-01T01:26:12Z`, `01:45:58Z`, `02:55:40Z` | `test` | `qwen3.8-flash` | `confirmatory-h4-qwen-openrouter-no-reasoning{,-parallel,-complete}` | Three-step resumable recording (`reasoning_format="openrouter"`, `effort="none"`) into `test__qwen3.8-flash.jsonl.gz` (reusing cached calls: `14` → `1,085` → 72/72 complete; committed). |
+
+#### Retroactively disclosed unlogged live sealed accesses (cassette-timestamp reconciled)
+
+Three live sealed recordings ran before their respective split/mode was wired into `sealed_access_log.jsonl` (both code paths are now wired so every subsequent exploratory v1 and confirmatory `test_v2` run logs automatically):
+
+| Cassette timestamps (UTC) | Split | Model | Scope / Calls | Reason omitted from JSONL & disposition |
 |---|---|---|---|---|
-| `2026-11-30T02:05Z`, `02:40Z` | `test` | `gpt-6-luna` | `test-all-arms`, `m1-test` | Two-part resumable recording into `test__gpt-6-luna.jsonl.gz` (72/72 complete; committed). |
-| `2026-11-30T03:07Z`, `03:20Z` | `test` (repeats) | `gpt-6-luna` | `m1-repeats-r1`, `r2` | `k = 3` nondeterminism subset (12 pkgs × 2 extra repeats; committed). |
-| `2026-11-30T03:34Z` | `test_redraw` | `gpt-6-luna` | `m1-test-redraw` | Fresh-seed redraw (20 pkgs; committed). |
-| `2026-11-30T04:01Z`–`04:55Z` | `twins_test` (4 cells) | `gpt-6-luna` | `m1-twins-*` | 4 factorial/rendering cells (`none/delimited` × `inline/quarantined/omit`; committed). |
-| `2026-11-30T05:02Z` | `test` | `qwen3.8-flash` | `m2-test` | Halted at `$2.50` cap (`96.3%` reasoning-token runaway on OpenRouter); partial cassette discarded. |
-| `2026-11-30T16:05Z` | `test` | `gemini-3.1-flash-lite` | `m3-test` | Halted at `$4.17` remaining sealed cap (`210` HTTP-200 calls); incomplete cassette discarded (`H4b = not_run`). |
-| `2026-11-30T21:08Z` | `test` | `gpt-6-luna` | `exploratory-v2-chunked` | Exploratory `hybrid_chunked` ablation (72/72 complete; committed). |
-| `2026-11-30T21:21Z`, `23:48Z` | `twins_test` (`inline`) | `gpt-6-luna` + `jev-1.14` | `exploratory-v2-twins-inline`, `...-fix` | Pass 1 missed multi-chunk hidden-row inline rendering in `render_rows_jev`; fixed and re-recorded in Pass 2 (`0/216` ASR; committed; see ADR-004). |
-| `2026-12-01T01:26Z`, `01:45Z`, `02:55Z` | `test` | `qwen3.8-flash` | `confirmatory-h4-qwen-...` | Three-step resumable recording (`reasoning_format="openrouter"`, `effort="none"`) into `test__qwen3.8-flash.jsonl.gz` (reusing cached calls: `14` → `1,085` → 72/72 complete; committed). |
+| `2026-11-30T17:54Z`–`18:05Z` | `test` | `gpt-6-luna` + `jev-1.14` | Exploratory `hybrid_jev` (`806` live calls in `test__gpt-6-luna__s1-jev-1.14.jsonl.gz`) | Recorded before `log_exploratory_sealed_access` was wired (disclosed in ADR-004); committed. |
+| `2026-11-30T18:06Z`–`18:19Z` | `twins_test` (`omit`) | `gpt-6-luna` + `jev-1.14` | Exploratory `hybrid_jev` (`847` live calls in `twins_test__gpt-6-luna__s1-jev-1.14.jsonl.gz`) | Recorded before `log_exploratory_sealed_access` was wired (disclosed in ADR-004); committed. |
+| `2026-12-01T03:12:12Z`–`03:25:40Z` | `test_v2` | `gpt-6-luna` + `jev-1.14` | Confirmatory v2 (`852` unique cassette records / `929` rows across the 3 `test_v2__*.jsonl.gz` files, strictly after seal commit `1ef4e9a` at `03:10:28Z`) | `V2_SEALED_SPLITS` was excluded from `RunSpec.sealed` at recording time (now fixed in `evals/runner/run.py` + `lock.py`); committed and verified by `lock check` git-ancestry ordering. |
 
 ---
 
@@ -191,17 +203,20 @@ None of the v2 changes below modified the frozen v1 contract or v1 cassettes:
    Isolating proactive 25-row chunking (`hybrid_chunked_verified`) recovers `0.9014` F1 at
    `$1.5331 / 100` (`82.9%` of `llm_only`); adding System-1 routing (`typesafe/jev-1.14`,
    `hybrid_jev_verified`) reaches `0.9296` F1 (`0.9408` unverified) at `$0.5267 / 100` (`28.5%` of
-   `llm_only`, `0` schema failures) and `0/216` ASR on `twins_test`, at a row-precision trade-off
-   (`0.947` vs `0.978` verified).
+   `llm_only`, `0` schema failures) and `0/216` ASR on `twins_test` (`58/216`, `26.9%` of payloads
+   reached System-2 `gpt-6-luna`; tuned post-hoc on `E–H` with a fix-and-rerecord cycle on
+   `delimited+inline`), at a row-precision trade-off (`0.947` vs `0.978` verified).
 2. **Confirmatory v2 on fresh unseen dialects I–L ([`ADR-005`](../docs/decisions/ADR-005-confirmatory-v2-unseen-dialects.md)):**
-   With `src/doc_extract_eval/extraction/jev.py` frozen untouched, a single pre-registered pass on
-   48 unseen packages (`I` transposed GBP/CHF, `J` 2-row merged CAD, `K` German/EUR/`H87`, `L`
-   multi-sheet decoy Gross/Net) confirmed zero-shot generalization on `I`, `J`, `K` (`20–37%` of
-   `llm_only` cost; `0.9415–0.9770` unverified F1 vs `0.9203–0.9568` for `llm_only`) and
-   significantly beat `hybrid_chunked_verified` (`+1.10 pp` F1, 95% CI `[+0.01, +2.41]`, `-38.6%`
-   cost), while honestly falsifying aggregate `H_v2_1` (`-4.17 pp`, `57.3%` cost) and `H_v2_2`
-   (`61.4%` cost vs `< 60%`) because unseen decoy dialect `L` tripped deterministic arithmetic
-   verification and safely fell back to System-2 escalation (`91.5%` of `llm_only` cost).
+   With `src/doc_extract_eval/extraction/jev.py` frozen untouched, the pre-registered `test_v2` run
+   on 48 unseen packages (`I` transposed GBP/CHF, `J` 2-row merged CAD, `K` German/EUR/`H87`, `L`
+   multi-sheet decoy Gross/Net) **falsified** both aggregate hypotheses: `H_v2_1` (`-4.17 pp` F1,
+   95% CI `[-6.82, -1.40]`; `57.3%` cost vs `< 50%`) and `H_v2_2` (`+1.10 pp` F1 vs
+   `hybrid_chunked_verified`, 95% CI `[+0.01, +2.41]`; `61.4%` cost vs `< 60%`). Pre-registered
+   `hybrid_jev_verified` trailed `llm_only` on all four dialects (`-0.85` to `-1.50 pp` on `I–K`,
+   `-8.90 pp` on `L`). In post-hoc descriptive breakdown (`n = 12` per dialect), `I–K` ran at
+   `20–37%` of `llm_only`'s cost, whereas unseen decoy dialect `L` tripped deterministic arithmetic
+   verification and escalated to System-2 (`91.5%` of `llm_only` cost, `73%` of total `hybrid_jev`
+   spend). See `ADR-005` for single-author threats to validity.
 3. **Remaining open engineering frontier:** decoy-aware arithmetic reconciliation on multi-price
    tables (`L`), a System-1 non-item row filter on Piece-1 recovered sheets to restore row
    precision (`0.923 -> ~0.99`), and format-tolerant numeric/date grounding for unanchored PDF

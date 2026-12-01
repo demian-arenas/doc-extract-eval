@@ -83,7 +83,7 @@ ingestion benchmark is regenerated bit-exactly in CI.
 - [x] CI re-runs every committed result stamped `reproducible_offline: true` (every `deterministic` and `replay` synthetic result) and reproduces byte-identical `metrics` sections.
 - [x] `evals/preregistration.lock.json` has a non-`TBD` `sealed_test_manifest_sha` in a commit that precedes the first commit adding scanner code under `src/doc_extract_eval/ingestion/` or rule code under `src/doc_extract_eval/extraction/deterministic/`. Regenerating the test split reproduces that hash.
 - [x] The dev pilot is recorded before sealing, with M1 selected per ADR-003, priced in `evals/pricing.toml`, and run under the owner-approved dev spend cap: `llm_only` dev F1 is in [0.80, 0.97], N_final is computed per ADR-003, and `OTHER_WRONG_VALUE` is ≤ 20% of wrong-value outcomes.
-- [x] The sealed evaluation reports, per ADR-003, all primary arms on M1 (`gpt-6-luna`) and M2 (`qwen3.8-flash`), the H3 factorial and rendering ablation on adversarial twins, k = 3 repeats, and `test_redraw`. All five primary hypotheses H1–H5 are evaluated and logged in `sealed_access_log.jsonl`. (Secondary H4b on M3 `gemini-3.1-flash-lite` was started live on `test` at `2026-11-30T16:05:03Z` and halted cleanly at the remaining sealed spend cap after 210 HTTP-200 calls with partial cassette discarded; see `evals/failure_analysis.md` §5; M3 completed ExtractBench `q60_strict_clean`.)
+- [x] The sealed evaluation reports, per ADR-003, all primary arms on M1 (`gpt-6-luna`) and M2 (`qwen3.8-flash`), the H3 factorial and rendering ablation on adversarial twins, k = 3 repeats, and `test_redraw`. All five primary hypotheses H1–H5 are evaluated (synthetic H1–H4 logged in `sealed_access_log.jsonl`; external H5 tracked in `evals/results/external_q60__*.json`). (Secondary H4b on M3 `gemini-3.1-flash-lite` was started live on `test` at `2026-11-30T16:05:03Z` and halted cleanly at the remaining sealed spend cap after 210 HTTP-200 calls with partial cassette discarded; see `evals/failure_analysis.md` §5; M3 completed ExtractBench `q60_strict_clean`.)
 - [x] The external track fetches ExtractBench `q60_strict_clean` at its pinned revision with every SHA-256 verified. The screen re-runs with zero hits, the manifest SHA-256 equals `7129342f39426712f82a9e534ad19ca5b70ed3b89d721cd49a3f12d2e7e34b64`, and scoring uses official `llama-extract-bench==1.0.0`. No external content or external cassette is tracked by git.
 - [x] README and `docs/results.md` metrics appear only inside generated blocks and pass the drift check. The ingestion section states that `python-calamine` is faster.
 - [x] The domain/confidentiality scanner reports zero hits over tracked files, the generated synthetic corpus, and decompressed cassettes.
@@ -743,7 +743,7 @@ table renders from this file and states the speed ranking honestly.
 
 | Endpoint | Behavior |
 |---|---|
-| `POST /v1/extractions` | `multipart/form-data` with `files` (exactly one `.xlsx` and 0–20 `.txt`/`.md`), optional `arm` (default `hybrid_verified`), and optional `budget_usd` (≤ server `MAX_USD_PER_RUN`). Returns `201 Created` with `Location` and the `ExtractionRun` body, including `cost`, or `200 OK` with the stored run if `run_id` exists. |
+| `POST /v1/extractions` | `multipart/form-data` with `files` (exactly one `.xlsx` and 0–20 `.txt`/`.md`), optional `arm` (default `llm_only_verified`), and optional `budget_usd` (≤ server `MAX_USD_PER_RUN`). Returns `201 Created` with `Location` and the `ExtractionRun` body, including `cost`, or `200 OK` with the stored run if `run_id` exists (runs degraded by transient `provider_error` / `budget_exceeded` are returned without caching). |
 | `GET /v1/extractions/{run_id}` | `200` with the stored run; `404 run.not_found` (including a malformed ID). |
 | `GET /healthz` | `200 {"status": "ok", "version": …, "provider_mode": …}`. No external calls. |
 
@@ -811,9 +811,12 @@ gitignored.
 
 ### 9. Guardrails and agent-experience checks
 
-Every check runs alone, offline, in < 60 s, and prints the exact command that
-fixes or explains a failure. `make setup` installs a git pre-commit hook
-(`git config core.hooksPath tools/git-hooks`) that runs the fast subset.
+Fast local checks (`make precommit`, `make demo`) run offline in `< 60 s`; the
+full `make check` suite (~9 min locally, parallelized across 4 CI jobs) runs
+every offline gate including Hypothesis CI profiles and full results replay,
+printing the exact command that fixes or explains any failure. `make setup`
+installs a git pre-commit hook (`git config core.hooksPath tools/git-hooks`)
+that runs the fast staged-file subset.
 
 | Check | Contract |
 |---|---|
@@ -906,14 +909,3 @@ the access log, and the lock file. Nothing is accepted on prose alone.
 - A separate `/cost` endpoint, SQLite or `Idempotency-Key` handling, async job queues, multi-tenant authentication, web UI dashboards, streaming responses, and span noise filtering.
 - Fine-tuning; claims of ingestion speed over `python-calamine`.
 - Shared code packages with other repositories; redistributing third-party datasets; committing external content or external-run cassettes.
-
-## Open blockers
-
-`None`. These deferred decisions do not block Phases 0–4, and each has a fixed
-resolution point:
-
-- **N_final and recalibration acceptance:** resolved by the Phase 1 dev pilot, per ADR-003.
-- **`sealed_test_manifest_sha`:** committed at the end of Phase 1.
-- **`header_confidence_floor`:** calibrated on dev in Phase 3 and recorded in `gate_config`.
-- **M1, its price entry, and the dev live spend cap:** set by capability probe, the ADR-003 selection rule, and owner approval in Phase 1e, before the pilot.
-- **M2 and M3, their price entries, and the sealed and external live spend cap:** set the same way at the start of Phase 5, then recorded in `evals/pricing.toml` and the lock.

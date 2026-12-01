@@ -34,6 +34,9 @@ ARMS: Final[tuple[Arm, ...]] = (
 DEFAULT_MAX_USD_PER_RUN: Final = Decimal("0.25")
 DEFAULT_MAX_CONCURRENT_EXTRACTIONS: Final = 4
 DEFAULT_UPLOAD_READ_TIMEOUT_S: Final = 15.0
+# Service endpoints materialize full DocumentIR (~2.0 KiB/cell in 100k-ingest); cap below the
+# 1M streaming-scan limit so MAX_CONCURRENT_EXTRACTIONS concurrent uploads stay bounded in RAM.
+DEFAULT_SERVICE_MAX_CELLS: Final = 200_000
 PRICE_VARIABLES: Final = (
     "LLM_INPUT_COST_PER_1M",
     "LLM_CACHED_INPUT_COST_PER_1M",
@@ -85,7 +88,9 @@ class Settings:
     log_level: str = "INFO"
     max_concurrent_extractions: int = DEFAULT_MAX_CONCURRENT_EXTRACTIONS
     upload_read_timeout_s: float = DEFAULT_UPLOAD_READ_TIMEOUT_S
-    limits: IngestionLimits = field(default_factory=IngestionLimits)
+    limits: IngestionLimits = field(
+        default_factory=lambda: IngestionLimits(max_cells=DEFAULT_SERVICE_MAX_CELLS)
+    )
 
     def __post_init__(self) -> None:
         if self.provider_mode not in get_args(ProviderMode):
@@ -147,6 +152,10 @@ class Settings:
                 ) from None
         cap = _optional(env, "MAX_USD_PER_RUN")
         cassette = _optional(env, "CASSETTE_PATH")
+        max_cells_raw = _optional(env, "INGESTION_MAX_CELLS")
+        if max_cells_raw is not None and (not max_cells_raw.isdigit() or int(max_cells_raw) < 1):
+            raise ConfigError("INGESTION_MAX_CELLS must be a positive integer")
+        max_cells = DEFAULT_SERVICE_MAX_CELLS if max_cells_raw is None else int(max_cells_raw)
         return cls(
             provider_mode=cast(ProviderMode, _optional(env, "PROVIDER_MODE") or "deterministic"),
             cassette_path=None if cassette is None else Path(cassette),
@@ -172,6 +181,7 @@ class Settings:
                 DEFAULT_MAX_CONCURRENT_EXTRACTIONS if conc is None else int(conc)
             ),
             upload_read_timeout_s=upload_timeout,
+            limits=IngestionLimits(max_cells=max_cells),
         )
 
     @property

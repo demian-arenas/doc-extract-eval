@@ -621,25 +621,58 @@ def check(root: Path) -> list[str]:
 V2_LOCK = Path("evals/preregistration_v2.lock.json")
 V2_MANIFEST = Path("data/synthetic/manifests/test_v2.json")
 V2_JEV = Path("src/doc_extract_eval/extraction/jev.py")
+V2_CASSETTE_GLOB = "evals/cassettes/synthetic/test_v2__*"
 
 
 def check_v2_lock(root: Path) -> list[str]:
-    """Verify `preregistration_v2.lock.json` (`test_v2` manifest + frozen `jev.py` / rules)."""
+    """Verify `preregistration_v2.lock.json` (`test_v2` manifest, frozen code, and git order)."""
     lock_path = root / V2_LOCK
+    manifest_path = root / V2_MANIFEST
+    has_v2_results = (root / RESULTS).is_dir() and any((root / RESULTS).glob("test_v2__*.json"))
     if not lock_path.is_file():
+        if manifest_path.is_file() or has_v2_results:
+            return [f"{V2_LOCK} is missing while test_v2 artifacts exist"]
         return []
     import hashlib
 
+    from doc_extract_eval.domain.canonical import canonical_sha256
+    from doc_extract_eval.domain.models import Arm
     from doc_extract_eval.extraction.deterministic import rules_sha
     from doc_extract_eval.extraction.gate import gate_config_sha
+    from doc_extract_eval.extraction.render import prompt_sha, schema_sha
     from evals.scoring import SCORER_VERSION
+
+    v1_arms: tuple[Arm, ...] = (
+        "deterministic",
+        "llm_only",
+        "llm_only_verified",
+        "hybrid",
+        "hybrid_verified",
+    )
+    prompt_v1 = canonical_sha256(
+        {
+            "lineup": dict(
+                sorted(
+                    {a: None if a == "deterministic" else prompt_sha(a) for a in v1_arms}.items()
+                )
+            )
+        }
+    )
+    schema_v1 = canonical_sha256(
+        {
+            "lineup": dict(
+                sorted(
+                    {a: None if a == "deterministic" else schema_sha(a) for a in v1_arms}.items()
+                )
+            )
+        }
+    )
 
     problems: list[str] = []
     try:
         data = json.loads(lock_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         return [f"{V2_LOCK}: invalid JSON: {error}"]
-    manifest_path = root / V2_MANIFEST
     if not manifest_path.is_file():
         problems.append(f"{V2_MANIFEST} is missing but {V2_LOCK} seals it")
     else:
@@ -652,7 +685,9 @@ def check_v2_lock(root: Path) -> list[str]:
     frozen = data.get("frozen_code")
     if isinstance(frozen, dict):
         jev_path = root / V2_JEV
-        if jev_path.is_file():
+        if not jev_path.is_file():
+            problems.append(f"{V2_JEV} is missing but {V2_LOCK} freezes it")
+        else:
             jev_sha = hashlib.sha256(jev_path.read_bytes()).hexdigest()
             if jev_sha != frozen.get("jev_py_sha256"):
                 problems.append(
@@ -662,8 +697,66 @@ def check_v2_lock(root: Path) -> list[str]:
         for name, actual in (
             ("rules_sha", rules_sha()),
             ("gate_config_sha", gate_config_sha()),
+            ("prompt_sha_v1", prompt_v1),
+            ("schema_sha_v1", schema_v1),
             ("scorer_version", SCORER_VERSION),
         ):
             if name in frozen and actual != frozen[name]:
                 problems.append(f"{V2_LOCK}: frozen {name} {frozen[name]} != current {actual}")
+    if (root / ".git").exists() and not git.is_shallow(root):
+        lock_commits = git.git(
+            root, "log", "--reverse", "--topo-order", "--format=%H", "--", V2_LOCK.as_posix()
+        ).stdout.split()
+        cassette_adds = git.git(
+            root,
+            "log",
+            "--full-history",
+            "--diff-filter=A",
+            "--format=%H",
+            "--",
+            V2_CASSETTE_GLOB,
+        ).stdout.split()
+        if cassette_adds:
+            sealed_at = lock_commits[0] if lock_commits else None
+            for commit in cassette_adds:
+                if sealed_at is None:
+                    problems.append(
+                        f"commit {commit} adds {V2_CASSETTE_GLOB} before {V2_LOCK} exists"
+                    )
+                elif commit == sealed_at or not git.is_ancestor(sealed_at, commit, root):
+                    problems.append(
+                        f"commit {commit} adds {V2_CASSETTE_GLOB} without coming after "
+                        f"the v2 seal commit {sealed_at}"
+                    )
     return problems
+
+
+def log_v2_sealed_access(
+    root: Path,
+    *,
+    dataset_manifest_sha: str,
+    hashes: Mapping[str, JsonValue],
+    reason: str,
+    writer: ResultWriter,
+    now: datetime | None = None,
+    details: dict[str, JsonValue] | None = None,
+) -> dict[str, JsonValue]:
+    """Verify the v2 lock and log every live or tracked-replay access to `test_v2`."""
+    if writer.scratch:
+        raise SealedRunRefused("a sealed test_v2 access log entry needs a clean tracked writer")
+    if not reason.strip():
+        raise SealedRunRefused("a sealed test_v2 evaluation needs a written reason")
+    problems = check_v2_lock(root)
+    if problems:
+        raise SealedRunRefused("; ".join(problems))
+    entry: dict[str, JsonValue] = {
+        "accessed_at": (now or datetime.now(UTC)).isoformat(),
+        "git_commit": writer.commit,
+        "split": "test_v2",
+        "reason": reason.strip(),
+        "dataset_manifest_sha": dataset_manifest_sha,
+        **(details or {}),
+        **hashes,
+    }
+    writer.append_jsonl(ACCESS_LOG, entry)
+    return entry
