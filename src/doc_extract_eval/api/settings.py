@@ -21,6 +21,7 @@ from doc_extract_eval.llm.budget import Pricing
 from doc_extract_eval.llm.client import DEFAULT_MAX_OUTPUT_TOKENS, PricingRequiredError
 
 ProviderMode = Literal["deterministic", "replay", "live"]
+ReasoningFormat = Literal["openai", "openrouter"]
 ARMS: Final[tuple[Arm, ...]] = (
     "deterministic",
     "llm_only",
@@ -72,7 +73,9 @@ class Settings:
     llm_base_url: str | None = None
     llm_api_key: str | None = field(default=None, repr=False)
     llm_model: str | None = None
+    llm_provider_model: str | None = None
     llm_reasoning_effort: str | None = None
+    llm_reasoning_format: ReasoningFormat = "openai"
     llm_max_output_tokens: int = DEFAULT_MAX_OUTPUT_TOKENS
     pricing: Pricing | None = None
     max_usd_per_run: Decimal = DEFAULT_MAX_USD_PER_RUN
@@ -87,6 +90,8 @@ class Settings:
     def __post_init__(self) -> None:
         if self.provider_mode not in get_args(ProviderMode):
             raise ConfigError("PROVIDER_MODE must be deterministic, replay, or live")
+        if self.llm_reasoning_format not in get_args(ReasoningFormat):
+            raise ConfigError("LLM_REASONING_FORMAT must be openai or openrouter")
         if not self.max_usd_per_run.is_finite() or self.max_usd_per_run < 0:
             raise ConfigError("MAX_USD_PER_RUN must be a finite non-negative amount")
         if self.llm_max_output_tokens < 1:
@@ -149,7 +154,11 @@ class Settings:
             llm_base_url=_optional(env, "LLM_BASE_URL"),
             llm_api_key=_optional(env, "LLM_API_KEY"),
             llm_model=model,
+            llm_provider_model=_optional(env, "LLM_PROVIDER_MODEL"),
             llm_reasoning_effort=_optional(env, "LLM_REASONING_EFFORT"),
+            llm_reasoning_format=cast(
+                ReasoningFormat, _optional(env, "LLM_REASONING_FORMAT") or "openai"
+            ),
             llm_max_output_tokens=DEFAULT_MAX_OUTPUT_TOKENS if tokens is None else int(tokens),
             pricing=pricing,
             max_usd_per_run=(
@@ -179,7 +188,9 @@ class Settings:
             "llm_base_url": self.llm_base_url,
             "llm_api_key": "set" if self.llm_api_key else "unset",
             "llm_model": self.llm_model,
+            "llm_provider_model": self.llm_provider_model,
             "llm_reasoning_effort": self.llm_reasoning_effort,
+            "llm_reasoning_format": self.llm_reasoning_format,
             "llm_max_output_tokens": self.llm_max_output_tokens,
             "pricing_sha": None if self.pricing is None else self.pricing.sha,
             "max_usd_per_run": str(self.max_usd_per_run),

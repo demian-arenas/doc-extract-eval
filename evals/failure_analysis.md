@@ -137,23 +137,49 @@ Scored by official `llama-extract-bench==1.0.0` across all 60 documents:
 
 ---
 
-## 5. Cross-Family Replication (`H4 = falsified` on `qwen3.8-flash`) and OpenRouter Reasoning Control
+## 5. Cross-Family Replication (`H4 = falsified` on `qwen3.8-flash`), M3 Spend-Cap Halt (`H4b`), and Complete Live Sealed-Access Ledger
 
 1. **Initial OpenRouter reasoning-token runaway (`qwen/qwen3.8-flash`):** On OpenRouter,
-   `qwen/qwen3.8-flash` initially ignored top-level `reasoning_effort = "low"`, burning
-   `96.3%` of completion tokens on internal reasoning and producing `40/60` zero-F1 documents on
-   `ExtractBench`. Adding OpenRouter's nested `reasoning: {"effort": "none"}` format
+   `qwen/qwen3.8-flash` initially ignored top-level `reasoning_effort = "low"`. Over `338`
+   recorded calls on `test` (`2026-11-30T05:02Z`, `$2.50` cap), `96.3%` of completion tokens were
+   internal reasoning tokens (`272/338` truncated at `finish_reason="length"`). That partial
+   cassette was discarded (and the same pre-fix config produced `40/60` zero-F1 documents on
+   `ExtractBench`). Adding OpenRouter's nested `reasoning: {"effort": "none"}` format
    (`reasoning_format = "openrouter"`) eliminated runaway thinking (`0` reasoning tokens across
    all calls) while keeping all prior OpenAI cassettes byte-identical.
-2. **Sealed `test` replication on M2 (`qwen3.8-flash`, 72 packages):** Re-running sealed `test`
-   with `reasoning_format = "openrouter"` completed all 72 packages cleanly with `0` HTTP errors
-   (`record→replay` reproduced 72/72 runs): `llm_only` reached **`0.9236` F1** (`llm_only_verified`
-   `0.9088`), while frozen `hybrid_verified` collapsed to **`0.4350` F1** (`hybrid` `0.4501`, `70`
-   `output_truncated` + `182` `schema_invalid` units). Both `H4a.f1` (`-0.4886`, 95% CI
-   `[-0.5948, -0.3577]`) and `H4a.cost` (`0.6271`, 95% CI `[0.5482, 0.7182]`, `p_perm = 0.00815`,
-   `p_holm = 1.0` under IUT) replicate the exact v1 architectural failure across a second model
-   family. Secondary `H4b` on M3 (`gemini-3.1-flash-lite`) remained unrun on synthetic `test`
-   (`ExtractBench` completed cleanly at `F1 = 0.5862`).
+2. **Sealed `test` replication on M2 (`qwen3.8-flash`, 72 packages):** Re-recording sealed `test`
+   with `reasoning_format = "openrouter"` completed all 72 packages across three resumable passes
+   into the same cassette (reusing cached responses at `$0`: `14` → `1,085` → complete, `0` HTTP
+   errors, `record→replay` reproduced 72/72 runs): `llm_only` reached **`0.9236` F1**
+   (`llm_only_verified` `0.9088`), while frozen `hybrid_verified` collapsed to **`0.4350` F1**
+   (`hybrid` `0.4501`, `70` `output_truncated` + `182` `schema_invalid` units). Both `H4a.f1`
+   (`-0.4886`, 95% CI `[-0.5948, -0.3577]`) and `H4a.cost` (`0.6271`, 95% CI `[0.5482, 0.7182]`,
+   `p_perm = 0.00815`, `p_holm = 1.0` under IUT) replicate the exact v1 architectural failure
+   across a second model family.
+3. **M3 (`gemini-3.1-flash-lite`) live halt at spend ceiling (`H4b`):** At `2026-11-30T16:05:03Z`,
+   a live sealed `test` run (`reason="confirmatory: m3-test"`) started under the remaining `$4.18`
+   of the `$12.50` sealed spend cap. Reasoning tokens were well controlled (`10.4%` over `210`
+   HTTP-200 calls), but at `$0.0198 / call` completing all 72 packages required ~`$9.75`. The run
+   halted cleanly at `$4.17` spent, the incomplete partial cassette was discarded (leaving no
+   tracked M3 `test` report), and secondary `H4b` therefore remains `not_run` in
+   `confirmatory-summary.json`. M3 completed `ExtractBench q60_strict_clean` cleanly (`F1 = 0.5862`,
+   `$0.95`).
+
+### Complete Live Sealed-Access Reconciliation (`evals/results/sealed_access_log.jsonl`)
+
+Every live access to a v1 sealed split (`test`, `twins_test`, `test_redraw`) is reconciled below:
+
+| Timestamp (UTC) | Split | Model | Reason | Outcome / Disposition |
+|---|---|---|---|---|
+| `2026-11-30T02:05Z`, `02:40Z` | `test` | `gpt-6-luna` | `test-all-arms`, `m1-test` | Two-part resumable recording into `test__gpt-6-luna.jsonl.gz` (72/72 complete; committed). |
+| `2026-11-30T03:07Z`, `03:20Z` | `test` (repeats) | `gpt-6-luna` | `m1-repeats-r1`, `r2` | `k = 3` nondeterminism subset (12 pkgs × 2 extra repeats; committed). |
+| `2026-11-30T03:34Z` | `test_redraw` | `gpt-6-luna` | `m1-test-redraw` | Fresh-seed redraw (20 pkgs; committed). |
+| `2026-11-30T04:01Z`–`04:55Z` | `twins_test` (4 cells) | `gpt-6-luna` | `m1-twins-*` | 4 factorial/rendering cells (`none/delimited` × `inline/quarantined/omit`; committed). |
+| `2026-11-30T05:02Z` | `test` | `qwen3.8-flash` | `m2-test` | Halted at `$2.50` cap (`96.3%` reasoning-token runaway on OpenRouter); partial cassette discarded. |
+| `2026-11-30T16:05Z` | `test` | `gemini-3.1-flash-lite` | `m3-test` | Halted at `$4.17` remaining sealed cap (`210` HTTP-200 calls); incomplete cassette discarded (`H4b = not_run`). |
+| `2026-11-30T21:08Z` | `test` | `gpt-6-luna` | `exploratory-v2-chunked` | Exploratory `hybrid_chunked` ablation (72/72 complete; committed). |
+| `2026-11-30T21:21Z`, `23:48Z` | `twins_test` (`inline`) | `gpt-6-luna` + `jev-1.14` | `exploratory-v2-twins-inline`, `...-fix` | Pass 1 missed multi-chunk hidden-row inline rendering in `render_rows_jev`; fixed and re-recorded in Pass 2 (`0/216` ASR; committed; see ADR-004). |
+| `2026-12-01T01:26Z`, `01:45Z`, `02:55Z` | `test` | `qwen3.8-flash` | `confirmatory-h4-qwen-...` | Three-step resumable recording (`reasoning_format="openrouter"`, `effort="none"`) into `test__qwen3.8-flash.jsonl.gz` (reusing cached calls: `14` → `1,085` → 72/72 complete; committed). |
 
 ---
 

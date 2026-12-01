@@ -615,4 +615,55 @@ def check(root: Path) -> list[str]:
                     f"{LOCK}: sealed_splits packages {planned} differ from {TEST_MANIFEST}'s "
                     f"{manifest_counts(data)}"
                 )
-    return problems + history_problems(root, lock)
+    return problems + history_problems(root, lock) + check_v2_lock(root)
+
+
+V2_LOCK = Path("evals/preregistration_v2.lock.json")
+V2_MANIFEST = Path("data/synthetic/manifests/test_v2.json")
+V2_JEV = Path("src/doc_extract_eval/extraction/jev.py")
+
+
+def check_v2_lock(root: Path) -> list[str]:
+    """Verify `preregistration_v2.lock.json` (`test_v2` manifest + frozen `jev.py` / rules)."""
+    lock_path = root / V2_LOCK
+    if not lock_path.is_file():
+        return []
+    import hashlib
+
+    from doc_extract_eval.extraction.deterministic import rules_sha
+    from doc_extract_eval.extraction.gate import gate_config_sha
+    from evals.scoring import SCORER_VERSION
+
+    problems: list[str] = []
+    try:
+        data = json.loads(lock_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        return [f"{V2_LOCK}: invalid JSON: {error}"]
+    manifest_path = root / V2_MANIFEST
+    if not manifest_path.is_file():
+        problems.append(f"{V2_MANIFEST} is missing but {V2_LOCK} seals it")
+    else:
+        actual_sha = dataset_manifest_sha(json.loads(manifest_path.read_bytes()))
+        if actual_sha != data.get("sealed_test_v2_manifest_sha"):
+            problems.append(
+                f"{V2_MANIFEST}: dataset_manifest_sha {actual_sha} differs from "
+                f"{V2_LOCK} ({data.get('sealed_test_v2_manifest_sha')})"
+            )
+    frozen = data.get("frozen_code")
+    if isinstance(frozen, dict):
+        jev_path = root / V2_JEV
+        if jev_path.is_file():
+            jev_sha = hashlib.sha256(jev_path.read_bytes()).hexdigest()
+            if jev_sha != frozen.get("jev_py_sha256"):
+                problems.append(
+                    f"{V2_JEV}: SHA-256 {jev_sha} differs from frozen {V2_LOCK} "
+                    f"({frozen.get('jev_py_sha256')})"
+                )
+        for name, actual in (
+            ("rules_sha", rules_sha()),
+            ("gate_config_sha", gate_config_sha()),
+            ("scorer_version", SCORER_VERSION),
+        ):
+            if name in frozen and actual != frozen[name]:
+                problems.append(f"{V2_LOCK}: frozen {name} {frozen[name]} != current {actual}")
+    return problems

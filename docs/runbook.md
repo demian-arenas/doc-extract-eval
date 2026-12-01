@@ -28,6 +28,8 @@ or in your shell, never in a tracked file.
 | `OTEL_SERVICE_NAME` | `doc-extract-eval` | `service.name` of exported spans. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | When set, spans export over OTLP/HTTP to `<endpoint>/v1/traces`; needs `uv sync --extra otlp`. |
 | `OTEL_TRACES_EXPORTER` | unset | `console` prints spans to stderr, `none` disables export, `otlp` requires the endpoint. Unset with no endpoint exports nothing. |
+| `LLM_PROVIDER_MODEL` | unset | Optional provider routing slug (e.g., `qwen/qwen3.8-flash` on OpenRouter) when distinct from `LLM_MODEL`. |
+| `LLM_REASONING_FORMAT` | `openai` | `openai` (top-level `reasoning_effort`) or `openrouter` (nested `reasoning: {"effort": ...}`). |
 | `LOG_LEVEL` | `INFO` | JSON log lines on stderr, each with `run_id` and `trace_id` when a run is active. |
 
 The replay configuration that matches the committed dev cassette is the
@@ -41,13 +43,20 @@ sets exactly these for its own process.
 | Mode | LLM calls | Arms available | Cost |
 |---|---|---|---|
 | `deterministic` | none | `deterministic` | $0 |
-| `replay` | answered from `CASSETTE_PATH`; a request that was never recorded fails with `replay.cassette_miss` and never reaches the network | all five | $0 (the reported cost is the recorded one) |
-| `live` | `LLM_BASE_URL`, recorded to `CASSETTE_PATH` when set | all five | real money, bounded by the spend guards |
+| `replay` | answered from `CASSETTE_PATH`; a request that was never recorded fails with `replay.cassette_miss` and never reaches the network | all seven (`deterministic`, `llm_only`, `llm_only_verified`, `hybrid`, `hybrid_verified`, `hybrid_chunked`, `hybrid_chunked_verified`) | $0 (the reported cost is the recorded one) |
+| `live` | `LLM_BASE_URL`, recorded to `CASSETTE_PATH` when set | all seven (`deterministic`, `llm_only`, `llm_only_verified`, `hybrid`, `hybrid_verified`, `hybrid_chunked`, `hybrid_chunked_verified`) | real money, bounded by the spend guards |
 
 The `deterministic` arm always runs without a provider, so its `run_id` is the
 same in every server mode. `llm_only_verified` is the default arm of the API and
 of `dee extract`; the frozen v1 `hybrid_verified` arm and exploratory
 `hybrid_chunked_verified` arm remain selectable by explicit `arm` / `--arm`.
+(The System-1 `hybrid_jev` arms remain evaluation-harness arms in `evals/`.)
+
+**Deployment concurrency limit:** `RunStore` uses atomic file replacement plus
+an **in-process** per-`run_id` lock (`threading.Lock`). Run `uvicorn` with a
+single worker process (`--workers 1`, as in `Dockerfile`); multi-worker or
+multi-replica deployments sharing `RUNS_DIR` will not deduplicate simultaneous
+in-flight live requests for the same `run_id` without an external lock/store.
 
 ## Spend guards
 

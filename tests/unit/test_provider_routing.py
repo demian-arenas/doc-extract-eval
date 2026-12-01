@@ -223,10 +223,10 @@ def test_openrouter_probe_fixtures_replay_strict_json_schema_and_usage(
 
 
 def test_openrouter_probe_fixture_exercises_reasoning_ceiling_retry() -> None:
-    """Real recorded qwen3.8-flash probe hits length at 32 tokens and retries at 512."""
+    """Real recorded gemini-3.1-flash-lite probe hits length at 32 tokens and retries at 512."""
     from doc_extract_eval.llm.cassette import Cassette
 
-    path = ROOT / "tests/fixtures/llm/probe__qwen3.8-flash.jsonl.gz"
+    path = ROOT / "tests/fixtures/llm/probe__gemini-3.1-flash-lite.jsonl.gz"
     max_tokens: list[int] = []
     for record in Cassette.load(path):
         body = record.request.get("body")

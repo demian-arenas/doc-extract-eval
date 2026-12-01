@@ -102,7 +102,8 @@ def check_uploads(files: Sequence[InputFile]) -> None:
     for file in files:
         if not file.name:
             raise RequestInvalidError("every uploaded file needs a file name")
-        suffix = "." + doc_id_of(file.name).rpartition(".")[2].lower()
+        doc_id = doc_id_of(file.name)
+        suffix = "." + doc_id.rpartition(".")[2].lower() if "." in doc_id else ""
         workbooks += suffix not in TEXT_MEDIA_TYPES
     if workbooks != 1:
         raise RequestInvalidError(
@@ -292,6 +293,8 @@ class ExtractionService:
                 base_url=settings.llm_base_url,
                 api_key=settings.llm_api_key,
                 reasoning_effort=settings.llm_reasoning_effort,
+                reasoning_format=settings.llm_reasoning_format,
+                provider_model=settings.llm_provider_model,
                 initial_capabilities=cached,
             )
             client = TracedLlmClient(adapter, spans, settings.llm_model)

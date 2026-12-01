@@ -91,7 +91,8 @@ def ingest_package(files: Sequence[InputFile], limits: IngestionLimits) -> Docum
         if doc_id in seen:
             raise MalformedPackageError("two documents share a doc_id", reason="duplicate_doc_id")
         seen.add(doc_id)
-        media_type = TEXT_MEDIA_TYPES.get("." + doc_id.rpartition(".")[2].lower())
+        suffix = "." + doc_id.rpartition(".")[2].lower() if "." in doc_id else ""
+        media_type = TEXT_MEDIA_TYPES.get(suffix)
         if media_type is None:
             workbooks.append((doc_id, file))
         else:

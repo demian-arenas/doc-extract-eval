@@ -365,11 +365,11 @@ def render_v2_ablation_svg(reports: Sequence[EvalReport]) -> str:
         out.append(f'<text x="{lx + 15}" y="61" font-size="11">{escape(label)}</text>')
         lx += 168 if len(label) > 15 else 108
 
-    # Panel geometry
+    # Panel geometry (bar charts start at 0.00 so bar heights stay proportional)
     top, bottom = 92, 54
     plot_h = h - top - bottom
     panels = (
-        ("Field micro-F1", 48, 308, 0.70, 1.00, (0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 1.00), 0),
+        ("Field micro-F1", 48, 308, 0.00, 1.00, (0.0, 0.2, 0.4, 0.6, 0.8, 1.0), 0),
         ("USD per 100 packages", 424, 308, 0.0, 2.50, (0.0, 0.5, 1.0, 1.5, 2.0, 2.5), 1),
     )
     for title, x0, pw, y_min, y_max, ticks, idx in panels:

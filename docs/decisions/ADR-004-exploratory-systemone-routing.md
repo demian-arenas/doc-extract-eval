@@ -35,9 +35,10 @@ ADR-003 §4.
 `twins_test` (`delimited + omit`, 2026-11-30 17:54–18:17 UTC) ran on an uncommitted working tree
 immediately prior to commit `b41124f`, before `log_exploratory_sealed_access()` was wired into
 `evals/cli.py`. Those initial recordings are therefore absent from `sealed_access_log.jsonl`.
-One live pass was recorded per split/cell, and subsequent live ablations (`hybrid_chunked` on
-`test`, `hybrid_jev` `delimited + inline` on `twins_test`) plus all tracked offline replays are
-logged directly in `sealed_access_log.jsonl`.
+Subsequent live runs (`hybrid_chunked` on `test`, and two live passes on `twins_test`
+`delimited + inline` — pass 1 before and pass 2 after fixing `render_rows_jev` to include hidden
+rows on multi-chunk Tier-1 sheets) plus all tracked offline replays are logged directly in
+`sealed_access_log.jsonl` and reconciled in [`evals/failure_analysis.md`](../../evals/failure_analysis.md).
 
 ## Context
 
@@ -174,5 +175,6 @@ fewer payloads to `gpt-6-luna` than `llm_only`. Measured per-surface exposure in
 - **Verifier precision gap persists (`H2`):** on `test`, `hybrid_jev_verified` (`0.9296`) still
   trails `hybrid_jev` (`0.9408`) by `1.13 pp` because strict cell-level post-normalization checks
   downgrade valid normalized LLM fields on escalated rows.
-- **Deferred items:** real-world PDF format-tolerant grounding (`H5`) and OpenRouter nested
-  `reasoning: {"effort": "low"}` controls for `qwen3.8-flash` (`H4`) remain outside this spike.
+- **Deferred items:** real-world PDF format-tolerant grounding (`H5`) remains outside this spike.
+  (OpenRouter nested `reasoning` controls for `qwen3.8-flash` were subsequently implemented to
+  complete `H4`; see [`evals/failure_analysis.md`](../../evals/failure_analysis.md) §5.)

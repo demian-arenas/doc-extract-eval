@@ -228,22 +228,23 @@ def create_app(
 
     @app.post("/v1/extractions")
     async def create_extraction(request: Request) -> Response:
-        # Read upload under a separate semaphore + hard timeout so slowloris connections
-        # cannot starve extraction workers while concurrent upload buffering stays bounded.
+        # Hold upload_semaphore through form.close() so concurrent buffered uploads (up to
+        # max_upload_bytes each) stay bounded when extraction_semaphore is saturated, while
+        # upload_read_timeout_s keeps slowloris clients from holding read slots indefinitely.
         async with upload_semaphore:
             try:
                 async with asyncio.timeout(settings.upload_read_timeout_s):
                     form = await _form(request, settings.limits.max_upload_bytes)
             except TimeoutError:
                 raise RequestTimeoutError(settings.upload_read_timeout_s) from None
-        try:
-            files, options = _parse(form)
-            async with extraction_semaphore:
-                run, created = await run_in_threadpool(
-                    service.extract, files, options, span_name="POST /v1/extractions"
-                )
-        finally:
-            await form.close()
+            try:
+                files, options = _parse(form)
+                async with extraction_semaphore:
+                    run, created = await run_in_threadpool(
+                        service.extract, files, options, span_name="POST /v1/extractions"
+                    )
+            finally:
+                await form.close()
         headers = {"Location": f"/v1/extractions/{run.run_id}"}
         return Response(
             run.model_dump_json(),

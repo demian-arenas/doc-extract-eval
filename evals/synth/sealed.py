@@ -8,6 +8,7 @@ committed; test gold and binaries are regenerated on demand into the gitignored
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -35,8 +36,14 @@ TEST_MANIFEST = MANIFESTS / "test.json"
 TEST_GENERATED = GENERATED / "test"
 TEST_V2_MANIFEST = MANIFESTS / "test_v2.json"
 TEST_V2_GENERATED = GENERATED / "test_v2"
-TEST_V2_SEED = "test-v2-20261201"
-TEST_V2_PACKAGES = 48  # 12 per unseen dialect I-L (>= N_MIN=40, multiple of 4; ADR-005)
+TEST_V2_LOCK = Path("evals/preregistration_v2.lock.json")
+
+
+def _load_v2_lock(root: Path | None = None) -> tuple[str, str, int]:
+    """Read the sealed v2 split prefix, seed, and count from `preregistration_v2.lock.json`."""
+    base = Path(__file__).resolve().parents[2] if root is None else root
+    data = json.loads((base / TEST_V2_LOCK).read_text(encoding="utf-8"))
+    return str(data["split"]).replace("_", "-"), str(data["seed"]), int(data["packages"])
 
 
 @dataclass(frozen=True)
@@ -160,33 +167,36 @@ def verify_sealed(root: Path, plan: SealedPlan, sealed_sha: str | None) -> list[
     return drift
 
 
-def test_v2_specs() -> list[PackageSpec]:
-    per_dialect = TEST_V2_PACKAGES // len(V2_HELD_OUT_DIALECTS)
+def v2_specs(root: Path | None = None) -> list[PackageSpec]:
+    prefix, seed, packages = _load_v2_lock(root)
+    per_dialect = packages // len(V2_HELD_OUT_DIALECTS)
     return [
-        PackageSpec(f"test-v2-{dialect}-{i + 1:02d}", dialect, TEST_V2_SEED, "test_v2", i)
+        PackageSpec(f"{prefix}-{dialect}-{i + 1:02d}", dialect, seed, "test_v2", i)
         for dialect in V2_HELD_OUT_DIALECTS
         for i in range(per_dialect)
     ]
 
 
-def test_v2_config() -> dict[str, object]:
+def v2_config(root: Path | None = None) -> dict[str, object]:
+    _, seed, packages = _load_v2_lock(root)
     return {
         "generator_version": GENERATOR_VERSION,
-        "seed": TEST_V2_SEED,
+        "seed": seed,
         "dialects": list(V2_HELD_OUT_DIALECTS),
-        "packages": TEST_V2_PACKAGES,
+        "packages": packages,
         "strata": {s: list(SUB_STRATA[s]) for s in STRATA},
         "scenarios": [s.name for s in SCENARIOS],
     }
 
 
-def build_test_v2() -> SealedSplit:
-    packages = [build_package(spec) for spec in test_v2_specs()]
+def build_test_v2(root: Path | None = None) -> SealedSplit:
+    _, seed, _ = _load_v2_lock(root)
+    packages = [build_package(spec) for spec in v2_specs(root)]
     entries = [manifest_entry(p) for p in packages]
     manifest: dict[str, object] = {
         "generator_version": GENERATOR_VERSION,
-        "config_sha": canonical_sha256(test_v2_config()),
-        "seed": TEST_V2_SEED,
+        "config_sha": canonical_sha256(v2_config(root)),
+        "seed": seed,
         "split": "test_v2",
         "packages": sorted(entries, key=lambda e: str(e["package_id"])),
     }

@@ -856,6 +856,10 @@ def run_eval(
     cases, manifest_sha = loaded.cases, loaded.manifest_sha
     if spec.sealed and not spec.exploratory:
         _check_sealed(spec, root, loaded, provider_mode, access, reproducing=reproducing)
+    elif spec.split in V2_SEALED_SPLITS:
+        v2_problems = lock.check_v2_lock(root)
+        if v2_problems:
+            raise lock.SealedRunRefused("; ".join(v2_problems))
     elif spec.sealed and spec.exploratory and access is not None:
         arm_prompts: dict[str, str | None] = {
             a: None if a == "deterministic" else prompt_sha(a) for a in spec.arms

@@ -30,6 +30,7 @@ from .run import RunSpec
 
 README = Path("README.md")
 RESULTS_DOC = Path("docs/results.md")
+ADR_005_DOC = Path("docs/decisions/ADR-005-confirmatory-v2-unseen-dialects.md")
 BEGIN = re.compile(r"<!-- generated:begin ([a-z0-9_-]+) -->\n")
 BLOCK = re.compile(
     r"(<!-- generated:begin (?P<name>[a-z0-9_-]+) -->\n)"
@@ -237,11 +238,11 @@ def _mib(value: int) -> str:
 
 
 def _scale_mode(scale: str) -> str:
-    return (
-        "ingest (`DocumentIR`)"
-        if scale.endswith(("x", "-ingest"))
-        else "scan (`count_workbook_cells`)"
-    )
+    if scale.endswith("-ingest"):
+        return "scanner: `DocumentIR`; others: cell scan"
+    if scale.endswith("x"):
+        return "ingest (`DocumentIR`)"
+    return "scan (`count_workbook_cells`)"
 
 
 def _pivot(
@@ -266,7 +267,20 @@ def _summary(report: BenchmarkReport) -> str:
     """The speed ranking and the scanner's RSS rise over padding and over dense cells."""
     orders = [order for order in report.speed_ranking.values() if order]
     fastest = sorted({order[0] for order in orders})
-    ranks = sorted({order.index("scanner") + 1 for order in orders if "scanner" in order})
+    rank_scales: dict[int, list[str]] = {}
+    for scale, order in report.speed_ranking.items():
+        if "scanner" in order:
+            rank_scales.setdefault(order.index("scanner") + 1, []).append(scale)
+    total_impls = max(map(len, orders), default=0)
+    if len(rank_scales) == 1:
+        r = next(iter(rank_scales))
+        rank_text = f"#{r} of {total_impls} at every scale"
+    else:
+        parts = [
+            f"#{r} of {total_impls} on {', '.join(scales)}"
+            for r, scales in sorted(rank_scales.items())
+        ]
+        rank_text = "; ".join(parts)
     rss = {
         m.scale: m.peak_rss_bytes_median
         for m in report.measurements
@@ -283,7 +297,7 @@ def _summary(report: BenchmarkReport) -> str:
     return (
         "Fastest by median work time at every measured scale: "
         + ", ".join(f"`{name}`" for name in fastest)
-        + f"; the scanner ranks {'/'.join(map(str, ranks))} of {max(map(len, orders), default=0)}. "
+        + f"; the scanner ranks {rank_text}. "
         + f"Scanner peak RSS rises {rise(padding)} padding (full `ingest_package` into "
         + "`DocumentIR`) "
         + f"and {rise(dense)} value-dense cells (streaming `count_workbook_cells` without "
@@ -469,6 +483,56 @@ def injection_summary(results: Results) -> str:
     return "\n".join(lines) + "\n"
 
 
+def v2_hypotheses(summary: ConfirmatorySummary | None) -> str:
+    """Pre-registered H_v2_1 and H_v2_2 verdicts + per-dialect cost breakdown (ADR-005)."""
+    if summary is None:
+        return "_Pending: run `python -m evals analyze` after committing `test_v2` reports._\n"
+    v2 = summary.analysis.get("v2_confirmatory")
+    if not isinstance(v2, dict):
+        return "_No `test_v2` confirmatory analysis yet._\n"
+    contrasts = v2.get("contrasts")
+    lines = [
+        "| Hypothesis | A vs B | F1 delta (95% CI) | Cost ratio (95% CI) | Max ratio "
+        "| p (Holm IUT) | Verdict |",
+        "|---|---|---|---|---:|---:|---|",
+    ]
+    if isinstance(contrasts, list):
+        for c in contrasts:
+            if not isinstance(c, dict):
+                continue
+            lines.append(
+                f"| `{_cell(c.get('hypothesis_id'))}` "
+                f"| `{_cell(c.get('a'))}` vs `{_cell(c.get('b'))}` "
+                f"| {_cell(c.get('f1_delta'))} {_cell(c.get('f1_ci95'))} "
+                f"| {_cell(c.get('cost_ratio'))} {_cell(c.get('cost_ratio_ci95'))} "
+                f"| < {_cell(c.get('cost_ratio_max'))} "
+                f"| {_cell(c.get('p_holm'))} "
+                f"| **{_cell(c.get('verdict'))}** |"
+            )
+    per_dialect = v2.get("per_dialect")
+    if isinstance(per_dialect, list) and per_dialect:
+        lines += [
+            "",
+            "| Unseen dialect (post-hoc breakdown) | `llm_only` F1 | `hybrid_jev_verified` F1 "
+            "| `llm_only` USD/100 | `hybrid_chunked_verified` USD/100 "
+            "| `hybrid_jev_verified` USD/100 | `jev / llm_only` cost |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+        for row in per_dialect:
+            if not isinstance(row, dict):
+                continue
+            lines.append(
+                f"| `{_cell(row.get('dialect'))}` "
+                f"| {_cell(row.get('llm_only_f1'))} "
+                f"| {_cell(row.get('hybrid_jev_verified_f1'))} "
+                f"| ${_cell(row.get('llm_only_usd_per_100'))} "
+                f"| ${_cell(row.get('hybrid_chunked_verified_usd_per_100'))} "
+                f"| ${_cell(row.get('hybrid_jev_verified_usd_per_100'))} "
+                f"| {_cell(row.get('jev_vs_llm_only_cost_ratio'))} |"
+            )
+    return "\n".join(lines) + "\n"
+
+
 RENDERERS: dict[str, Callable[[Results], str]] = {
     "frontier": lambda results: frontier(results.evals),
     "frontier-summary": lambda results: frontier_summary(results.evals),
@@ -479,6 +543,7 @@ RENDERERS: dict[str, Callable[[Results], str]] = {
     "ingestion-benchmark": lambda results: ingestion_benchmark(results.benchmarks),
     "exploratory": lambda results: exploratory(results.exploratory),
     "v2-confirmatory": lambda results: v2_confirmatory(results.evals),
+    "v2-hypotheses": lambda results: v2_hypotheses(results.summary),
 }
 
 
@@ -506,8 +571,10 @@ def _svg_targets(results: Results) -> list[tuple[Path, str]]:
 
 def _doc_targets(root: Path) -> list[Path]:
     targets = [README]
-    if (root / RESULTS_DOC).is_file():
-        targets.append(RESULTS_DOC)
+    for candidate in (RESULTS_DOC, ADR_005_DOC):
+        path = root / candidate
+        if path.is_file() and "<!-- generated:begin " in path.read_text(encoding="utf-8"):
+            targets.append(candidate)
     return targets
 
 

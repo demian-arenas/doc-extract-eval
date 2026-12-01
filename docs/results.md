@@ -91,16 +91,10 @@ Source `evals/results/confirmatory-summary.json` at commit `31c8a795c49e`, over 
 ## 3. Confirmatory v2 Generalization on Unseen Dialects `I–L` (`test_v2`, ADR-005)
 
 <!-- generated:begin v2-confirmatory -->
-| Arm (`test_v2`, I–L) | Field F1 | Row P / R | Dialect I | Dialect J | Dialect K | Dialect L | USD / 100 pkgs |
-|---|---:|---|---:|---:|---:|---:|---:|
-| `deterministic` | 0.000000 | 0.000000 / 0.000000 | 0.000000 | 0.000000 | 0.000000 | 0.000000 | 0.000000 |
-| `llm_only` | 0.906424 | 0.995298 / 0.946349 | 0.920280 | 0.956809 | 0.938428 | 0.853551 | 1.182944 |
-| `llm_only_verified` | 0.895809 | 0.994514 / 0.945604 | 0.908521 | 0.939820 | 0.922129 | 0.850726 | 1.182944 |
-| `hybrid_chunked` | 0.881789 | 1.000000 / 0.991058 | 0.944765 | 0.960552 | 0.917452 | 0.788506 | 1.103873 |
-| `hybrid_chunked_verified` | 0.853727 | 0.972572 / 0.977645 | 0.900817 | 0.930233 | 0.871287 | 0.779319 | 1.103873 |
-| `hybrid_jev` | 0.889798 | 0.950679 / 0.991058 | 0.941492 | 0.967795 | 0.976961 | 0.773816 | 0.677295 |
-| `hybrid_jev_verified` | 0.864753 | 0.922590 / 0.976900 | 0.905263 | 0.946154 | 0.929922 | 0.764594 | 0.677295 |
 <!-- generated:end v2-confirmatory -->
+
+<!-- generated:begin v2-hypotheses -->
+<!-- generated:end v2-hypotheses -->
 
 ## 4. Post-Freeze Exploratory v2 Ablations on Dialects `A–H` (ADR-004)
 

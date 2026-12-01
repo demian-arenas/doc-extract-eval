@@ -38,8 +38,10 @@ from evals.schemas import (
 )
 from evals.stats import protocol
 from evals.stats.protocol import (
+    ALPHA,
     COST_RATIO_MAX,
     DELTA_F1,
+    P_QUANTUM,
     ExternalInput,
     FieldCounts,
     FrontierInput,
@@ -50,7 +52,7 @@ from evals.stats.protocol import (
     ratio,
     to_decimal,
 )
-from evals.stats.resampling import as_fraction, bootstrap_ci
+from evals.stats.resampling import as_fraction, bootstrap_ci, sign_flip_p
 
 from . import git, lock
 from .pricing import PRICING, Role, load_lineup
@@ -560,6 +562,103 @@ def _contrast_json(contrast: Contrast) -> JsonValue:
     return cast(JsonValue, contrast.model_dump(mode="json"))
 
 
+def _v2_confirmatory(reports: Sequence[EvalReport]) -> dict[str, JsonValue] | None:
+    """Pre-registered H_v2_1 and H_v2_2 over `test_v2` (dialects I-L; ADR-005)."""
+    arms: dict[str, Tables] = {}
+    per_dialect_f1: dict[str, dict[str, str]] = {}
+    inputs: list[str] = []
+    for report in sorted(reports, key=lambda r: r.report_id):
+        if report.split != "test_v2" or report.stamp.provider_mode != "replay":
+            continue
+        inputs.append(report.report_id)
+        for arm, metrics in report.metrics.arms.items():
+            tables = metrics.f1.get("package_tables")
+            if isinstance(tables, dict):
+                arms[arm] = cast(Tables, tables)
+            pd = metrics.f1.get("per_dialect")
+            if isinstance(pd, dict):
+                per_dialect_f1[arm] = {
+                    d: str(entry["f1"])
+                    for d, entry in sorted(pd.items())
+                    if isinstance(entry, dict) and "f1" in entry
+                }
+    needed = {"llm_only", "hybrid_chunked_verified", "hybrid_jev_verified"}
+    if not (needed <= set(arms)):
+        return None
+
+    def _eval_pair(
+        hid: str, a_name: str, b_name: str, cost_max: Fraction
+    ) -> tuple[dict[str, JsonValue], Fraction]:
+        ta, tb = arms[a_name], arms[b_name]
+        ids = _paired(ta, tb)
+        ci = _frontier_ci(ta, tb, cost_max)
+        f1_diffs = [_counts(ta[i]).f1 - _counts(tb[i]).f1 + DELTA_F1 for i in ids]
+        p_f1 = sign_flip_p(f1_diffs, alternative="greater")
+        cost_diffs = [as_fraction(_usd(ta[i])) - cost_max * as_fraction(_usd(tb[i])) for i in ids]
+        p_cost = sign_flip_p(cost_diffs, alternative="less")
+        p_iut = max(p_f1, p_cost)
+        row: dict[str, JsonValue] = {
+            "hypothesis_id": hid,
+            "a": a_name,
+            "b": b_name,
+            **ci,
+            "p_f1": f"{to_decimal(p_f1, P_QUANTUM):f}",
+            "p_cost": f"{to_decimal(p_cost, P_QUANTUM):f}",
+            "p_iut": f"{to_decimal(p_iut, P_QUANTUM):f}",
+        }
+        return row, p_iut
+
+    h1_row, p1 = _eval_pair("H_v2_1", "hybrid_jev_verified", "llm_only", Fraction(50, 100))
+    h2_row, p2 = _eval_pair(
+        "H_v2_2", "hybrid_jev_verified", "hybrid_chunked_verified", Fraction(60, 100)
+    )
+    ranked = sorted([("H_v2_1", p1), ("H_v2_2", p2)], key=lambda item: item[1])
+    holm_adj: dict[str, Fraction] = {}
+    prev = Fraction(0)
+    for rank, (hid, p_val) in enumerate(ranked):
+        adj = min(Fraction(1), max(prev, p_val * (2 - rank)))
+        holm_adj[hid] = adj
+        prev = adj
+    contrasts: list[JsonValue] = []
+    for row in (h1_row, h2_row):
+        hid = str(row["hypothesis_id"])
+        p_holm = holm_adj[hid]
+        holds = p_holm < ALPHA and bool(row["f1_holds"]) and bool(row["cost_holds"])
+        row["p_holm"] = f"{to_decimal(p_holm, P_QUANTUM):f}"
+        row["verdict"] = "confirmed" if holds else "falsified"
+        contrasts.append(row)
+
+    per_dialect: list[JsonValue] = []
+    for d in ("I", "J", "K", "L"):
+        costs: dict[str, Decimal] = {}
+        for arm in ("llm_only", "hybrid_chunked_verified", "hybrid_jev_verified"):
+            vals = [_usd(v) for k, v in arms[arm].items() if f"-{d}-" in k]
+            costs[arm] = (
+                (sum(vals, Decimal(0)) / Decimal(len(vals)) * Decimal(100)) if vals else Decimal(0)
+            )
+        cost_share = ratio(
+            as_fraction(costs["hybrid_jev_verified"]), as_fraction(costs["llm_only"])
+        )
+        per_dialect.append(
+            {
+                "dialect": d,
+                "llm_only_usd_per_100": f"{costs['llm_only']:.4f}",
+                "hybrid_chunked_verified_usd_per_100": f"{costs['hybrid_chunked_verified']:.4f}",
+                "hybrid_jev_verified_usd_per_100": f"{costs['hybrid_jev_verified']:.4f}",
+                "jev_vs_llm_only_cost_ratio": _rate(cost_share),
+                "llm_only_f1": per_dialect_f1.get("llm_only", {}).get(d, "n/a"),
+                "hybrid_jev_verified_f1": per_dialect_f1.get("hybrid_jev_verified", {}).get(
+                    d, "n/a"
+                ),
+            }
+        )
+    return {
+        "inputs": cast(JsonValue, sorted(inputs)),
+        "contrasts": contrasts,
+        "per_dialect": per_dialect,
+    }
+
+
 def analysis(root: Path, reports: Sequence[EvalReport]) -> dict[str, JsonValue]:
     """Every ADR-003 verdict and descriptive analysis over ``reports``: a pure function."""
     prereg = lock.load_lock(root)
@@ -589,7 +688,7 @@ def analysis(root: Path, reports: Sequence[EvalReport]) -> dict[str, JsonValue]:
     if found_hv is not None and found_lo is not None:
         h1_test = _frontier_ci(found_hv.tables, found_lo.tables, COST_RATIO_MAX)
     frozen = prereg.frozen
-    return {
+    out: dict[str, JsonValue] = {
         "lineup": {role: model for role, model in lineup.items()},
         "lock": {
             "sealed_test_manifest_sha": prereg.sealed_test_manifest_sha,
@@ -607,11 +706,15 @@ def analysis(root: Path, reports: Sequence[EvalReport]) -> dict[str, JsonValue]:
         "threats_to_validity": threats_to_validity(root),
         "exploratory": EXPLORATORY,
     }
+    v2 = _v2_confirmatory(reports)
+    if v2 is not None:
+        out["v2_confirmatory"] = v2
+    return out
 
 
 def analyzed_reports(reports: Sequence[EvalReport]) -> list[EvalReport]:
-    """The results the analysis reads: every sealed and external report."""
-    keep = {*SEALED_RUN_SPLITS, "external_q60"}
+    """The results the analysis reads: every sealed, v2 confirmatory, and external report."""
+    keep = {*SEALED_RUN_SPLITS, "test_v2", "external_q60"}
     return sorted((r for r in reports if r.split in keep), key=lambda r: r.report_id)
 
 

@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  static-and-hygiene:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -26,16 +26,45 @@ jobs:
         with:
           version: "0.13.1"
           enable-cache: true
-      # The only networked step: install the pinned interpreter and locked dependencies.
       - name: Install locked environment
         run: uv sync --frozen
-      # Every gate runs offline, with no secrets and no provider calls.
-      - name: make check
-        run: make check
-      # Ingestion, the deterministic and replayed LLM arms, verification, and the dev frontier;
-      # no key is set, and the demo refuses every socket connection.
-      - name: make demo
-        run: make demo
+      - name: Static, hygiene, manifest, drift, lock, and offline demo gates
+        run: |
+          make lock lint format types boundaries confidentiality secrets external-hygiene synth-verify drift prereg demo
+
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.1"
+          enable-cache: true
+      - name: Install locked environment
+        run: uv sync --frozen
+      - name: Run full test suite (offline)
+        run: make test
+
+  verify-results:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.1"
+          enable-cache: true
+      - name: Install locked environment
+        run: uv sync --frozen
+      - name: Replay all committed results offline
+        run: make results
 
   docker:
     runs-on: ubuntu-24.04

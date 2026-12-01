@@ -127,15 +127,28 @@ def scan_text(text: str, denylist: Denylist) -> list[tuple[int, str]]:
     tokens = [
         (m.group(), bisect.bisect_left(newlines, m.start()) + 1) for m in TOKEN.finditer(normalized)
     ]
+    base_hash = hashlib.sha256(bytes.fromhex(denylist.salt) + b"\x00")
+    entries = denylist.entries
     hits: set[tuple[int, str]] = set()
-    for start, (_, line) in enumerate(tokens):
-        for n in range(1, MAX_N + 1):
-            if start + n > len(tokens):
-                break
-            ngram = " ".join(token for token, _ in tokens[start : start + n])
-            category = denylist.entries.get(ngram_hash(denylist.salt, ngram))
+    n_tokens = len(tokens)
+    for start, (tok0, line) in enumerate(tokens):
+        h1 = base_hash.copy()
+        h1.update(tok0.encode("utf-8"))
+        category = entries.get(h1.hexdigest())
+        if category is not None:
+            hits.add((line, category))
+        if start + 1 < n_tokens:
+            h1.update(b" ")
+            h1.update(tokens[start + 1][0].encode("utf-8"))
+            category = entries.get(h1.hexdigest())
             if category is not None:
                 hits.add((line, category))
+            if start + 2 < n_tokens:
+                h1.update(b" ")
+                h1.update(tokens[start + 2][0].encode("utf-8"))
+                category = entries.get(h1.hexdigest())
+                if category is not None:
+                    hits.add((line, category))
     return sorted(hits)
 
 

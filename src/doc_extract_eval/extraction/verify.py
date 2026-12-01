@@ -13,6 +13,7 @@ invariant check: a failure there is a bug and raises.
 from __future__ import annotations
 
 import re
+import threading
 from bisect import bisect_right
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -778,12 +779,14 @@ def _leaf_numbers(text: str) -> list[Decimal]:
 
 
 _LEAF_INDEX_CACHE: dict[tuple[str, str], DocumentIndex] = {}
+_LEAF_INDEX_LOCK = threading.Lock()
 _LEAF_INDEX_MAX = 64
 
 
 def _leaf_index(doc: TextDocIR) -> DocumentIndex:
     key = (doc.doc_id, doc.byte_sha256)
-    cached = _LEAF_INDEX_CACHE.get(key)
+    with _LEAF_INDEX_LOCK:
+        cached = _LEAF_INDEX_CACHE.get(key)
     if cached is not None:
         return cached
     index = DocumentIndex(
@@ -795,10 +798,12 @@ def _leaf_index(doc: TextDocIR) -> DocumentIndex:
             semantic_sha256="0" * 64,
         )
     )
-    if len(_LEAF_INDEX_CACHE) >= _LEAF_INDEX_MAX:
-        _LEAF_INDEX_CACHE.pop(next(iter(_LEAF_INDEX_CACHE)))
-    _LEAF_INDEX_CACHE[key] = index
-    return index
+    with _LEAF_INDEX_LOCK:
+        if key not in _LEAF_INDEX_CACHE:
+            if len(_LEAF_INDEX_CACHE) >= _LEAF_INDEX_MAX:
+                _LEAF_INDEX_CACHE.pop(next(iter(_LEAF_INDEX_CACHE)))
+            _LEAF_INDEX_CACHE[key] = index
+        return _LEAF_INDEX_CACHE[key]
 
 
 def verify_leaf(value: object, quotes: Sequence[str], doc: TextDocIR) -> bool:

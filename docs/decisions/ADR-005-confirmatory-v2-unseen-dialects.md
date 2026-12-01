@@ -70,45 +70,21 @@ Every figure below is reproduced offline from the committed `test_v2` cassettes 
 
 ### 1. Aggregate arm comparison (`test_v2`, 48 packages, dialects I–L)
 
-| Arm (`test_v2`) | Field F1 | Precision | Recall | Row P / Row R | Dialect I | Dialect J | Dialect K | Dialect L | USD / 100 pkgs |
-|---|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| `deterministic` | `0.0000` | `0.0000` | `0.0000` | `0.000 / 0.000` | `0.0000` | `0.0000` | `0.0000` | `0.0000` | `$0.0000` |
-| `llm_only` | `0.9064` | `0.9201` | `0.8932` | `0.995 / 0.946` | `0.9203` | `0.9568` | `0.9384` | `0.8536` | `$1.1829` |
-| `llm_only_verified` | `0.8958` | `0.9243` | `0.8690` | `0.995 / 0.946` | `0.9085` | `0.9398` | `0.9221` | `0.8507` | `$1.1829` |
-| `hybrid_chunked` | `0.8818` | `0.8863` | `0.8774` | `1.000 / 0.991` | `0.9448` | `0.9606` | `0.9175` | `0.7885` | `$1.1039` |
-| `hybrid_chunked_verified` | `0.8537` | `0.8609` | `0.8466` | `0.973 / 0.978` | `0.9008` | `0.9302` | `0.8713` | `0.7793` | `$1.1039` |
-| `hybrid_jev` | `0.8898` | `0.8829` | `0.8968` | `0.951 / 0.991` | **`0.9415`** | **`0.9678`** | **`0.9770`** | `0.7738` | **`$0.6773`** |
-| `hybrid_jev_verified` | `0.8648` | `0.8570` | `0.8726` | `0.923 / 0.977` | `0.9053` | **`0.9462`** | **`0.9299`** | `0.7646` | **`$0.6773`** |
+<!-- generated:begin v2-confirmatory -->
+<!-- generated:end v2-confirmatory -->
 
-### 2. Pre-registered `H_v2` verdicts (paired cluster bootstrap `B=2000`, Holm-Bonferroni)
+### 2. Pre-registered `H_v2` verdicts & post-hoc per-dialect breakdown (paired cluster bootstrap `B=2000`, Holm-Bonferroni)
 
-| Hypothesis | Contrast | F1 Delta (95% CI) | Cost Ratio (95% CI) | `p_holm` (IUT) | Verdict |
-|---|---|---|---|---:|---|
-| **`H_v2_1`** | `hybrid_jev_verified` vs `llm_only` (`Δ=0.02`, `<0.50` cost) | `-0.0417` `[-0.0682, -0.0140]` | `0.5726` `[0.4402, 0.6926]` | `1.0000` | **falsified** |
-| **`H_v2_2`** | `hybrid_jev_verified` vs `hybrid_chunked_verified` (`Δ=0.02`, `<0.60` cost) | **`+0.0110`** `[+0.0001, +0.0241]` | `0.6136` `[0.4817, 0.7219]` | `1.0000` | **falsified** |
-
-### 3. Per-dialect cost breakdown & root-cause diagnosis
-
-| Dialect | `llm_only` USD/100 | `hybrid_chunked_verified` USD/100 | `hybrid_jev_verified` USD/100 | `jev / llm_only` cost | Behavior |
-|---|---:|---:|---:|---:|---|
-| **I** (transposed, GBP/CHF) | `$0.8190` | `$0.7792` | **`$0.2260`** | **`27.6%`** | Zero-shot header recovery succeeded (`0.9415` unverified F1) |
-| **J** (2-row merged, CAD) | `$0.8533` | `$0.7256` | **`$0.3191`** | **`37.4%`** | Zero-shot header recovery succeeded (`0.9678` unverified F1) |
-| **K** (German, EUR, `H87`) | `$0.8871` | `$0.8252` | **`$0.1773`** | **`20.0%`** | Zero-shot cross-lingual recovery succeeded (`0.9770` unverified F1, 5× cheaper) |
-| **L** (multi-sheet decoy Gross/Net) | `$2.1724` | `$2.0855` | `$1.9869` | `91.5%` | Arithmetic cross-check rejected decoy mapping (`Gross Ext != qty * Net Price`), falling back to System-2 |
+<!-- generated:begin v2-hypotheses -->
+<!-- generated:end v2-hypotheses -->
 
 **Takeaway:** Both pre-registered aggregate hypotheses (`H_v2_1` and `H_v2_2`) are **falsified** on
-`test_v2`, while revealing an unusually clean structural boundary:
-1. **True zero-shot generalization on `I`, `J`, `K`:** Against a `0.0000` frozen deterministic
-   baseline, untouched `jev.py` mapped transposed English (`I`), two-row merged (`J`), and
-   unseen German/UN-ECE (`K`) spreadsheets zero-shot at **20–37% of `llm_only`'s cost**, beating
-   `llm_only` unverified on all three (`+1.1` to `+3.9 pp`) and beating `hybrid_chunked_verified`
-   significantly on pooled verified F1 (`+1.10 pp`, 95% CI `[+0.01, +2.41]`) at `38.6%` lower cost.
-2. **Where System-1 routing reaches its ceiling (`L`):** On unseen decoy tables whose extended column
-   equals `qty * Gross Price` rather than `qty * Net Price`, `jev.py`'s deterministic arithmetic
-   cross-check safely rejects the candidate header map and escalates the 50–80 row sheets to
-   System-2. That single dialect accounts for **73% of `hybrid_jev`'s total `test_v2` cost** and
-   drives the aggregate cost ratio above the pre-registered `50%` / `60%` thresholds.
-3. **Persistent verifier & row-precision trade-offs:** Replicating the `E–H` findings, strict
-   post-normalization citation verification costs `-2.50 pp` F1 on `hybrid_jev` (`0.8898 -> 0.8648`),
-   and Piece-1 recovered sheets still show lower row precision (`0.923` verified vs `0.995` for
-   `llm_only`).
+`test_v2`. In post-hoc per-dialect analysis, untouched `jev.py` generalized zero-shot on transposed
+(`I`), two-row merged (`J`), and German/EUR/`H87` (`K`) workbooks against a `0.000` deterministic
+baseline (`hybrid_jev_verified` F1 `0.905–0.946` at `20–37%` of `llm_only`'s cost) and remained
+non-inferior to `hybrid_chunked_verified` (`+1.10 pp`, 95% CI `[+0.01, +2.41]`) at `38.6%` lower
+cost. On unseen decoy dialect `L` (where `Gross Ext = qty * Gross Price != qty * Net Price`),
+deterministic arithmetic verification safely rejected the header mapping and escalated `L`'s 50–80
+row sheets to System-2 (`91.5%` of `llm_only` cost, `73%` of total `hybrid_jev` spend), pushing
+aggregate cost above the pre-registered `50%` / `60%` caps. Strict post-normalization verification
+and Piece-1 row-precision drag also persisted from `E–H`.

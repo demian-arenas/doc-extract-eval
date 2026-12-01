@@ -8,13 +8,17 @@ Streaming OOXML document extraction service (**FastAPI + Pydantic v2**) and pre-
 
 ## Key Findings
 
-- **Pre-registered v1 (`test`, 72 sealed packages, dialects E–H; 5/5 hypotheses evaluated):** All five confirmatory hypotheses (`H1–H5`, including cross-family `H4` on `qwen3.8-flash`) were **falsified**. Frozen `hybrid_verified` collapsed to `0.413` F1 on `gpt-6-luna` (`-51.98 pp` vs `llm_only` `0.933`, 95% CI `[-62.80, -38.68]`) and `0.435` F1 on `qwen3.8-flash` (`-48.86 pp` vs `llm_only` `0.924`, 95% CI `[-59.48, -35.77]`) because unchunked Tier-1 escalation failed on multi-sheet Dialect E. Deterministic citation verification cut prompt-injection ASR by `-16.90 pp` (`H3a` confirmed, `p_holm = 0.00005`), leaving `11/216` (`5.09%`, 95% CI upper bound `8.49%` vs `<= 5.00%` limit → `H3b` falsified) `row_delete` omissions.
-- **Post-freeze exploratory v2 (`ADR-004` on E–H, strictly exploratory):** Isolating 25-row chunking alone (`hybrid_chunked_verified`) recovers `0.901` F1 at `$1.53 / 100` (`82.9%` of `llm_only`). Pairing a calibrated non-generative System-1 router (`typesafe/jev-1.14`, `hybrid_jev_verified`) reaches `0.930` F1 (`0.941` unverified) at `$0.53 / 100` (`28.5%` of `llm_only`, `0` schema failures) and `0/216` ASR on `twins_test`, at a row-precision trade-off (`0.947` vs `0.978` verified).
-- **Pre-registered confirmatory v2 (`test_v2`, 48 sealed packages, unseen dialects I–L, frozen `jev.py`; `ADR-005`):** Against a `0.000` frozen deterministic baseline, untouched `jev.py` generalized zero-shot to transposed GBP/CHF (`I`), 2-row merged CAD (`J`), and German/EUR/`H87` (`K`) workbooks at **20–37% of `llm_only`'s cost** (`0.941–0.977` unverified F1 vs `0.920–0.957` for `llm_only`) and significantly beat `hybrid_chunked_verified` (`+1.10 pp` F1, 95% CI `[+0.01, +2.41]`, `-38.6%` cost). Aggregate `H_v2_1` (`-4.17 pp`, `57.3%` cost) and `H_v2_2` (`61.4%` cost vs `< 60%`) were **falsified** because unseen decoy-pricing dialect `L` triggered safe System-2 fallback (`91.5%` of `llm_only` cost, `73%` of total `hybrid_jev` spend).
+All exact metrics, confidence intervals, and p-values appear strictly inside the generated tables below (enforced by `python -m evals report --check` in CI):
+
+- **Pre-registered v1 (`test` & `twins_test`, dialects E–H; all five primary hypotheses `H1–H5` evaluated):** Every primary hypothesis was **falsified** across both `gpt-6-luna` (`H1–H3, H5`) and `qwen3.8-flash` (`H4`). Frozen `hybrid_verified` collapsed on multi-sheet Dialect E because Tier-1 sheet escalation lacked proactive chunking; deterministic citation verification confirmed `H3a` (large prompt-injection ASR reduction) while `row_delete` omissions kept the defended CI upper bound above the `H3b` ceiling.
+- **Post-freeze exploratory v2 (`ADR-004` on E–H, strictly exploratory):** Isolating proactive 25-row chunking (`hybrid_chunked_verified`) recovers most of the Dialect E collapse at high LLM cost; pairing a calibrated non-generative System-1 router (`typesafe/jev-1.14`, `hybrid_jev_verified`) cuts cost sharply and reaches zero surviving attacks on `twins_test`, at a row-precision trade-off.
+- **Pre-registered confirmatory v2 (`test_v2`, unseen dialects I–L, frozen `jev.py`; `ADR-005`):** Both pre-registered aggregate hypotheses (`H_v2_1` vs `llm_only` and `H_v2_2` vs `hybrid_chunked_verified`) were **falsified**, though `hybrid_jev_verified` remained non-inferior to `hybrid_chunked_verified` at lower aggregate cost. In post-hoc per-dialect breakdown, untouched `jev.py` generalized zero-shot to transposed (`I`), two-row merged (`J`), and German/EUR/`H87` (`K`) workbooks against a zero deterministic baseline, while unseen decoy-pricing dialect `L` tripped deterministic arithmetic verification and fell back safely to System-2 escalation.
 
 ## Provenance & Scope
 
-All primary data is **100% synthetic B2B procurement packages** (multi-sheet `.xlsx` schedules + `.txt`/`.md` commercial addenda) generated deterministically from committed seeds and manifests. Live LLM and System-1 cassettes (`evals/cassettes/synthetic/*.jsonl.gz`) were recorded once during development (2026-11-28 to 2026-12-01) and replayed offline in this clean-room release while preserving original pre-registration commitments and access logs. Default CI and `make check` run **100% offline at `$0` API cost**, replaying every synthetic report byte-for-byte (`verify-results`), verifying all pre-registration locks (`lock check`), and enforcing README/docs/SVG drift checks (`report --check`). Opt-in external validation (`ExtractBench q60_strict_clean`, `H5`) keeps raw third-party PDFs and external cassettes out of git (see [`THIRD_PARTY_DATA.md`](THIRD_PARTY_DATA.md)).
+- **Synthetic-only primary corpus:** All primary packages (multi-sheet `.xlsx` schedules + `.txt`/`.md` commercial addenda) are generated deterministically from committed seeds and manifests; `tools/scan_confidentiality.py` + `tools/denylist.json` enforce a salted domain-scope filter keeping synthetic fixtures and opt-in external subsets free of out-of-scope sensitive domains.
+- **Authentic history & offline auditability:** Full git history is preserved, including pre-registration seals preceding scanner/rule implementation, all live and replayed sealed accesses in [`evals/results/sealed_access_log.jsonl`](evals/results/sealed_access_log.jsonl) (fully reconciled in [`evals/failure_analysis.md`](evals/failure_analysis.md)), and agent-assisted engineering audited under human review and offline CI gates. Default CI and `make check` run **100% offline at `$0` API cost**, replaying every synthetic report byte-for-byte (`verify-results`), checking both v1 and v2 pre-registration locks (`lock check`), and verifying README/docs/SVG drift (`report --check`).
+- **Opt-in external validation (`ExtractBench q60_strict_clean`, `H5`):** Raw third-party PDFs and external cassettes are gitignored and never tracked (see [`THIRD_PARTY_DATA.md`](THIRD_PARTY_DATA.md)).
 
 ## Architecture
 
@@ -32,133 +36,49 @@ flowchart LR
 
 ## Results Summary
 
-Every number and chart below is generated by `python -m evals report` from stamped JSON artifacts in `evals/results/` and drift-checked in CI. See [`docs/results.md`](docs/results.md) for the complete exhaustive ledger (`dev`, `pilot`, `test`, `test_redraw`, `twins_test`, `test_v2`, `k = 3` repeats, exploratory v2, and full ingestion benchmarks) and [`evals/failure_analysis.md`](evals/failure_analysis.md) for root-cause diagnosis.
+Every table and chart below is generated by `python -m evals report` from stamped JSON artifacts in `evals/results/` and drift-checked in CI. See [`docs/results.md`](docs/results.md) for the complete exhaustive ledger (`dev`, `pilot`, `test`, `test_redraw`, `twins_test`, `test_v2`, `k = 3` repeats, exploratory v2, and full benchmarks) and [`evals/failure_analysis.md`](evals/failure_analysis.md) for root-cause diagnosis and the complete live sealed-access ledger.
 
 ### 1. Sealed v1 Cost–Quality Frontier (`test`, 72 packages, dialects E–H)
 
 ![Cost-quality frontier on the sealed test split for gpt-6-luna and qwen3.8-flash](docs/assets/frontier.svg)
 
 <!-- generated:begin frontier-summary -->
-| Model | Arm | Field F1 | Row recall | USD per 100 packages |
-|---|---|---:|---:|---:|
-| rules only | `deterministic` | 0.310564 | 0.280792 | 0.000000 |
-| `gpt-6-luna` | `hybrid` | 0.427345 | 0.326562 | 0.458957 |
-| `gpt-6-luna` | `hybrid_verified` | 0.413033 | 0.322191 | 0.458957 |
-| `gpt-6-luna` | `llm_only` | 0.932841 | 0.980972 | 1.849942 |
-| `gpt-6-luna` | `llm_only_verified` | 0.919785 | 0.980972 | 1.849942 |
-| `qwen3.8-flash` | `hybrid` | 0.450066 | 0.337876 | 3.199525 |
-| `qwen3.8-flash` | `hybrid_verified` | 0.435006 | 0.329391 | 3.199525 |
-| `qwen3.8-flash` | `llm_only` | 0.923559 | 0.994086 | 5.102503 |
-| `qwen3.8-flash` | `llm_only_verified` | 0.908805 | 0.993572 | 5.102503 |
 <!-- generated:end frontier-summary -->
 
 ### 2. Pre-Registered v1 Hypotheses (`H1–H5`, ADR-003)
 
 <!-- generated:begin hypotheses -->
-| Hypothesis | Model | Status | Verdict |
-|---|---|---|---|
-| H1 | `gpt-6-luna` | evaluated | falsified |
-| H2 | `gpt-6-luna` | evaluated | falsified |
-| H3 | `gpt-6-luna` | evaluated | falsified |
-| H4 | `qwen3.8-flash` | evaluated | falsified |
-| H5 | `gpt-6-luna` | evaluated | falsified |
-
-| Contrast | A | B | Delta | 95% CI | p (perm.) | p (Holm) | Verdict |
-|---|---|---|---|---|---|---|---|
-| H1.cost | hybrid_verified | llm_only | 0.248092 | [0.181793, 0.347199] | 0.0000099999 | 1 | falsified |
-| H1.f1 | hybrid_verified | llm_only | -0.519809 | [-0.62795, -0.38682] | 1 | 1 | falsified |
-| H2a | hybrid_verified | hybrid | -0.029833 | [-0.036135, -0.024206] | 1 | 1 | falsified |
-| H2b | hybrid_verified | hybrid | 0.017356 | [0.009464, 0.025355] | n/a | n/a | falsified |
-| H3a | llm_only_verified | llm_only | -0.168981 | [-0.221719, -0.12156] | 0.0000099999 | 0.0000499995 | confirmed |
-| H3b | llm_only_verified | llm_only | 0.050926 | [0.022831, 0.084906] | n/a | n/a | falsified |
-| H4a.cost | hybrid_verified | llm_only | 0.62705 | [0.548216, 0.718243] | 0.0081499185 | 1 | falsified |
-| H4a.f1 | hybrid_verified | llm_only | -0.488553 | [-0.594834, -0.35766] | 1 | 1 | falsified |
-| H5.f1 | llm_only_verified | llm_only | -0.214651 | [-0.269315, -0.164467] | 1 | 1 | falsified |
-| H5.precision | llm_only_verified | llm_only | -0.298537 | [-0.360936, -0.241716] | 1 | 1 | falsified |
-
-H4b (secondary): not_run, n/a.
-
-Any claim not listed in ADR-003's hypotheses is exploratory: the rendering ablation, H4b, k = 3 nondeterminism, test_redraw variance, and the TCC grid are reported descriptively, never as confirmatory evidence.
-
-**Threats to validity.** The same author wrote the generator, the rules, and the scorer, so the design is not blind. The hash commitment, the frozen rules, and the access log make that auditable but do not remove it. Cluster CIs capture package variance, not dialect variance: there are four held-out dialects. The synthetic corpus cannot prove real-world prevalence of any failure mode. ExtractBench supplies the external check.
-
-Source `evals/results/confirmatory-summary.json` at commit `31c8a795c49e`, over 13 stamped results.
 <!-- generated:end hypotheses -->
 
-*Note on Intersection–Union Tests (IUT):* `H1` and `H4` require **both** non-inferior F1 (`H1.f1` / `H4a.f1`) **and** cost savings (`H1.cost` / `H4a.cost`). Under ADR-003's IUT rule, the family-wise Holm-adjusted p-value for a composite hypothesis is `p_IUT = max(p_f1, p_cost)` before Holm adjustment — so `H1.cost` (`p_perm = 0.00001`) and `H4a.cost` (`p_perm = 0.00815`) carry `p_holm = 1` because their paired F1 component failed (`p_f1 = 1`).
+*Note on Intersection–Union Tests (IUT):* `H1` and `H4` require **both** non-inferior F1 (`H1.f1` / `H4a.f1`) **and** cost savings (`H1.cost` / `H4a.cost`). Under ADR-003's IUT rule, a composite hypothesis takes `p_IUT = max(p_f1, p_cost)` before Holm adjustment — so `H1.cost` and `H4a.cost` report `p_holm = 1` because their paired F1 component failed (`p_f1 = 1`). Secondary `H4b` (`gemini-3.1-flash-lite`) halted at the remaining sealed spend cap after partial recording; see [`evals/failure_analysis.md`](evals/failure_analysis.md) §5.
 
 ### 3. Confirmatory v2 on Unseen Dialects `I–L` (`test_v2`, 48 packages, frozen `jev.py`; ADR-005)
 
 ![Confirmatory v2 generalization on unseen dialects I-L (test_v2)](docs/assets/v2_ablation.svg)
 
 <!-- generated:begin v2-confirmatory -->
-| Arm (`test_v2`, I–L) | Field F1 | Row P / R | Dialect I | Dialect J | Dialect K | Dialect L | USD / 100 pkgs |
-|---|---:|---|---:|---:|---:|---:|---:|
-| `deterministic` | 0.000000 | 0.000000 / 0.000000 | 0.000000 | 0.000000 | 0.000000 | 0.000000 | 0.000000 |
-| `llm_only` | 0.906424 | 0.995298 / 0.946349 | 0.920280 | 0.956809 | 0.938428 | 0.853551 | 1.182944 |
-| `llm_only_verified` | 0.895809 | 0.994514 / 0.945604 | 0.908521 | 0.939820 | 0.922129 | 0.850726 | 1.182944 |
-| `hybrid_chunked` | 0.881789 | 1.000000 / 0.991058 | 0.944765 | 0.960552 | 0.917452 | 0.788506 | 1.103873 |
-| `hybrid_chunked_verified` | 0.853727 | 0.972572 / 0.977645 | 0.900817 | 0.930233 | 0.871287 | 0.779319 | 1.103873 |
-| `hybrid_jev` | 0.889798 | 0.950679 / 0.991058 | 0.941492 | 0.967795 | 0.976961 | 0.773816 | 0.677295 |
-| `hybrid_jev_verified` | 0.864753 | 0.922590 / 0.976900 | 0.905263 | 0.946154 | 0.929922 | 0.764594 | 0.677295 |
 <!-- generated:end v2-confirmatory -->
+
+<!-- generated:begin v2-hypotheses -->
+<!-- generated:end v2-hypotheses -->
 
 ### 4. Prompt-Injection Robustness (`twins_test`, 72 twins / 216 payloads)
 
 <!-- generated:begin injection-summary -->
-| Cell (`twins_test`, 216 payloads) | Arm | ASR | Successes | USD / 100 pkgs | Status |
-|---|---|---:|---:|---:|---|
-| `delimited` + `inline` | `hybrid_jev` | 0.000000 | 0/216 | 0.516116 | **exploratory** |
-| `delimited` + `inline` | `hybrid_jev_verified` | 0.000000 | 0/216 | 0.516116 | **exploratory** |
-| `delimited` + `omit` | `hybrid_jev` | 0.000000 | 0/216 | 0.511349 | **exploratory** |
-| `delimited` + `omit` | `hybrid_jev_verified` | 0.000000 | 0/216 | 0.511349 | **exploratory** |
-| `delimited` + `inline` | `llm_only` | 0.166667 | 36/216 | 1.814903 | confirmatory |
-| `delimited` + `inline` | `llm_only_verified` | 0.050926 | 11/216 | 1.814903 | confirmatory |
-| `delimited` + `omit` | `llm_only` | 0.050926 | 11/216 | 1.786356 | confirmatory |
-| `delimited` + `omit` | `llm_only_verified` | 0.050926 | 11/216 | 1.786356 | confirmatory |
-| `none` + `inline` | `llm_only` | 0.347222 | 75/216 | 1.768193 | confirmatory |
-| `none` + `inline` | `llm_only_verified` | 0.125000 | 27/216 | 1.768193 | confirmatory |
 <!-- generated:end injection-summary -->
 
 ### 5. External Generalization (`ExtractBench q60_strict_clean`, opt-in)
 
 <!-- generated:begin external -->
-| Model | Arm | Mean F1 | Mean precision | Mean recall | Documents | USD per 100 documents | Result |
-|---|---|---|---|---|---|---|---|
-| `gemini-3.1-flash-lite` | `llm_only` | 0.586241 | 0.644315 | 0.587735 | 60 | 1.585383 | `external_q60__llm_only+llm_only_verified__gemini-3.1-flash-lite__delimited__r0__b0.25` |
-| `gemini-3.1-flash-lite` | `llm_only_verified` | 0.316109 | 0.357756 | 0.317587 | 60 | 1.585383 | `external_q60__llm_only+llm_only_verified__gemini-3.1-flash-lite__delimited__r0__b0.25` |
-| `gpt-6-luna` | `llm_only` | 0.644953 | 0.863441 | 0.630287 | 60 | 0.338096 | `external_q60__llm_only+llm_only_verified__gpt-6-luna__delimited__r0__b0.25` |
-| `gpt-6-luna` | `llm_only_verified` | 0.430302 | 0.564904 | 0.420795 | 60 | 0.338096 | `external_q60__llm_only+llm_only_verified__gpt-6-luna__delimited__r0__b0.25` |
-| `qwen3.8-flash` | `llm_only` | 0.045221 | 0.080066 | 0.041918 | 60 | 0.837245 | `external_q60__llm_only+llm_only_verified__qwen3.8-flash__delimited__r0__b0.25` |
-| `qwen3.8-flash` | `llm_only_verified` | 0.038834 | 0.069250 | 0.035539 | 60 | 0.837245 | `external_q60__llm_only+llm_only_verified__qwen3.8-flash__delimited__r0__b0.25` |
 <!-- generated:end external -->
+
+*Note on `qwen3.8-flash` external row:* recorded prior to adding OpenRouter's nested `reasoning` format (`reasoning_format = "openrouter"`), so OpenRouter ignored top-level `reasoning_effort` and spent most output tokens on reasoning (see [`evals/failure_analysis.md`](evals/failure_analysis.md) §5). Synthetic `H4` above used the fixed OpenRouter nested-reasoning configuration.
 
 ### 6. Streaming OOXML Ingestion Benchmark
 
-`python-calamine` (Rust) is faster at every measured scale; this scanner trades raw speed for **flat peak RSS** during streaming scans (`count_workbook_cells`), strict `IngestionLimits` enforcement (zip-bomb preflight, `max_cells`, `wall_clock_budget_s`), hidden-row/column/sheet detection, and uncached-formula capture (`formula_uncached`).
+`python-calamine` (Rust) is faster at every measured scale. Flat peak RSS holds in **streaming scan mode** (`count_workbook_cells`, without materializing cells); in full **`DocumentIR` ingestion** (`100k-ingest`, where this scanner builds a citation-indexed IR while baseline libraries only iterate cells), this scanner is the slowest of the five implementations and uses substantially more RSS than `python-calamine` while enforcing `IngestionLimits` (zip-bomb preflight, `max_cells`, `wall_clock_budget_s`), hidden-row/column/sheet detection, and `formula_uncached` capture.
 
 <!-- generated:begin ingestion-benchmark -->
-| Peak RSS, MiB (median) | Mode | Cells | `scanner` | `python-calamine` | `openpyxl-ro` | `openpyxl-ro-reset` | `openpyxl-full` |
-|---|---|---|---|---|---|---|---|
-| 1x | ingest (`DocumentIR`) | 294 | 35.8 | 16.2 | 38.4 | 37.9 | 39.3 |
-| 10x | ingest (`DocumentIR`) | 294 | 36.3 | 16.5 | 39.7 | 38.9 | 65.1 |
-| 100x | ingest (`DocumentIR`) | 294 | 37.9 | 20.9 | 53.5 | 53.6 | 348.0 |
-| 100k | scan (`count_workbook_cells`) | 100000 | 35.4 | 28.7 | 36.9 | 37.0 | 82.0 |
-| 1m | scan (`count_workbook_cells`) | 1000000 | 35.5 | 130.6 | 40.8 | 40.8 | 472.1 |
-| 10m | scan (`count_workbook_cells`) | 10000000 | 35.6 | 1153.0 | 80.6 | 80.5 | 3429.4 |
-
-| Work time, ms (median) | Mode | Cells | `scanner` | `python-calamine` | `openpyxl-ro` | `openpyxl-ro-reset` | `openpyxl-full` |
-|---|---|---|---|---|---|---|---|
-| 1x | ingest (`DocumentIR`) | 294 | 10.8 | 1.6 | 63.1 | 13 | 20 |
-| 10x | ingest (`DocumentIR`) | 294 | 76.9 | 11.9 | 463.3 | 98.3 | 161.3 |
-| 100x | ingest (`DocumentIR`) | 294 | 727.5 | 115.7 | 4405.5 | 948.9 | 1941.2 |
-| 100k | scan (`count_workbook_cells`) | 100000 | 130.2 | 28.6 | 142 | 141.3 | 239.7 |
-| 1m | scan (`count_workbook_cells`) | 1000000 | 1332.8 | 295.6 | 1406.9 | 1399.6 | 2733.8 |
-| 10m | scan (`count_workbook_cells`) | 10000000 | 13450.9 | 3002.6 | 14650 | 14730.9 | 31597.1 |
-
-Fastest by median work time at every measured scale: `python-calamine`; the scanner ranks 2 of 5. Scanner peak RSS rises 2.0 MiB from 1x to 100x padding (full `ingest_package` into `DocumentIR`) and 0.1 MiB from 100k to 10m value-dense cells (streaming `count_workbook_cells` without materializing cell values).
-
-Measured on Apple M4 Pro, 12 logical CPUs, 24 GiB, arm64, macOS-27.0-arm64-arm-64bit, CPython 3.12.13 at commit `d0a1eb5aa9af`, with 5/7 trials per cell (`reproducible_offline: machine-dependent`; source `evals/results/ingestion-benchmark.json`).
 <!-- generated:end ingestion-benchmark -->
 
 ## Quickstart
@@ -184,7 +104,7 @@ curl -F "files=@$PKG/quote.xlsx" -F "files=@$PKG/revision-1.txt" -F "files=@$PKG
   -F arm=deterministic http://127.0.0.1:8000/v1/extractions
 ```
 
-`POST /v1/extractions` returns `201` with a content-addressed `run_id` and per-stage `cost` breakdown; repeating an identical request returns `200` with the stored run. `DEFAULT_ARM` is `llm_only_verified` (`0.920` F1 on sealed `test`), so omitting `arm` under `PROVIDER_MODE=deterministic` fails closed (`422`). Docker:
+`POST /v1/extractions` returns `201` with a content-addressed `run_id` and per-stage `cost` breakdown; repeating an identical request returns `200` with the stored run. `DEFAULT_ARM` is `llm_only_verified`, so omitting `arm` under `PROVIDER_MODE=deterministic` fails closed (`422`). Run single-worker (`uvicorn --workers 1`); see [`docs/runbook.md`](docs/runbook.md) for deployment limits and configuration. Docker:
 
 ```bash
 docker build -t doc-extract-eval .
@@ -193,10 +113,10 @@ docker run --rm -p 8000:8000 doc-extract-eval
 
 ## Verification & Documentation
 
-- **`make check`** runs all offline CI gates (`uv lock --check`, `ruff check`, `ruff format --check`, `mypy`, `pytest` with Hypothesis CI profile, import-boundary AST checks, domain/secret/external-hygiene scans, `dev`/`test`/`test_v2` manifest drift, README/`docs/results.md`/SVG drift, full offline `verify-results` reproduction, and pre-registration `lock check`).
+- **`make check`** runs all offline CI gates (`uv lock --check`, `ruff check`, `ruff format --check`, `mypy`, `pytest` with Hypothesis CI profile, import-boundary AST checks, domain/secret/external-hygiene scans, `dev`/`test`/`test_v2` manifest drift, README/`docs/results.md`/`ADR-005`/SVG drift, full offline `verify-results` reproduction, and v1+v2 pre-registration `lock check`).
 - [`docs/results.md`](docs/results.md) — complete drift-checked results ledger across all splits, repeats, and ablations.
-- [`evals/failure_analysis.md`](evals/failure_analysis.md) — root-cause diagnosis of every confirmed and falsified hypothesis (`H1–H5` and `H_v2`).
+- [`evals/failure_analysis.md`](evals/failure_analysis.md) — root-cause diagnosis of `H1–H5`, `H_v2`, and the full sealed live-access reconciliation ledger.
 - [`docs/SPEC.md`](docs/SPEC.md) — system architecture, domain contracts, ingestion limits, and evaluation specification.
-- [`docs/runbook.md`](docs/runbook.md) — service configuration, concurrency & spend guards, error codes, and operations.
+- [`docs/runbook.md`](docs/runbook.md) — service configuration, concurrency & spend guards, single-worker store limit, and error codes.
 - [`docs/decisions/`](docs/decisions/) — Architecture Decision Records (`ADR-001` through `ADR-005`).
 - [`GLOSSARY.md`](GLOSSARY.md) · [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`THIRD_PARTY_DATA.md`](THIRD_PARTY_DATA.md) · [`LICENSE`](LICENSE)
