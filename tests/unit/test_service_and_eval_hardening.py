@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import httpx
@@ -17,6 +18,7 @@ from doc_extract_eval.api.service import (
     check_uploads,
 )
 from doc_extract_eval.api.settings import DEFAULT_SERVICE_MAX_CELLS, ConfigError, Settings
+from doc_extract_eval.domain.models import run_id_for
 from doc_extract_eval.ingestion.limits import InputFile
 from doc_extract_eval.store import RunStore
 from doc_extract_eval.telemetry import tracer_of
@@ -78,6 +80,36 @@ def test_settings_wires_reasoning_format_provider_model_and_max_cells() -> None:
         Settings.from_env({"LLM_REASONING_FORMAT": "bogus"})
     with pytest.raises(ConfigError, match="INGESTION_MAX_CELLS"):
         Settings.from_env({"INGESTION_MAX_CELLS": "0"})
+
+
+def test_run_id_covers_wire_level_llm_knobs(tmp_path: Path) -> None:
+    """Changing an LLM wire knob must not return a cached run made with the old value."""
+    base = live_settings(tmp_path)
+    variants = [
+        base,
+        replace(base, llm_max_output_tokens=base.llm_max_output_tokens + 1),
+        replace(base, llm_reasoning_effort="high"),
+        replace(base, llm_reasoning_format="openrouter"),
+        replace(base, llm_provider_model="vendor/other-route"),
+    ]
+    package_sha = "0" * 64
+    provider = TracerProvider()
+    configs = [
+        ExtractionService(settings, tracer=tracer_of(provider)).config(Options(arm="llm_only"))
+        for settings in variants
+    ]
+    assert len({run_id_for(package_sha, config) for config in configs}) == len(variants)
+    deterministic = ExtractionService(base, tracer=tracer_of(provider)).config(
+        Options(arm="deterministic")
+    )
+    assert deterministic.llm_request_sha is None
+    provider.shutdown()
+
+    # Unset, the field stays out of the canonical form, so evaluation run_ids are unchanged.
+    config = configs[0]
+    legacy = config.model_copy(update={"llm_request_sha": None})
+    assert "llm_request_sha" not in legacy.model_dump(mode="json")
+    assert "llm_request_sha" in config.model_dump(mode="json")
 
 
 def test_transient_provider_failure_is_not_permanently_cached(tmp_path: Path) -> None:

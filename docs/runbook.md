@@ -100,10 +100,10 @@ executes cleanly. Run identity (SPEC §7.3) covers the package, arm, provider
 mode, model, framing, hidden rendering, budget, limits (including
 `INGESTION_MAX_CELLS`, default `200000` for materialized `DocumentIR` vs
 `1000000` for streaming cell scan), pricing, and the rules, gate, prompt, and
-schema hashes. It does not cover wire-level provider knobs
-(`LLM_MAX_OUTPUT_TOKENS`, `LLM_REASONING_EFFORT`, `LLM_REASONING_FORMAT`, or
-`LLM_PROVIDER_MODEL`): after changing any of those four, clear or rotate
-`RUNS_DIR`, or the API will keep returning runs created with the old values.
+schema hashes. For LLM arms it also covers the wire-level provider knobs
+(`LLM_MAX_OUTPUT_TOKENS`, `LLM_REASONING_EFFORT`, `LLM_REASONING_FORMAT`, and
+`LLM_PROVIDER_MODEL`, hashed into `llm_request_sha`), so changing any of them
+produces a new `run_id` instead of returning a run created with the old values.
 
 ## Sealed evaluation
 
@@ -143,7 +143,7 @@ Every target runs offline and prints a `Fix:` or `Explain:` line on failure.
 | `types` | `mypy` | `uv run mypy` (each error names `file:line`) |
 | `test` | `pytest` | `uv run pytest -x --hypothesis-profile=ci` |
 | `boundaries` | an import crosses the SPEC §1 layering | move the import behind an allowed layer |
-| `confidentiality` | denylisted category vocabulary in a tracked file, the corpus, or a cassette | reword the reported line (path, line, and category are printed, never the term) |
+| `confidentiality` | a term from the local `DEE_LOCAL_DENYLIST` (or a committed denylist entry) in a tracked file, the corpus, or a cassette | reword the reported line (path, line, and category are printed, never the term) |
 | `secrets` | a credential, email, phone, or scratch path in a tracked file | remove the value; keep secrets in an untracked `.env` |
 | `external-hygiene` | an external dataset or cassette is tracked | untrack everything under `data/external/` and `evals/cassettes/external/` |
 | `synth-verify` | the regenerated dev split or sealed test manifest drifted | `make data` and commit, or revert the generator change |

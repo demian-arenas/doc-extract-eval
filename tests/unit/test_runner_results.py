@@ -171,6 +171,23 @@ def test_stamp_takes_the_least_reproducible_mode_and_rejects_mixed_hashes(repo: 
         )
 
 
+def test_stamp_cost_counts_a_verified_pair_once(repo: Repo) -> None:
+    def cost(data: list[PackageRecord]) -> Decimal:
+        return build_stamp(
+            root=repo.root,
+            runs=[r.run for r in data],
+            golds=[r.gold for r in data],
+            dataset_manifest_sha=DEV_SHA,
+            sealed_test_manifest_sha="TBD",
+        ).cost_usd
+
+    # Two packages at $0.01 each; the verified twin replays the same calls.
+    assert cost(records("llm_only")) == Decimal("0.02")
+    assert cost(records("llm_only") + records("llm_only_verified")) == Decimal("0.02")
+    assert cost(records("llm_only_verified")) == Decimal("0.02")
+    assert cost(records("llm_only") + records("hybrid_verified")) == Decimal("0.04")
+
+
 def with_prompt(record: PackageRecord, prompt_sha: str) -> PackageRecord:
     run = record.run
     config = run.config.model_copy(update={"prompt_sha": prompt_sha})

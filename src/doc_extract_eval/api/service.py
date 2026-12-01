@@ -21,6 +21,7 @@ from typing import Final
 import httpx
 from opentelemetry.trace import Tracer
 
+from doc_extract_eval.domain.canonical import canonical_sha256
 from doc_extract_eval.domain.models import (
     WORKBOOK_MEDIA_TYPE,
     Arm,
@@ -84,6 +85,18 @@ class ArmUnavailableError(ValueError):
             f"{self.code}: arm {arm} needs an LLM; PROVIDER_MODE={settings.provider_mode} runs "
             f"only {', '.join(settings.arms)}"
         )
+
+
+def llm_request_sha(settings: Settings) -> str:
+    """Hash of the wire-level LLM knobs, so changing any of them yields a new run_id."""
+    return canonical_sha256(
+        {
+            "max_output_tokens": settings.llm_max_output_tokens,
+            "provider_model": settings.llm_provider_model,
+            "reasoning_effort": settings.llm_reasoning_effort,
+            "reasoning_format": settings.llm_reasoning_format,
+        }
+    )
 
 
 @dataclass(frozen=True)
@@ -239,6 +252,7 @@ class ExtractionService:
             prompt_sha=prompt_sha(options.arm) if llm else None,
             schema_sha=schema_sha(options.arm) if llm else None,
             pricing_sha=pricing.sha if llm and pricing is not None else None,
+            llm_request_sha=llm_request_sha(settings) if llm else None,
         )
 
     def extract(

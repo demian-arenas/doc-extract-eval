@@ -486,6 +486,11 @@ class RunConfig(DomainModel):
     prompt_sha: Sha256Hex | None
     schema_sha: Sha256Hex | None
     pricing_sha: Sha256Hex | None
+    # Hash of the wire-level provider knobs (output-token cap, reasoning effort and format,
+    # provider routing slug) that the service sends with every LLM call. Optional and left
+    # out of serialization when unset, so configs without it (every evaluation run) keep
+    # their run_id byte-identical; the service sets it for LLM arms (SPEC §7.3).
+    llm_request_sha: Sha256Hex | None = Field(default=None, exclude_if=lambda v: v is None)
 
     @model_validator(mode="before")
     @classmethod
@@ -516,6 +521,8 @@ class RunConfig(DomainModel):
             raise ValueError(
                 "prompt_sha, schema_sha, pricing_sha are None exactly for deterministic"
             )
+        if deterministic and self.llm_request_sha is not None:
+            raise ValueError("llm_request_sha must be None for the deterministic arm")
         return self
 
     @computed_field  # type: ignore[prop-decorator]

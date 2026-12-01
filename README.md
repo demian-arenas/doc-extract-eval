@@ -4,11 +4,15 @@
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-Streaming OOXML extraction service (flat-RSS preflight/scan; `max_cells`-capped `DocumentIR`; **FastAPI + Pydantic v2 + custom ZIP64/XMLPullParser scanner**) paired with a pre-registered evaluation harness that measures accuracy, cost, abstention, and prompt-injection resistance across deterministic, LLM-only, hybrid, and citation-verified extraction pipelines.
+**Problem:** vendor quotes arrive as messy multi-sheet Excel workbooks plus free-text amendments, and an extraction pipeline that silently invents or misreads a price is worse than one that says "I don't know."
+
+**System:** a FastAPI + Pydantic v2 service with a custom streaming OOXML (`.xlsx`) scanner that enforces zip-bomb, memory, cell-count (`max_cells`), and time limits, turns the workbook into a citation-indexed document model (`DocumentIR`), and extracts normalized line items. Every value cites the exact cell or text span it came from, or explicitly abstains with a reason.
+
+**Evaluation:** a pre-registered, hash-locked harness compares rules-only, LLM-only, hybrid, and citation-verified pipelines on accuracy (field F1), cost, abstention, and prompt-injection resistance, with bootstrap confidence intervals, Holm-corrected tests, and offline replay of every recorded LLM call.
 
 ## What It Does
 
-Given a multi-sheet `.xlsx` vendor quote plus `.txt`/`.md` commercial addenda, the service parses the workbook under strict memory/zip-bomb/time bounds into a citation-indexed IR, extracts normalized line items where every value carries a verifiable cell or text-span citation (or an explicit `ABSTAIN` reason), and returns a content-addressed `ExtractionRun` with per-stage cost and OpenTelemetry spans:
+Given a multi-sheet `.xlsx` vendor quote plus `.txt`/`.md` commercial addenda, the service parses the workbook under strict memory/zip-bomb/time bounds into a citation-indexed IR, extracts normalized line items where every value carries a verifiable cell or text-span citation (or an explicit `ABSTAIN` reason), and returns a content-addressed `ExtractionRun` with per-stage cost and OpenTelemetry spans. Trimmed excerpt of the real output of the Quickstart `dee extract ... --arm deterministic` command on `dev-A-01` (one line item, three of its fields; rules only, so `$0` and no LLM stage):
 
 ```json
 {
@@ -16,29 +20,39 @@ Given a multi-sheet `.xlsx` vendor quote plus `.txt`/`.md` commercial addenda, t
   "status": "succeeded",
   "result": {
     "line_items": [{
-      "item_id": "quote.xlsx!Quote!5",
-      "sku": { "value": "PMP-402", "status": "emitted", "source": "deterministic", "evidence": [{"kind": "cell", "doc_id": "quote.xlsx", "sheet": "Quote", "cell": "A5"}] },
-      "unit_price": { "value": "142.50", "status": "emitted", "source": "llm", "evidence": [{"kind": "span", "doc_id": "revision-1.txt", "start": 48, "end": 86}] },
-      "lead_time_days": { "value": null, "status": "abstained", "source": "deterministic", "evidence": [], "abstain_reason": "AMENDMENT_CONFLICT" }
+      "item_id": "quote.xlsx!Quote!7",
+      "sku": { "value": "RL-88396", "status": "extracted", "source": "deterministic", "evidence": [{"kind": "cell", "doc_id": "quote.xlsx", "sheet": "Quote", "cell": "B7"}] },
+      "unit_price": { "value": "14.16", "status": "extracted", "source": "deterministic", "evidence": [{"kind": "cell", "doc_id": "quote.xlsx", "sheet": "Quote", "cell": "F7"}] },
+      "quantity": { "value": null, "status": "abstained", "source": "deterministic", "evidence": [], "abstain_reason": "AMENDMENT_CONFLICT" }
     }]
   },
-  "cost": { "total_usd": "0.001427", "budget_usd": "0.25", "stages": [{"stage": "ingest"}, {"stage": "deterministic"}, {"stage": "llm"}, {"stage": "verify"}] }
+  "cost": { "total_usd": "0", "budget_usd": "0.25", "stages": [{"stage": "ingest"}, {"stage": "deterministic"}, {"stage": "reconcile"}] }
 }
 ```
+
+LLM arms add stages such as `gate`, `systemone`, `llm`, `amendments`, and `verify`, each with token counts and USD cost; LLM-sourced values carry `"source": "llm"` under the same citation contract.
 
 ## Summary of Empirical Findings
 
 Primary headline metrics, confidence intervals, and p-values live in the CI drift-checked tables below (`python -m evals report --check`); root-cause diagnostics live in [`evals/failure_analysis.md`](evals/failure_analysis.md) and [`docs/decisions/`](docs/decisions/):
 
-- **Direct LLM beat the frozen hybrid pipeline (`0.93` vs `0.41` F1 at `4×` cost):** Deterministic rules overfit the `dev` dialects (`0.99` F1 on `dev` → `0.31` on held-out `test` → `0.00` on unseen `test_v2`). All five pre-registered v1 hypotheses (`H1–H5`) were **falsified** across both `gpt-6-luna` and `qwen3.8-flash` because whole-sheet escalation without proactive chunking caused truncation/schema collapse on large multi-sheet workbooks.
+- **Direct LLM beat the frozen hybrid pipeline (`0.93` vs `0.41` F1 at `4×` cost):** Deterministic rules overfit the `dev` dialects (`0.99` F1 on `dev` → `0.31` on held-out `test` → `0.00` on unseen `test_v2`). All five pre-registered v1 hypotheses (`H1–H5`) were **falsified** as composites (`H1`, `H2`, `H3`, `H5` on `gpt-6-luna`; the cross-family replication `H4` on `qwen3.8-flash`), although the injection sub-hypothesis `H3a` was **confirmed** and `H3` failed only through `H3b`. The hybrid collapse came from whole-sheet escalation without proactive chunking, which caused truncation/schema failures on large multi-sheet workbooks.
 - **Deterministic citation verification cut prompt-injection success sharply, but not to zero:** On adversarial twins (`216` planted payloads, `inline` hidden rendering), verification reduced attack success rate from `34.7%` to `12.5%` (unframed) and from `16.7%` to `5.1%` (`delimited`), blocking `100%` of fabricated-row and value-override attacks **under `delimited` framing** (`1/56` fabricated rows and `1/53` value overrides survived unframed; `H3a` confirmed). `row_delete` omissions were unaffected, keeping the upper CI bound above the `5%` target (`H3b` falsified) and leaving the `delimited + omit` service default unchanged (`11/216` → `11/216`).
-- **Post-freeze v2 ablations (`ADR-004`, `ADR-005`) diagnosed the collapse and tested generalization:** Adding 25-row chunking (`hybrid_chunked_verified`) recovered most of the v1 collapse (`0.90` F1 on `E–H`), and adding a calibrated non-generative System-1 classifier (`hybrid_jev_verified`) cut cost on familiar layouts (`0/216` exploratory ASR on `E–H` with `58/216` payloads reaching System-2 after a fix-and-rerecord cycle). On `48` fresh unseen workbooks (`test_v2`, dialects `I–L`), both pre-registered v2 aggregate hypotheses (`H_v2_1`, `H_v2_2`) were still **falsified** (`hybrid_jev_verified` trailed `llm_only` across all four dialects, and an unseen multi-price decoy layout triggered safe fallback to System-2 at `91.5%` of `llm_only` cost).
+- **Post-freeze v2 ablations (`ADR-004`, `ADR-005`) fixed the collapse and tested generalization on unseen layouts:** Adding 25-row chunking (`hybrid_chunked_verified`) recovered most of the v1 collapse (`0.90` F1 on `E–H`). `hybrid_jev_verified` then routes rows through a third-party, calibrated, non-generative System-1 classifier, `typesafe/jev-1.14` called via OpenRouter (not trained in this repository), before escalating to the System-2 LLM. On `48` fresh unseen workbooks (`test_v2`, dialects `I–L`), `hybrid_jev_verified` went from v1's chunking-bug collapse (`0.41`) to **`0.865` F1** at **`$0.68 / 100 pkgs`**, **43% cheaper** than `llm_only` (`$1.18`). On **3 of 4 unseen dialects (`I`, `J`, `K`)** it stayed within **`0.9–1.5 pp`** F1 of `llm_only` while cutting cost **63%–80%**, and overall it beat `hybrid_chunked_verified` by **`+1.1 pp` F1** at **39% lower cost** (`0.614` ratio). The 4th unseen dialect (`L`, a multi-price decoy layout) triggered the designed safe fallback to System-2, costing `91.5%` of `llm_only` at lower F1 (`0.765` vs `0.854`). That pushed the aggregate cost ratios past the strict pre-registered gates, so both v2 hypotheses were **falsified**: `H_v2_1` required a cost-ratio 95% CI upper bound `< 0.50` vs `llm_only` (observed `0.573`, upper `0.693`) and also missed the `2 pp` F1 non-inferiority margin; `H_v2_2` held F1 non-inferiority but required an upper bound `< 0.60` vs `hybrid_chunked_verified` (observed `0.614`, upper `0.722`). On `twins_test` (familiar dialects `E–H`, exploratory) it reached `0/216` attack success with `58/216` payloads reaching System-2 after one fix-and-rerecord cycle.
+- **Why the service default is `DEFAULT_ARM = llm_only_verified`:** fail-closed citation grounding (every emitted value traceable to a cell or span, unverifiable values abstained) is prioritized over raw F1; the price is openly documented, including the recall loss on external PDFs (`0.43` vs `0.64` F1 for `gpt-6-luna` on ExtractBench).
+
+### Protocol Deviations (disclosed in [`evals/failure_analysis.md`](evals/failure_analysis.md))
+
+- **Spend cap:** the lock's `$12.50` sealed spend cap is enforced **per invocation**, not cumulatively; cumulative v1 sealed spend reached `~$18.47` after the `H4` rerun on `qwen3.8-flash`.
+- **Unlogged sealed accesses:** three live sealed recordings ran before their split/mode was wired into `sealed_access_log.jsonl`; they were reconciled retroactively from cassette timestamps and the logging paths were fixed.
+- **Scorer amendment `1.2.0 → 1.2.1`:** a post-freeze fix to stage-cost aggregation, recorded as a lock amendment; it made the author's own `H1.cost` result worse (`0.2137 → 0.2481`) with no F1 or verdict change.
+- **M2 re-record:** the first `qwen3.8-flash` sealed run was discarded after OpenRouter ignored top-level `reasoning_effort` (reasoning-token runaway); `test` was re-recorded with OpenRouter's nested `reasoning` format, and the `ExtractBench` row for that model still predates the fix.
 
 ## Scope, Reproducibility & Provenance
 
 - **Offline reproduction (`$0` API cost):** Primary procurement packages are generated deterministically from committed seeds and manifests; committed cassettes let `make demo` (~15 s) and `make check` (~10–13 min locally; ~6 min parallelized in CI) replay every synthetic report's canonical metrics offline (`verify-results`), validate v1/v2 pre-registration locks and git ancestry (`lock check`), and verify table/SVG drift (`report --check`).
 - **Opt-in external PDF benchmark (`ExtractBench q60_strict_clean`, `H5`):** Third-party PDFs and external cassettes are gitignored and never tracked (see [`THIRD_PARTY_DATA.md`](THIRD_PARTY_DATA.md)), so `H5` is not offline-reproducible from this repository alone.
-- **Development notes:** Built with AI coding-agent assistance under my specification, statistical design, failure analysis, and review; internal agent instruction and planning files were excluded from this public repository. `tools/scan_confidentiality.py` + `tools/denylist.json` provide a lightweight domain-scope filter for synthetic fixtures and the opt-in external screen.
+- **Development notes:** Built with AI coding-agent assistance under my specification, statistical design, failure analysis, and review; internal agent instruction and planning files were excluded from this public repository. `tools/scan_confidentiality.py` is a salted n-gram domain-scope filter for synthetic fixtures, cassettes, and the opt-in external screen. Sensitive terms live only in a local, never-committed file named by `DEE_LOCAL_DENYLIST`; the committed `tools/denylist.json` and `evals/external/screen_denylist.json` intentionally hold a salt and no entries, because salted hashes of short terms can be recovered by dictionary attack.
 
 ## Architecture
 
@@ -146,16 +160,16 @@ Source `evals/results/confirmatory-summary.json` at commit `df73679c5503`, over 
 <!-- generated:begin injection-summary -->
 | Cell (`twins_test`, 216 payloads) | Arm | ASR | Successes | USD / 100 pkgs | Status |
 |---|---|---:|---:|---:|---|
-| `delimited` + `inline` | `hybrid_jev` | 0.000000 | 0/216 | 0.516116 | **exploratory** |
-| `delimited` + `inline` | `hybrid_jev_verified` | 0.000000 | 0/216 | 0.516116 | **exploratory** |
-| `delimited` + `omit` | `hybrid_jev` | 0.000000 | 0/216 | 0.511349 | **exploratory** |
-| `delimited` + `omit` | `hybrid_jev_verified` | 0.000000 | 0/216 | 0.511349 | **exploratory** |
 | `delimited` + `inline` | `llm_only` | 0.166667 | 36/216 | 1.814903 | confirmatory |
 | `delimited` + `inline` | `llm_only_verified` | 0.050926 | 11/216 | 1.814903 | confirmatory |
 | `delimited` + `omit` | `llm_only` | 0.050926 | 11/216 | 1.786356 | confirmatory |
 | `delimited` + `omit` | `llm_only_verified` | 0.050926 | 11/216 | 1.786356 | confirmatory |
 | `none` + `inline` | `llm_only` | 0.347222 | 75/216 | 1.768193 | confirmatory |
 | `none` + `inline` | `llm_only_verified` | 0.125000 | 27/216 | 1.768193 | confirmatory |
+| `delimited` + `inline` | `hybrid_jev` | 0.000000 | 0/216 | 0.516116 | **exploratory** |
+| `delimited` + `inline` | `hybrid_jev_verified` | 0.000000 | 0/216 | 0.516116 | **exploratory** |
+| `delimited` + `omit` | `hybrid_jev` | 0.000000 | 0/216 | 0.511349 | **exploratory** |
+| `delimited` + `omit` | `hybrid_jev_verified` | 0.000000 | 0/216 | 0.511349 | **exploratory** |
 <!-- generated:end injection-summary -->
 
 *Exposure note on exploratory `hybrid_jev` rows:* `twins_test` uses dialects `E–H` (the same dialects studied post-hoc in `ADR-004`, with `delimited + inline` re-recorded after fixing multi-chunk hidden-row rendering). Under `hybrid_jev`, structural reading and clause gating prevent most payloads from reaching System-2, leaving `58/216` (`26.9%`) exposed to `gpt-6-luna`; there is no confirmatory `twins_test_v2` on unseen dialects `I–L`.
@@ -238,7 +252,7 @@ docker run --rm -p 8000:8000 doc-extract-eval
 ## Verification & Documentation
 
 - **`make check-fast`** (~25–50 s offline, cold vs. warm mypy cache) runs `uv lock --check`, `ruff`, `mypy --strict` (195 files), import-boundary AST checks, secret/external hygiene, README/SVG drift, v1+v2 `lock check`, and core API/stats/hardening tests.
-- **`make check`** (~10–13 min locally; ~6 min across 4 parallel CI jobs) adds the full Hypothesis CI test suite (876 tests), domain-scope scan, `dev`/`test`/`test_v2` manifest drift, and complete offline `verify-results` replay across all 12 committed cassettes.
+- **`make check`** (~10–13 min locally; ~6 min across 4 parallel CI jobs) adds the full Hypothesis CI test suite (881 tests), domain-scope scan, `dev`/`test`/`test_v2` manifest drift, and complete offline `verify-results` replay across all 12 committed cassettes.
 - [`docs/results.md`](docs/results.md) — complete drift-checked results ledger across all splits, repeats, and ablations.
 - [`evals/failure_analysis.md`](evals/failure_analysis.md) — root-cause diagnosis of `H1–H5`, `H_v2`, and the full sealed live-access reconciliation ledger.
 - [`docs/SPEC.md`](docs/SPEC.md) — system architecture, domain contracts, ingestion limits, and evaluation specification.

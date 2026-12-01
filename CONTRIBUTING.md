@@ -25,4 +25,6 @@ make demo     # offline end-to-end demo (< 60s, zero network calls)
    at zero API cost. Never commit API keys, raw external documents (`data/external/`), or external
    cassettes (`evals/cassettes/external/`). `tools/scan_secrets.py` checks for PII/secrets/local
    paths, and `tools/scan_confidentiality.py` enforces the salted domain-scope filter used to keep
-   synthetic fixtures and external dataset subsets within the neutral B2B procurement domain.
+   synthetic fixtures and external dataset subsets within the neutral B2B procurement domain
+   (set `DEE_LOCAL_DENYLIST` to a local, never-committed term list; the committed denylists hold
+   no entries).

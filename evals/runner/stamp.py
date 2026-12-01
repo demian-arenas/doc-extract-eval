@@ -55,6 +55,24 @@ def _per_arm(name: str, configs: Sequence[RunConfig]) -> str | None:
     return canonical_sha256({"lineup": dict(sorted(by_arm.items()))})
 
 
+def _spend_usd(runs: Sequence[ExtractionRun]) -> Decimal:
+    """Recorded LLM spend, counting each package's calls once per verified/unverified pair.
+
+    A verified arm replays the exact calls of its unverified partner (``llm_only`` and
+    ``llm_only_verified``, ``hybrid`` and ``hybrid_verified``, ...), so both runs carry
+    the same ``cost.total_usd``; summing every run would double-count the spend.
+    """
+    spend: dict[tuple[str, int, str], Decimal] = {}
+    for run in runs:
+        key = (
+            run.package.semantic_sha256,
+            run.config.repeat_index,
+            run.config.arm.removesuffix("_verified"),
+        )
+        spend[key] = max(spend.get(key, Decimal(0)), run.cost.total_usd)
+    return sum(spend.values(), Decimal(0))
+
+
 def build_stamp(
     *,
     root: Path,
@@ -101,7 +119,7 @@ def build_stamp(
         models_returned=tuple(sorted({m for run in runs for m in run.models_returned})),
         provider_capabilities=dict(provider_capabilities or {}),
         pricing_sha=_single("pricing_sha", (c.pricing_sha for c in configs)),
-        cost_usd=sum((run.cost.total_usd for run in runs), Decimal(0)),
+        cost_usd=_spend_usd(runs),
         n_packages=len(packages),
         n_gold_items=sum(len(g.items) for g in packages.values()),
         n_negatives=sum(len(g.negatives) for g in packages.values()),

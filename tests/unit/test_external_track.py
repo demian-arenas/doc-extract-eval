@@ -148,7 +148,7 @@ def test_committed_manifest_reproduces_pinned_sha256_and_docs_exist() -> None:
 
 
 def test_selection_funnel_filters_perception_schema_confidentiality_and_pii() -> None:
-    salt = "e610b2d0be53eaf47e2268886d96ae723ce03aeee9ef0ec256f20c9d3e18ef57"
+    salt = "22" * 32  # synthetic test salt
     dl = Denylist(salt=salt, entries={ngram_hash(salt, "blockedtoken"): "cat_a_core_terms"})
     long_page = " ".join(["procurement"] * 25)
     assert is_strict_born_digital(["domain:D1"], [long_page])
@@ -336,8 +336,39 @@ def test_screen_aborts_on_confidentiality_and_pii_hits_without_leaking_term(
         hit.source == "expected_output" and hit.category == "pii:email"
         for hit in pii_exc.value.hits
     )
-    # Also confirm external denylist loads cleanly from repo root.
-    assert len(load_external_denylist(ROOT).entries) >= 50
+    # The committed denylists load cleanly and carry no crackable hashes.
+    assert load_external_denylist(ROOT).entries == {}
+
+
+def test_external_denylist_merges_forbidden_domain_and_local_terms(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    salt = "11" * 32  # synthetic; the committed denylists hold no entries
+    ext_entries = [{"category": "cat_a_core_terms", "sha256": ngram_hash(salt, "alphaterm")}]
+    repo_entries = [
+        {"category": "forbidden_domain", "sha256": ngram_hash(salt, "betaterm")},
+        {"category": "other_category", "sha256": ngram_hash(salt, "gammaterm")},
+    ]
+    for rel, entries in (
+        ("evals/external/screen_denylist.json", ext_entries),
+        ("tools/denylist.json", repo_entries),
+    ):
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"format": 1, "salt": salt, "entries": entries, "exemptions": []}
+        path.write_text(json.dumps(payload), encoding="utf-8")
+    local = tmp_path / "local_terms.txt"
+    local.write_text("deltaterm\n", encoding="utf-8")
+    monkeypatch.setenv("DEE_LOCAL_DENYLIST", str(local))
+
+    merged = load_external_denylist(tmp_path)
+
+    assert merged.salt == salt
+    assert merged.entries == {
+        ngram_hash(salt, "alphaterm"): "cat_a_core_terms",
+        ngram_hash(salt, "betaterm"): "forbidden_domain",
+        ngram_hash(salt, "deltaterm"): "local",
+    }
 
 
 # --- External run + isolated scorer wrapper (100% offline) --------------------------------------

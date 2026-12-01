@@ -183,15 +183,16 @@ def test_add_command_stores_only_salted_hashes(
     assert run_cli(capsys, tmp_path, denylist, doc)[0] == 1
 
 
-def test_committed_denylist_holds_only_salted_hashes() -> None:
-    data = json.loads(scan.DEFAULT_DENYLIST.read_text(encoding="utf-8"))
+@pytest.mark.parametrize(
+    "path", [scan.DEFAULT_DENYLIST, scan.REPO_ROOT / "evals" / "external" / "screen_denylist.json"]
+)
+def test_committed_denylists_hold_a_salt_and_no_entries(path: Path) -> None:
+    # Salted hashes of short terms are dictionary-guessable, so sensitive terms live only
+    # in the local DEE_LOCAL_DENYLIST file; the committed files carry the salt alone.
+    data = json.loads(path.read_text(encoding="utf-8"))
     assert set(data) == {"format", "salt", "entries", "exemptions"}
     assert re.fullmatch(r"[0-9a-f]{64}", data["salt"])
-    assert data["entries"], "the committed denylist must not be empty"
-    for entry in data["entries"]:
-        assert set(entry) == {"category", "sha256"}
-        assert re.fullmatch(r"[a-z_]+", entry["category"])
-        assert re.fullmatch(r"[0-9a-f]{64}", entry["sha256"])
+    assert data["entries"] == []
     for exemption in data["exemptions"]:
         assert set(exemption) == {"path", "line_sha256", "reason"}
         assert re.fullmatch(r"[0-9a-f]{64}", exemption["line_sha256"])

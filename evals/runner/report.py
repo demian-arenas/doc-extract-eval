@@ -454,10 +454,11 @@ def injection_summary(results: Results) -> str:
         "|---|---|---:|---:|---:|---|",
     ]
     found = False
-    all_reports = [(r, "confirmatory") for r in results.evals] + [
-        (r, "**exploratory**") for r in results.exploratory
+    # Confirmatory rows first, then exploratory ones (rank 0 before rank 1).
+    all_reports = [(0, r, "confirmatory") for r in results.evals] + [
+        (1, r, "**exploratory**") for r in results.exploratory
     ]
-    for report, status in sorted(all_reports, key=lambda pair: (pair[1], pair[0].report_id)):
+    for _, report, status in sorted(all_reports, key=lambda row: (row[0], row[1].report_id)):
         if report.split != "twins_test":
             continue
         spec = _spec(report)

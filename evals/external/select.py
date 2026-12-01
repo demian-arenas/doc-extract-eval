@@ -9,7 +9,8 @@ The selector filters ExtractBench documents through the four deterministic gates
    ``definitions`` / ``$ref`` / ``anyOf`` / ``oneOf`` / ``allOf``).
 3. Confidentiality screen: zero hits against the salted-hash denylist
    (``evals/external/screen_denylist.json``, ``tools/denylist.json``
-   ``forbidden_domain`` entries, and optional ``DEE_LOCAL_DENYLIST``) over ID,
+   ``forbidden_domain`` entries, both committed without entries, and the local
+   ``DEE_LOCAL_DENYLIST`` terms that carry the actual screen) over ID,
    path, PDF page text, ``data_schema``, and ``expected_output``.
 4. Basic PII screen: zero hits for email, dashed SSN, US phone, or EIN/TIN over
    the same fields.
@@ -186,9 +187,10 @@ def load_manifest(path: Path, *, verify_pinned: bool = True) -> ExternalManifest
 def load_external_denylist(root: Path | None = None) -> Denylist:
     """Load salted confidentiality hashes for external-corpus screening.
 
-    Combines ``evals/external/screen_denylist.json`` (the S3 category-A and
-    category-B salted hashes), the ``forbidden_domain`` entries of
-    ``tools/denylist.json``, and any local terms named by ``DEE_LOCAL_DENYLIST``.
+    Combines ``evals/external/screen_denylist.json`` (salt plus any category
+    entries; committed empty), the ``forbidden_domain`` entries of
+    ``tools/denylist.json`` (committed empty), and the local terms named by
+    ``DEE_LOCAL_DENYLIST``, which hold the sensitive vocabulary.
     """
     base = root if root is not None else Path(__file__).resolve().parents[2]
     ext_path = base / EXTERNAL_DENYLIST

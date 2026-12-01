@@ -4,10 +4,11 @@ Text is NFKC-normalized and casefolded, split into ``[a-z0-9]+`` tokens, and
 every n-gram (n = 1-3, spanning line breaks) is hashed as
 ``sha256(salt || 0x00 || ngram)``, with ``salt`` the hex-decoded bytes stored in
 the denylist and ``ngram`` its tokens joined by single spaces. Hashes are compared
-with the committed category denylist (``tools/denylist.json``, salted hashes
-only) plus an optional plaintext local denylist named by ``DEE_LOCAL_DENYLIST``
-(one term per line, ``#`` comments, never committed; its hits use the category
-``local``).
+with the committed category denylist (``tools/denylist.json``: a salt and,
+by design, no entries, since salted hashes of short terms are dictionary-guessable)
+plus an optional plaintext local denylist named by ``DEE_LOCAL_DENYLIST`` (one
+term per line, ``#`` comments, never committed; its hits use the category
+``local``). The local file carries the sensitive vocabulary.
 
 Reports carry path, line, and category, never the matched term. A committed
 exemption silences one exact line of one file (pinned by the SHA-256 of the raw

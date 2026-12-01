@@ -241,6 +241,9 @@ class RunConfig(BaseModel):
     rules_sha: str | None                 # None for llm_only and llm_only_verified
     gate_config_sha: str | None           # None for llm_only and llm_only_verified
     prompt_sha: str | None; schema_sha: str | None; pricing_sha: str | None   # None for deterministic
+    llm_request_sha: str | None = None    # service LLM arms only: hash of LLM_MAX_OUTPUT_TOKENS,
+                                          # LLM_REASONING_EFFORT, LLM_REASONING_FORMAT, LLM_PROVIDER_MODEL;
+                                          # omitted from serialization (and identity) when None
     @computed_field
     def verifier(self) -> bool:           # derived from arm, never an input
         return self.arm in ("llm_only_verified", "hybrid_verified")
@@ -772,7 +775,9 @@ Corpus IDs and split handling live only in `python -m evals`.
 `run_id = "run_" + sha256(canonical({"package": semantic_sha256, "config": RunConfig}))[:32]`.
 The config is the full `RunConfig` of §2: the arm (and its derived verifier),
 provider mode, model, framing, hidden rendering, budget, `repeat_index`, and
-every `*_sha`, with `null` where §2 allows it. Runs are stored as
+every `*_sha`, with `null` where §2 allows it. The optional `llm_request_sha` is
+left out entirely when unset, so evaluation runs keep their run IDs; the service
+sets it for LLM arms, so changing a wire-level provider knob yields a new run. Runs are stored as
 `RUNS_DIR/<run_id>.json`, written atomically (temp file + `os.replace`). A
 per-`run_id` in-process lock deduplicates concurrent identical requests. There
 is no database and no `Idempotency-Key` header: content addressing is the
@@ -820,7 +825,7 @@ that runs the fast staged-file subset.
 
 | Check | Contract |
 |---|---|
-| Confidentiality scan (`tools/scan_confidentiality.py`) | NFKC-casefold tokenization `[a-z0-9]+`, n-grams n = 1–3, each hashed `sha256(salt ‖ 0x00 ‖ ngram)` and compared with a salted denylist. The committed denylist covers public category vocabulary only. An optional local denylist (path in `DEE_LOCAL_DENYLIST`, never committed) adds owner-specific names. Scope: tracked text files, the generated corpus (cells and addenda), decompressed cassettes, and external manifests. Output: path, line, category, never the term. |
+| Confidentiality scan (`tools/scan_confidentiality.py`) | NFKC-casefold tokenization `[a-z0-9]+`, n-grams n = 1–3, each hashed `sha256(salt ‖ 0x00 ‖ ngram)` and compared with a salted denylist. The committed denylists (`tools/denylist.json`, `evals/external/screen_denylist.json`) carry only a salt and no entries, because salted hashes of short terms are recoverable by dictionary attack. Sensitive and owner-specific terms live in an optional local plaintext denylist (path in `DEE_LOCAL_DENYLIST`, never committed), hashed with the committed salt at scan time. Scope: tracked text files, the generated corpus (cells and addenda), decompressed cassettes, and external manifests. Output: path, line, category, never the term. |
 | PII and secret scan | Regexes for email, US phone, dashed SSN, EIN/TIN, `sk-…`, `AIza…`, `ghp_…`, private-key blocks, and a non-empty `LLM_API_KEY=` in tracked files. |
 | Import boundary (`tests/unit/test_boundaries.py`) | An AST walk asserts §1 layering, and that `src/` never imports `evals`, `data`, or `tools`. |
 | README drift | `python -m evals report --check`. |

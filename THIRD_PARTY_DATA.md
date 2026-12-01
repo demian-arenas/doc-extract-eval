@@ -46,8 +46,8 @@ Documented in [`docs/decisions/ADR-002-auditable-scorer-and-evals.md`](docs/deci
   under gitignored `data/external/`.
 - `trust_remote_code=True` is never used.
 - Every fetched document's text, `data_schema`, and `expected_output` is
-  re-screened mechanically for confidentiality (salted-hash denylist plus
-  optional `DEE_LOCAL_DENYLIST`) and PII (email, SSN, US phone, EIN/TIN) before
+  re-screened mechanically for confidentiality (salted n-gram screen over the
+  local `DEE_LOCAL_DENYLIST` terms; the committed denylists carry no entries) and PII (email, SSN, US phone, EIN/TIN) before
   use; any hit aborts.
 - `make check` enforces `tools/check_external_hygiene.py`, which fails if any
   file under `data/external/` or `evals/cassettes/external/` is tracked by git.
