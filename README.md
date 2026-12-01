@@ -97,6 +97,13 @@ cassette.
 | test_redraw | `gpt-6-luna` | `hybrid_verified` | 0.478570 | 0.398230 | 0.427643 | replay | `test_redraw__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
 | test_redraw | `gpt-6-luna` | `llm_only` | 0.922768 | 0.969027 | 1.459650 | replay | `test_redraw__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
 | test_redraw | `gpt-6-luna` | `llm_only_verified` | 0.908595 | 0.969027 | 1.459650 | replay | `test_redraw__deterministic+llm_only+llm_only_verified+hybrid+hybrid_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test_v2 | `gpt-6-luna` | `deterministic` | 0.000000 | 0.000000 | 0.000000 | replay | `test_v2__deterministic+llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test_v2 | `gpt-6-luna` | `llm_only` | 0.906424 | 0.946349 | 1.182944 | replay | `test_v2__deterministic+llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test_v2 | `gpt-6-luna` | `llm_only_verified` | 0.895809 | 0.945604 | 1.182944 | replay | `test_v2__deterministic+llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test_v2 | `gpt-6-luna` | `hybrid_chunked` | 0.881789 | 0.991058 | 1.103873 | replay | `test_v2__hybrid_chunked+hybrid_chunked_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test_v2 | `gpt-6-luna` | `hybrid_chunked_verified` | 0.853727 | 0.977645 | 1.103873 | replay | `test_v2__hybrid_chunked+hybrid_chunked_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
+| test_v2 | `gpt-6-luna` | `hybrid_jev` | 0.889798 | 0.991058 | 0.677295 | replay | `test_v2__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14` |
+| test_v2 | `gpt-6-luna` | `hybrid_jev_verified` | 0.864753 | 0.976900 | 0.677295 | replay | `test_v2__hybrid_jev+hybrid_jev_verified__gpt-6-luna__delimited-omit__r0__b0.25__s1-jev-1.14` |
 | twins_test | `gpt-6-luna` | `llm_only` | 0.921302 | 0.982258 | 1.814903 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-inline__r0__b0.25` |
 | twins_test | `gpt-6-luna` | `llm_only_verified` | 0.917898 | 0.981743 | 1.814903 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-inline__r0__b0.25` |
 | twins_test | `gpt-6-luna` | `llm_only` | 0.927740 | 0.976601 | 1.786356 | replay | `twins_test__llm_only+llm_only_verified__gpt-6-luna__delimited-omit__r0__b0.25` |
