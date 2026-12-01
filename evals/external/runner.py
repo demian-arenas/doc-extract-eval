@@ -329,6 +329,7 @@ def _record_live(
             base_url=live.base_url,
             api_key=live.api_key,
             reasoning_effort=entry.reasoning_effort,
+            reasoning_format=entry.reasoning_format,
             provider_model=entry.provider_model,
             sleep=live.sleep,
         )
@@ -454,6 +455,7 @@ def run_external(
             model=spec.model,
             pricing=entry.pricing,
             reasoning_effort=entry.reasoning_effort,
+            reasoning_format=entry.reasoning_format,
             provider_model=entry.provider_model,
         )
         verify_arm = arm == "llm_only_verified"

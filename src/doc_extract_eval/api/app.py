@@ -247,10 +247,11 @@ def create_app(
                     )
             finally:
                 await form.close()
-        headers = {} if is_transient_partial(run) else {"Location": f"/v1/extractions/{run.run_id}"}
+        transient = is_transient_partial(run)
+        headers = {} if transient else {"Location": f"/v1/extractions/{run.run_id}"}
         return Response(
             run.model_dump_json(),
-            status_code=201 if created else 200,
+            status_code=201 if (created and not transient) else 200,
             headers=headers,
             media_type="application/json",
         )

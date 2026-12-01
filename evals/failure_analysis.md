@@ -130,10 +130,13 @@ Scored by official `llama-extract-bench==1.0.0` across all 60 documents:
 | `qwen3.8-flash` (M2) | `0.0801 / 0.0419 /` **`0.0452`** | `0.0693 / 0.0355 / 0.0388` | `40 / 40` | `$0.50` |
 
 - On M1, leaf verification downgraded `2,551` leaves (`2,318` on M3), reducing both recall and
-  official precision (`H5.precision = -0.2985`, `H5.f1 = -0.2147`). Unlike cell-anchored
-  spreadsheets, real-world PDFs extracted via `pypdf` split tables and numbers across irregular
-  line breaks, and target schemas frequently require date/number reformatting or light
-  normalization that fails strict substring verification against a single text span.
+  official precision (`H5.precision = -0.2985`, `H5.f1 = -0.2147`). Two distinct mechanisms drove
+  this collapse: (1) `DocumentIndex.resolve_quote` (`src/doc_extract_eval/extraction/verify.py`)
+  enforces global uniqueness of each quoted substring across the entire multi-page PDF (707 pages
+  across 60 documents), so valid short values that recur in headers or tables (years, currencies,
+  repeated percentages/amounts) fail resolution and are downgraded to `None`; and (2) `pypdf`
+  splits tables and numbers across irregular line breaks while target schemas often require
+  date/number reformatting that fails strict substring grounding against a single text span.
 
 ---
 
@@ -156,14 +159,20 @@ Scored by official `llama-extract-bench==1.0.0` across all 60 documents:
    (`-0.4886`, 95% CI `[-0.5948, -0.3577]`) and `H4a.cost` (`0.6271`, 95% CI `[0.5482, 0.7182]`,
    `p_perm = 0.00815`, `p_holm = 1.0` under IUT) replicate the exact v1 architectural failure
    across a second model family.
-3. **M3 (`gemini-3.1-flash-lite`) live halt at spend ceiling (`H4b`):** At `2026-11-30T16:05:03Z`,
+3. **M3 (`gemini-3.1-flash-lite`) live halt at spend ceiling (`H4b`) & cumulative sealed spend reconciliation:** At `2026-11-30T16:05:03Z`,
    a live sealed `test` run (`reason="confirmatory: m3-test"`) started under the remaining `$4.18`
-   of the `$12.50` sealed spend cap. Reasoning tokens were well controlled (`10.4%` over `210`
-   HTTP-200 calls), but at `$0.0198 / call` completing all 72 packages required ~`$9.75`. The run
-   halted cleanly at `$4.17` spent, the incomplete partial cassette was discarded (leaving no
-   tracked M3 `test` report), and secondary `H4b` therefore remains `not_run` in
-   `confirmatory-summary.json`. M3 completed `ExtractBench q60_strict_clean` cleanly (`F1 = 0.5862`,
-   `$0.95`).
+   of the initial `$12.50` sealed allocation (after M1 `$5.82` + M2 aborted `$2.50` = `$8.32`).
+   Reasoning tokens were well controlled (`10.4%` over `210` HTTP-200 calls), but at
+   `$0.0198 / call` completing all 72 packages required ~`$9.75`. The run halted cleanly at `$4.17`
+   spent (`$12.49` cumulative across M1+M2+M3), the incomplete partial cassette was discarded, and
+   secondary `H4b` therefore remains `not_run` in `confirmatory-summary.json`. M3 completed
+   `ExtractBench q60_strict_clean` cleanly (`F1 = 0.5862`, `$0.95`). Note on spend-cap enforcement:
+   `lock.check_spend_cap` enforces `spend_caps_usd.sealed = 12.50` **per invocation**
+   (`--max-usd <= 12.50`), not cumulatively across runs; the later H4 completion rerun on
+   `qwen3.8-flash` (`2026-12-01T01:26Z–02:58Z`, after fixing OpenRouter's nested `reasoning`
+   format) spent an additional `$5.98` (bringing cumulative v1 sealed spend to `~$18.47` without
+   raising the `$12.50` per-invocation cap in the lock). Secondary `H4b` was not resumed because
+   primary `H1–H5` (including `H4a` on M2) were already evaluated and falsified.
 
 ### Complete Live Sealed-Access Reconciliation
 

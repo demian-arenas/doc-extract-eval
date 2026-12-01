@@ -284,7 +284,9 @@ class _DetPass:
 
 
 def _hidden_findings(ir: DocumentIR) -> tuple[IngestionFinding, ...]:
-    return tuple(f for f in ir.findings if f.kind in {"hidden_sheet", "hidden_rows"})
+    return tuple(
+        f for f in ir.findings if f.kind in {"hidden_sheet", "hidden_rows", "hidden_columns"}
+    )
 
 
 def _unconsumed(extraction: Extraction, applied: Applied) -> tuple[SpanRef, ...]:
@@ -1099,7 +1101,7 @@ def execute_arm(
         line_items=_canonical(ir, calls),
         amendments=(),
         unconsumed_clauses=(),
-        hidden_content=tuple(f for f in ir.findings if f.kind in {"hidden_sheet", "hidden_rows"}),
+        hidden_content=_hidden_findings(ir),
         reconciliation=(),
         det_llm_disagreements=(),
         escalation_units=tuple(calls.units),

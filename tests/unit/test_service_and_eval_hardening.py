@@ -172,3 +172,73 @@ async def test_api_accepts_uppercase_multipart_content_type(tmp_path: Path) -> N
             headers={"Content-Type": f"MULTIPART/FORM-DATA; boundary={boundary}"},
         )
     assert response.status_code == 201
+
+
+def test_hidden_columns_finding_is_preserved_in_extraction_result(tmp_path: Path) -> None:
+    """`hidden_columns` findings from ingestion must propagate into `result.hidden_content`."""
+    import io
+    import zipfile
+
+    from doc_extract_eval.cli.main import main as cli_main
+
+    ct_ns = "http://schemas.openxmlformats.org/package/2006/content-types"
+    rel_ns = "http://schemas.openxmlformats.org/package/2006/relationships"
+    od_ns = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    wb_ct = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"
+    ws_ct = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
+    rels_ct = "application/vnd.openxmlformats-package.relationships+xml"
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr(
+            "[Content_Types].xml",
+            f'<?xml version="1.0"?><Types xmlns="{ct_ns}">'
+            f'<Default Extension="rels" ContentType="{rels_ct}"/>'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            f'<Override PartName="/xl/workbook.xml" ContentType="{wb_ct}"/>'
+            f'<Override PartName="/xl/worksheets/sheet1.xml" ContentType="{ws_ct}"/>'
+            "</Types>",
+        )
+        zf.writestr(
+            "_rels/.rels",
+            f'<?xml version="1.0"?><Relationships xmlns="{rel_ns}">'
+            f'<Relationship Id="rId1" Type="{od_ns}/officeDocument" Target="xl/workbook.xml"/>'
+            "</Relationships>",
+        )
+        zf.writestr(
+            "xl/workbook.xml",
+            '<?xml version="1.0"?>'
+            '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+            f'xmlns:r="{od_ns}">'
+            '<sheets><sheet name="Quote" sheetId="1" r:id="rId1"/></sheets></workbook>',
+        )
+        zf.writestr(
+            "xl/_rels/workbook.xml.rels",
+            f'<?xml version="1.0"?><Relationships xmlns="{rel_ns}">'
+            f'<Relationship Id="rId1" Type="{od_ns}/worksheet" Target="worksheets/sheet1.xml"/>'
+            "</Relationships>",
+        )
+        zf.writestr(
+            "xl/worksheets/sheet1.xml",
+            '<?xml version="1.0"?>'
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            '<cols><col min="2" max="2" width="0" customWidth="1" hidden="1"/></cols>'
+            '<sheetData><row r="1">'
+            '<c r="A1" t="inlineStr"><is><t>SKU</t></is></c>'
+            '<c r="B1" t="inlineStr"><is><t>HiddenSecret</t></is></c>'
+            "</row></sheetData></worksheet>",
+        )
+    provider = TracerProvider()
+    service = ExtractionService(Settings(runs_dir=tmp_path / "runs"), tracer=tracer_of(provider))
+    run, _ = service.extract(
+        [InputFile("hidden_col.xlsx", buf.getvalue())], Options(arm="deterministic")
+    )
+    provider.shutdown()
+    assert any(f.kind == "hidden_columns" for f in run.result.hidden_content)
+
+    # Also verify `dee verify` exits cleanly with code 2 on corrupt JSON.
+    bad = tmp_path / "bad.json"
+    bad.write_text("{not-valid-json", encoding="utf-8")
+    xlsx = tmp_path / "hidden_col.xlsx"
+    xlsx.write_bytes(buf.getvalue())
+    assert cli_main(["verify", str(bad), str(xlsx)]) == 2

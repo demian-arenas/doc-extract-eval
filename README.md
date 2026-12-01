@@ -8,7 +8,7 @@ Streaming OOXML document extraction service (**FastAPI + Pydantic v2**) and pre-
 
 ## Key Findings
 
-All exact metrics, confidence intervals, and p-values appear strictly inside the generated tables below (enforced by `python -m evals report --check` in CI):
+Primary headline metrics, confidence intervals, and p-values live in the CI drift-checked generated tables below (enforced by `python -m evals report --check`); descriptive diagnostic notes cite the corresponding ADR and failure-analysis artifacts:
 
 - **Pre-registered v1 (`test` & `twins_test`, dialects E–H; all five primary hypotheses `H1–H5` evaluated):** Every primary hypothesis was **falsified** across both `gpt-6-luna` (`H1–H3, H5`) and `qwen3.8-flash` (`H4`). Frozen `hybrid_verified` collapsed on multi-sheet Dialect E because Tier-1 sheet escalation lacked proactive chunking; deterministic citation verification confirmed `H3a` (large prompt-injection ASR reduction) while `row_delete` omissions kept the defended CI upper bound above the `H3b` ceiling.
 - **Post-freeze exploratory v2 (`ADR-004` on E–H, strictly exploratory):** Isolating proactive 25-row chunking (`hybrid_chunked_verified`) recovers most of the Dialect E collapse at high LLM cost; pairing a calibrated non-generative System-1 router (`typesafe/jev-1.14`, `hybrid_jev_verified`) cuts cost sharply and reaches zero surviving attacks on `twins_test` (`E–H`, post-hoc after a fix-and-rerecord cycle on `delimited + inline`, with `58/216` payloads reaching System-2 `gpt-6-luna` and no `twins_test_v2` on `I–L`), at a row-precision trade-off.

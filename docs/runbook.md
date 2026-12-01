@@ -24,6 +24,7 @@ or in your shell, never in a tracked file.
 | `LLM_INPUT_COST_PER_1M`, `LLM_CACHED_INPUT_COST_PER_1M`, `LLM_OUTPUT_COST_PER_1M` | unset | USD per million tokens. Set all three or none; `replay` and `live` refuse to start without them. Their hash (`pricing_sha`) is part of run identity. Evaluations read `evals/pricing.toml` instead. |
 | `MAX_USD_PER_RUN` | `0.25` | Hard per-run spend cap and the upper bound of a request's `budget_usd`. |
 | `MAX_CONCURRENT_EXTRACTIONS` | `4` | Maximum concurrent in-flight `POST /v1/extractions` worker threads (caps concurrent `DocumentIR` memory). |
+| `INGESTION_MAX_CELLS` | `200000` | Maximum non-empty cells materialized into `DocumentIR` per service/CLI run (~2 KiB/cell; streaming scan uses `IngestionLimits().max_cells = 1_000_000`). |
 | `UPLOAD_READ_TIMEOUT_S` | `15` | Per-request upload body read timeout in seconds (`408 request.timeout` on stalled uploads). |
 | `OTEL_SERVICE_NAME` | `doc-extract-eval` | `service.name` of exported spans. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | When set, spans export over OTLP/HTTP to `<endpoint>/v1/traces`; needs `uv sync --extra otlp`. |
@@ -185,7 +186,7 @@ object. The CLI prints `dee <command>: <code>: <message>`, then
 | `ingestion.limit.documents` | 413 | Workbook over 25 MiB, more than 20 addenda, or an addendum over 1 MiB | Split the package. |
 | `ingestion.limit.decompressed` | 413 | Declared or inflated size over 128 MiB per part or 512 MiB total | Refused by design (decompression bomb guard). |
 | `ingestion.limit.compression_ratio` | 413 | A member compresses more than 200:1 | Refused by design (decompression bomb guard). |
-| `ingestion.limit.cells` | 413 | More than 1,000,000 non-empty cells | Split the workbook. |
+| `ingestion.limit.cells` | 413 | More than `INGESTION_MAX_CELLS` non-empty cells (`200,000` default for service/CLI `DocumentIR`, `1,000,000` for streaming scan) | Split the workbook or raise `INGESTION_MAX_CELLS` if RAM allows. |
 | `ingestion.limit.sheets` | 413 | More than 256 sheets | Split the workbook. |
 | `ingestion.limit.members` | 413 | More than 2,000 ZIP members | Re-export the workbook. |
 | `ingestion.limit.wall_clock` | 413 | Ingestion took over 30 s | Split the workbook. |

@@ -185,6 +185,7 @@ def _abstained(run: ExtractionRun) -> int:
 def _extract(args: argparse.Namespace) -> int:
     settings = _settings(args)
     provider = _provider(settings)
+    service: ExtractionService | None = None
     try:
         service = ExtractionService(settings, tracer=tracer_of(provider))
         options = Options(
@@ -196,6 +197,8 @@ def _extract(args: argparse.Namespace) -> int:
         with _open_inputs(args.files) as inputs:
             run, _ = service.extract(inputs, options, span_name="dee extract")
     finally:
+        if service is not None:
+            service.close()
         provider.shutdown()
     payload = run.model_dump_json(indent=2) + "\n"
     if args.out is None:
@@ -231,7 +234,13 @@ def failed_claims(before: ExtractionResult, after: ExtractionResult) -> list[str
 
 
 def _verify(args: argparse.Namespace) -> int:
-    run = ExtractionRun.model_validate_json(args.run.read_bytes())
+    from pydantic import ValidationError
+
+    try:
+        run = ExtractionRun.model_validate_json(args.run.read_bytes())
+    except ValidationError as error:
+        first = error.errors()[0]["msg"] if error.errors() else str(error)
+        raise RequestInvalidError(f"invalid run JSON in {args.run}: {first}") from None
     with _open_inputs(args.files) as inputs:
         ir = ingest_package(inputs, IngestionLimits())
     if ir.semantic_sha256 != run.package.semantic_sha256:
