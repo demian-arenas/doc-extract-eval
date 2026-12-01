@@ -8,7 +8,7 @@
 
 - Contributing & engineering invariants: [`CONTRIBUTING.md`](../CONTRIBUTING.md).
 - Decisions: [ADR-001](decisions/ADR-001-deterministic-boundaries.md) (ingestion, formula and hidden-content policy, escalation gate, citation verifier); [ADR-002](decisions/ADR-002-auditable-scorer-and-evals.md) (scorer, outcome taxonomy, cassettes, stamps, external roster); [ADR-003](decisions/ADR-003-preregistration-and-statistical-protocol.md) (thesis, H1–H5, statistics, sealed split); [ADR-004](decisions/ADR-004-exploratory-systemone-routing.md) (exploratory System-1 routing & chunking ablation); [ADR-005](decisions/ADR-005-confirmatory-v2-unseen-dialects.md) (confirmatory v2 on unseen dialects I–L).
-- External dataset audit: [`docs/research-briefs/2026-11-27-public-benchmark-datasets.md`](research-briefs/2026-11-27-public-benchmark-datasets.md).
+- External dataset audit: [`THIRD_PARTY_DATA.md`](../THIRD_PARTY_DATA.md) and [ADR-002](decisions/ADR-002-auditable-scorer-and-evals.md) §5.
 - Four throwaway feasibility spikes ran on 2026-11-27. Their code is not in this repository, and their numbers are design evidence, not results:
   - **S1 (arm separation):** v0 corpus, `gpt-6-luna`, $0.0685 total. On held-out dialects, `deterministic` scored 0.777 F1 and `llm_only` 0.993; ΔF1 +0.216 [+0.191, +0.237]. `llm_only` sat at a ceiling, and the corpus needed the recalibrations in §6.1.
   - **S2 (escalation):** $0, replay. A learned router failed dialect transfer. A three-tier abstention gate kept F1 within −0.002 [−0.007, +0.003] of `llm_only` while saving 31.8–40.8% of tokens.
@@ -838,7 +838,7 @@ that runs the fast staged-file subset.
 | 3. Deterministic extraction and gate | §5.1 (`deterministic`, `hybrid`, and `hybrid_verified` paths, including the verification gates), §5.2–5.3, §5.6, developed on dev only; dev recordings under the Phase 1 dev cap | Dev metrics for all arms in replay; verified arms replay their siblings' cassettes with zero misses; verifier invariants pass; `rules_sha` and `gate_config_sha` stable |
 | 4. Service surface | §7 | API, CLI, store, and telemetry criteria pass offline |
 | 5. Sealed evaluation and external track | M2 and M3 selection, pricing, and sealed and external spend cap (§6.6); lock freeze; live runs recorded then replayed; H1–H5; §6.7; generated README tables; failure analysis | All ADR-003 verdicts reported; reproduction gate green; external track committed as aggregates only |
-| 6. Release audit (owner approval) | Secret, license, history, confidentiality, and clean-clone checks | Owner approves visibility change |
+| 6. Final verification | Secret, license, history, confidentiality, and clean-clone checks | All offline gates and CI checks green |
 
 ## Testing decisions
 

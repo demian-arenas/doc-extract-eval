@@ -26,8 +26,7 @@ selection funnel, screening criteria, and usage commands.
 
 ## Excluded and Unactivated Public Datasets
 
-Documented in [`docs/research-briefs/2026-11-27-public-benchmark-datasets.md`](docs/research-briefs/2026-11-27-public-benchmark-datasets.md)
-and [`docs/decisions/ADR-002-auditable-scorer-and-evals.md`](docs/decisions/ADR-002-auditable-scorer-and-evals.md):
+Documented in [`docs/decisions/ADR-002-auditable-scorer-and-evals.md`](docs/decisions/ADR-002-auditable-scorer-and-evals.md) §5:
 
 - **`kl3269/tablesense` (dropped):** Not used due to upstream license-provenance
   defects (`microsoft/TableSense` `O-UDA v1.0` attribution/disclaimer omissions

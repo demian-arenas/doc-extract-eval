@@ -177,8 +177,7 @@ bodies, never with extraction content.
 The seeded synthetic corpus is the primary benchmark. No public dataset covers
 multi-sheet `.xlsx` quotes plus commercial addenda, selective escalation,
 citation verification, and indirect injection together. There is exactly one
-opt-in external track (research brief
-`docs/research-briefs/2026-11-27-public-benchmark-datasets.md`).
+opt-in external track (summarized in `THIRD_PARTY_DATA.md` and `evals/external/DATASET.md`):
 
 - **GO: LlamaIndex `ExtractBench`** (`Apache-2.0`; `run-llama/ExtractBench` @
   `8167af18`, `llamaindex/ExtractBench` @ `cf856888`). It runs in **generic

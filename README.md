@@ -14,12 +14,15 @@ Given a multi-sheet `.xlsx` vendor quote plus `.txt`/`.md` commercial addenda, t
 {
   "run_id": "run_6deaa505cc2a1b31a4e7ac61c82fe75d",
   "status": "succeeded",
-  "line_items": [{
-    "sku": { "value": "PMP-402", "evidence": [{"kind": "cell", "sheet": "Quote", "cell": "A4"}] },
-    "unit_price": { "value": "142.50", "evidence": [{"kind": "span", "doc_id": "revision-1.txt", "start": 48, "end": 86}] },
-    "lead_time_days": { "value": null, "abstain_reason": "AMBIGUOUS_SOURCE" }
-  }],
-  "cost": { "total_usd": "0.001427", "stages": [{"stage": "ingest"}, {"stage": "llm"}, {"stage": "verify"}] }
+  "result": {
+    "line_items": [{
+      "item_id": "quote.xlsx!Quote!5",
+      "sku": { "value": "PMP-402", "status": "emitted", "source": "deterministic", "evidence": [{"kind": "cell", "doc_id": "quote.xlsx", "sheet": "Quote", "cell": "A5"}] },
+      "unit_price": { "value": "142.50", "status": "emitted", "source": "llm", "evidence": [{"kind": "span", "doc_id": "revision-1.txt", "start": 48, "end": 86}] },
+      "lead_time_days": { "value": null, "status": "abstained", "source": "deterministic", "evidence": [], "abstain_reason": "AMENDMENT_CONFLICT" }
+    }]
+  },
+  "cost": { "total_usd": "0.001427", "budget_usd": "0.25", "stages": [{"stage": "ingest"}, {"stage": "deterministic"}, {"stage": "llm"}, {"stage": "verify"}] }
 }
 ```
 
@@ -234,7 +237,7 @@ docker run --rm -p 8000:8000 doc-extract-eval
 
 ## Verification & Documentation
 
-- **`make check-fast`** (~25 s offline) runs `uv lock --check`, `ruff`, `mypy --strict` (195 files), import-boundary AST checks, secret/external hygiene, README/SVG drift, v1+v2 `lock check`, and core API/stats/hardening tests.
+- **`make check-fast`** (~25–50 s offline, cold vs. warm mypy cache) runs `uv lock --check`, `ruff`, `mypy --strict` (195 files), import-boundary AST checks, secret/external hygiene, README/SVG drift, v1+v2 `lock check`, and core API/stats/hardening tests.
 - **`make check`** (~10–13 min locally; ~6 min across 4 parallel CI jobs) adds the full Hypothesis CI test suite (876 tests), domain-scope scan, `dev`/`test`/`test_v2` manifest drift, and complete offline `verify-results` replay across all 12 committed cassettes.
 - [`docs/results.md`](docs/results.md) — complete drift-checked results ledger across all splits, repeats, and ablations.
 - [`evals/failure_analysis.md`](evals/failure_analysis.md) — root-cause diagnosis of `H1–H5`, `H_v2`, and the full sealed live-access reconciliation ledger.

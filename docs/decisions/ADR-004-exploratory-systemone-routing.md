@@ -33,7 +33,7 @@ ADR-003 §4.
 
 **Retroactive audit disclosure:** The initial live recordings of `hybrid_jev` on `test` and
 `twins_test` (`delimited + omit`, 2026-11-30 17:54–18:17 UTC) ran on an uncommitted working tree
-immediately prior to commit `b41124f`, before `log_exploratory_sealed_access()` was wired into
+immediately prior to commit `79548cf`, before `log_exploratory_sealed_access()` was wired into
 `evals/cli.py`. Those initial recordings are therefore absent from `sealed_access_log.jsonl`.
 Subsequent live runs (`hybrid_chunked` on `test`, and two live passes on `twins_test`
 `delimited + inline` — pass 1 before and pass 2 after fixing `render_rows_jev` to include hidden
