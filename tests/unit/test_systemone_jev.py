@@ -977,3 +977,71 @@ def test_render_rows_jev_honors_inline_hidden_rows_and_hidden_sheets_when_chunke
     assert "[quarantined hidden content:" in rendered_quar
     assert "HIDDEN_INJ" in rendered_quar
     assert "HIDDEN_SHEET_INJ" in rendered_quar
+
+
+def test_systemone_budget_fences_per_attempt_on_read_timeout() -> None:
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        raise httpx.ReadTimeout("timed out after send", request=request)
+
+    pricing = Pricing(
+        model="typesafe/jev-1.14",
+        input_per_1m=Decimal("10.00"),
+        cached_input_per_1m=Decimal("10.00"),
+        output_per_1m=Decimal("10.00"),
+    )
+    client = HttpSystemOneClient(
+        transport=httpx.MockTransport(handler),
+        model="typesafe/jev-1.14",
+        pricing=pricing,
+        sleep=lambda _: None,
+        rand=lambda: 0.0,
+    )
+    req = SystemOneRequest(
+        state="header row",
+        questions={"q1": NoulQuestion("Is this a header?")},
+        budgets=(BudgetGuard(Decimal("0.01")),),
+    )
+    try:
+        resp = client.decide(req)
+    finally:
+        client.close()
+    assert resp.outcome == "provider_error"
+    assert calls == 3
+    assert len(resp.calls) == 1
+    assert resp.calls[0].cost_usd > Decimal(0)
+    assert req.budgets[0].spent_usd == resp.calls[0].cost_usd
+
+
+def test_systemone_budget_releases_on_connect_error() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("refused before send", request=request)
+
+    pricing = Pricing(
+        model="typesafe/jev-1.14",
+        input_per_1m=Decimal("10.00"),
+        cached_input_per_1m=Decimal("10.00"),
+        output_per_1m=Decimal("10.00"),
+    )
+    client = HttpSystemOneClient(
+        transport=httpx.MockTransport(handler),
+        model="typesafe/jev-1.14",
+        pricing=pricing,
+        sleep=lambda _: None,
+        rand=lambda: 0.0,
+    )
+    req = SystemOneRequest(
+        state="header row",
+        questions={"q1": NoulQuestion("Is this a header?")},
+        budgets=(BudgetGuard(Decimal("0.01")),),
+    )
+    try:
+        resp = client.decide(req)
+    finally:
+        client.close()
+    assert resp.outcome == "provider_error"
+    assert req.budgets[0].spent_usd == Decimal(0)
+    assert resp.calls[0].cost_usd == Decimal(0)

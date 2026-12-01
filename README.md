@@ -252,7 +252,7 @@ docker run --rm -p 8000:8000 doc-extract-eval
 ## Verification & Documentation
 
 - **`make check-fast`** (~30–60 s offline, cold vs. warm mypy cache) runs `uv lock --check`, `ruff`, `mypy --strict` (195 files), import-boundary AST checks, secret/external hygiene, README/SVG drift, v1+v2 `lock check`, and core API/stats/hardening tests.
-- **`make check`** (~10–13 min locally; ~6 min across 4 parallel CI jobs) adds the full Hypothesis CI test suite (917 tests), domain-scope scan, git-history secret and committed-denylist scan, `dev`/`test`/`test_v2` manifest drift, and complete offline `verify-results` replay across all 12 committed cassettes.
+- **`make check`** (~10–13 min locally; ~6 min across 4 parallel CI jobs) adds the full Hypothesis CI test suite (919 tests), domain-scope scan, git-history secret and committed-denylist scan, `dev`/`test`/`test_v2` manifest drift, and complete offline `verify-results` replay across all 12 committed cassettes.
 - [`docs/results.md`](docs/results.md) — complete drift-checked results ledger across all splits, repeats, and ablations.
 - [`evals/failure_analysis.md`](evals/failure_analysis.md) — root-cause diagnosis of `H1–H5`, `H_v2`, and the full sealed live-access reconciliation ledger.
 - [`docs/SPEC.md`](docs/SPEC.md) — system architecture, domain contracts, ingestion limits, and evaluation specification.
