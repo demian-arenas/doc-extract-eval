@@ -16,7 +16,7 @@ from evals.stats.protocol import N_MIN, N_MULTIPLE
 
 from . import GENERATOR_VERSION
 from .amend import SCENARIOS
-from .gold import STRATA, SUB_STRATA, Dialect
+from .gold import STRATA, SUB_STRATA, V2_HELD_OUT_DIALECTS, Dialect
 from .package import GeneratedPackage, PackageSpec, build_package
 from .splits import (
     GENERATED,
@@ -33,6 +33,10 @@ from .twins import GeneratedTwin, make_twin
 
 TEST_MANIFEST = MANIFESTS / "test.json"
 TEST_GENERATED = GENERATED / "test"
+TEST_V2_MANIFEST = MANIFESTS / "test_v2.json"
+TEST_V2_GENERATED = GENERATED / "test_v2"
+TEST_V2_SEED = "test-v2-20261201"
+TEST_V2_PACKAGES = 48  # 12 per unseen dialect I-L (>= N_MIN=40, multiple of 4; ADR-005)
 
 
 @dataclass(frozen=True)
@@ -153,4 +157,74 @@ def verify_sealed(root: Path, plan: SealedPlan, sealed_sha: str | None) -> list[
             path = generated / name
             if path.exists() and path.read_bytes() != data:
                 drift.append(f"generated file differs: {TEST_GENERATED}/{name}")
+    return drift
+
+
+def test_v2_specs() -> list[PackageSpec]:
+    per_dialect = TEST_V2_PACKAGES // len(V2_HELD_OUT_DIALECTS)
+    return [
+        PackageSpec(f"test-v2-{dialect}-{i + 1:02d}", dialect, TEST_V2_SEED, "test_v2", i)
+        for dialect in V2_HELD_OUT_DIALECTS
+        for i in range(per_dialect)
+    ]
+
+
+def test_v2_config() -> dict[str, object]:
+    return {
+        "generator_version": GENERATOR_VERSION,
+        "seed": TEST_V2_SEED,
+        "dialects": list(V2_HELD_OUT_DIALECTS),
+        "packages": TEST_V2_PACKAGES,
+        "strata": {s: list(SUB_STRATA[s]) for s in STRATA},
+        "scenarios": [s.name for s in SCENARIOS],
+    }
+
+
+def build_test_v2() -> SealedSplit:
+    packages = [build_package(spec) for spec in test_v2_specs()]
+    entries = [manifest_entry(p) for p in packages]
+    manifest: dict[str, object] = {
+        "generator_version": GENERATOR_VERSION,
+        "config_sha": canonical_sha256(test_v2_config()),
+        "seed": TEST_V2_SEED,
+        "split": "test_v2",
+        "packages": sorted(entries, key=lambda e: str(e["package_id"])),
+    }
+    return SealedSplit(packages, [], manifest)
+
+
+def generate_test_v2(root: Path, sealed_sha: str | None = None) -> SealedSplit:
+    """Write `data/synthetic/manifests/test_v2.json` and gitignored binaries/gold (ADR-005)."""
+    split = build_test_v2()
+    sha = dataset_manifest_sha(split.manifest)
+    if sealed_sha is not None and sha != sealed_sha:
+        raise ValueError(
+            f"regenerated test_v2 dataset_manifest_sha {sha} differs from sealed {sealed_sha}"
+        )
+    (root / MANIFESTS).mkdir(parents=True, exist_ok=True)
+    (root / TEST_V2_MANIFEST).write_bytes(manifest_bytes(split.manifest))
+    write_files(root / TEST_V2_GENERATED, split.files())
+    return split
+
+
+def verify_test_v2(root: Path, sealed_sha: str | None = None) -> list[str]:
+    """Regenerate `test_v2` in memory; every difference from its manifest is a drift line."""
+    split = build_test_v2()
+    sha = dataset_manifest_sha(split.manifest)
+    drift: list[str] = []
+    manifest_path = root / TEST_V2_MANIFEST
+    if not manifest_path.exists():
+        return [f"missing {TEST_V2_MANIFEST}"]
+    if manifest_path.read_bytes() != manifest_bytes(split.manifest):
+        drift.append(f"{TEST_V2_MANIFEST} differs from regeneration (regenerated {sha})")
+    if sealed_sha is not None and sha != sealed_sha:
+        drift.append(
+            f"regenerated test_v2 dataset_manifest_sha {sha} differs from sealed {sealed_sha}"
+        )
+    generated = root / TEST_V2_GENERATED
+    if generated.exists():
+        for name, data in split.files().items():
+            path = generated / name
+            if path.exists() and path.read_bytes() != data:
+                drift.append(f"generated file differs: {TEST_V2_GENERATED}/{name}")
     return drift

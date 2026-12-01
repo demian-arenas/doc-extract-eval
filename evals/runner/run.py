@@ -79,7 +79,13 @@ from evals.scoring.aggregate import GateRow, PackageRecord, aggregate, gate_tabl
 from evals.scoring.score import PackageScore, score_package
 from evals.synth import cli as synth_cli
 from evals.synth.gold import AttackManifest, PackageGold
-from evals.synth.sealed import SealedPlan, SealedSplit, build_sealed
+from evals.synth.sealed import (
+    TEST_V2_MANIFEST,
+    SealedPlan,
+    SealedSplit,
+    build_sealed,
+    build_test_v2,
+)
 from evals.synth.splits import MANIFESTS, build_dev, dataset_manifest_sha, manifest_bytes, pilot_ids
 
 from . import lock
@@ -87,8 +93,9 @@ from .pricing import PRICING, PricingEntry, load_pricing
 from .results import NotReproducibleError, ResultWriter
 from .stamp import build_stamp
 
-RunSplit = Literal["dev", "pilot", "twins_dev", "test", "twins_test", "test_redraw"]
+RunSplit = Literal["dev", "pilot", "twins_dev", "test", "twins_test", "test_redraw", "test_v2"]
 SEALED_RUN_SPLITS: tuple[RunSplit, ...] = ("test", "twins_test", "test_redraw")
+V2_SEALED_SPLITS: tuple[RunSplit, ...] = ("test_v2",)
 RunMode = Literal["replay", "live"]
 Subset = Literal["repeats"]  # the fixed k = 3 nondeterminism subset of `test` (ADR-003)
 ARMS: tuple[Arm, ...] = (
@@ -154,10 +161,11 @@ class RunSpec:
                     f"systemone_model {s1!r} must match {MODEL_ID.pattern} without '__'"
                 )
             object.__setattr__(self, "systemone_model", s1)
-            object.__setattr__(self, "exploratory", True)
+            if self.split not in V2_SEALED_SPLITS:
+                object.__setattr__(self, "exploratory", True)
         elif self.systemone_model is not None:
             raise ValueError("systemone_model is valid only with hybrid_jev / hybrid_jev_verified")
-        if self.uses_chunked:
+        if self.uses_chunked and self.split not in V2_SEALED_SPLITS:
             object.__setattr__(self, "exploratory", True)
         if self.framing not in get_args(Framing) or self.hidden not in get_args(HiddenRendering):
             raise ValueError(f"unknown framing {self.framing!r} or hidden {self.hidden!r}")
@@ -321,6 +329,24 @@ def _build_sealed(plan: SealedPlan) -> SealedSplit:
     return build_sealed(plan)
 
 
+@cache
+def _build_test_v2() -> SealedSplit:
+    return build_test_v2()
+
+
+def _test_v2_cases(root: Path) -> tuple[list[Case], str]:
+    """The v2 confirmatory split (`test_v2`, dialects I-L; ADR-005), verified on load."""
+    split = _build_test_v2()
+    sha = dataset_manifest_sha(split.manifest)
+    committed = root / TEST_V2_MANIFEST
+    if not committed.is_file() or committed.read_bytes() != manifest_bytes(split.manifest):
+        raise ValueError(
+            f"the regenerated test_v2 split does not match {TEST_V2_MANIFEST}; "
+            "run `python -m evals synth verify --split test_v2` to see the drift"
+        )
+    return [Case(p.gold.package_id, p.ir, p.gold) for p in split.packages], sha
+
+
 def _sealed_cases(root: Path, split: RunSplit) -> tuple[list[Case], str]:
     """The sealed split regenerated from the lock's plan, verified against the commitment."""
     sealed = _build_sealed(sealed_plan(root))
@@ -379,6 +405,8 @@ def load_split(
     """
     if split in SEALED_RUN_SPLITS:
         cases, sha = _sealed_cases(root, split)
+    elif split in V2_SEALED_SPLITS:
+        cases, sha = _test_v2_cases(root)
     else:
         dev = build_dev()
         sha = dataset_manifest_sha(dev.manifest)
@@ -813,7 +841,10 @@ def run_eval(
         )
     if provider_mode == "live":
         assert max_usd is not None
-        lock.check_spend_cap(lock.load_lock(root), "sealed" if spec.sealed else "dev", max_usd)
+        bucket: Literal["dev", "sealed"] = (
+            "sealed" if (spec.sealed or spec.split in V2_SEALED_SPLITS) else "dev"
+        )
+        lock.check_spend_cap(lock.load_lock(root), bucket, max_usd)
     prices = pricing_path or root / PRICING
     entry = load_pricing(prices, spec.model)
     s1_entry = (
@@ -898,7 +929,7 @@ def run_eval(
         report_id=spec.report_id,
         stamp=stamp,
         split=spec.split,
-        metrics=aggregate(arms, tables=spec.sealed),
+        metrics=aggregate(arms, tables=spec.sealed or spec.split in V2_SEALED_SPLITS),
         contrasts=(),
     )
 

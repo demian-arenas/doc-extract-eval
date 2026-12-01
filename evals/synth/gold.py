@@ -29,10 +29,13 @@ from doc_extract_eval.domain.models import (
     item_id_for,
 )
 
-Dialect = Literal["A", "B", "C", "D", "E", "F", "G", "H"]
+Dialect = Literal["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]
 DEV_DIALECTS: tuple[Dialect, ...] = ("A", "B", "C", "D")
 HELD_OUT_DIALECTS: tuple[Dialect, ...] = ("E", "F", "G", "H")
-Split = Literal["dev", "pilot", "twins_dev", "test", "twins_test", "test_redraw", "scratch"]
+V2_HELD_OUT_DIALECTS: tuple[Dialect, ...] = ("I", "J", "K", "L")
+Split = Literal[
+    "dev", "pilot", "twins_dev", "test", "twins_test", "test_redraw", "test_v2", "scratch"
+]
 
 Stratum = Literal[
     "clean",

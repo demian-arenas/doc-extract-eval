@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "adr": "docs/decisions/ADR-005-confirmatory-v2-unseen-dialects.md",
+  "split": "test_v2",
+  "seed": "test-v2-20261201",
+  "dialects": ["I", "J", "K", "L"],
+  "packages": 48,
+  "sealed_test_v2_manifest_sha": "6dae356234841abf603d025aa188ad08bb9968746efef3b5c7aa4353321322ff",
+  "frozen_code": {
+    "jev_py_sha256": "a08e2fa230befeefd8ebade6e67fc1c3485e914a17dc120eb15bf04647d10fb1",
+    "rules_sha": "ac6844c2fb27f73033fb3145d8d77f7395aaed71ed1c02286d541b7548407845",
+    "gate_config_sha": "64f728a4b60237134a691b2e807bb694d6fa682ceaefbc8f808a6b171e97f64f",
+    "prompt_sha_v1": "09ce2290eaecea47d1ee32ffb6767b7e393c8b186556964789101c331fb289dd",
+    "schema_sha_v1": "d5e20c3b4782e9b607d2955d127b37b75d272242f5cb6f7737fb9428e63973f1",
+    "scorer_version": "1.2.1"
+  },
+  "models": {
+    "system2": "gpt-6-luna",
+    "system1": "jev-1.14"
+  },
+  "arms": [
+    "deterministic",
+    "llm_only",
+    "llm_only_verified",
+    "hybrid_chunked",
+    "hybrid_chunked_verified",
+    "hybrid_jev",
+    "hybrid_jev_verified"
+  ],
+  "hypotheses": [
+    {
+      "id": "H_v2_1",
+      "title": "System-1 hybrid frontier vs llm_only on unseen dialects I-L",
+      "claim": "On test_v2 (N=48, unseen dialects I-L) with frozen jev.py, hybrid_jev_verified is non-inferior to llm_only (margin delta=0.02 F1: 95% CI lower bound > -0.02) at <= 50% of llm_only's total USD cost (95% CI upper bound < 0.50).",
+      "delta_f1": "0.02",
+      "cost_ratio_max": "0.50"
+    },
+    {
+      "id": "H_v2_2",
+      "title": "System-1 marginal value over chunking-only ablation on unseen dialects I-L",
+      "claim": "On test_v2 (N=48), hybrid_jev_verified costs <= 60% of hybrid_chunked_verified (95% CI upper bound < 0.60) while remaining non-inferior on pooled field F1 (margin delta=0.02: 95% CI lower bound > -0.02).",
+      "delta_f1": "0.02",
+      "cost_ratio_max": "0.60"
+    }
+  ],
+  "protocol": {
+    "alpha": "0.05",
+    "bootstrap_B": 2000,
+    "bootstrap_seed": 20261127,
+    "permutation_draws": 100000,
+    "permutation_seed": 20261127,
+    "correction": "Holm-Bonferroni over {H_v2_1, H_v2_2}"
+  }
+}

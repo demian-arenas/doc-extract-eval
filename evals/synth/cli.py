@@ -9,11 +9,19 @@ from typing import cast
 
 from evals.runner import lock
 
-from .gold import DEV_DIALECTS, HELD_OUT_DIALECTS, Dialect
+from .gold import DEV_DIALECTS, HELD_OUT_DIALECTS, V2_HELD_OUT_DIALECTS, Dialect
 from .hostile import CASES, write_hostile
 from .package import build_package
 from .perf import DEFAULT_DENSE, DENSE_SIZES, write_perf
-from .sealed import TEST_GENERATED, SealedPlan, generate_sealed, verify_sealed
+from .sealed import (
+    TEST_GENERATED,
+    TEST_V2_GENERATED,
+    SealedPlan,
+    generate_sealed,
+    generate_test_v2,
+    verify_sealed,
+    verify_test_v2,
+)
 from .splits import (
     GENERATED,
     dataset_manifest_sha,
@@ -23,7 +31,7 @@ from .splits import (
     write_packages,
 )
 
-ALL_DIALECTS = (*DEV_DIALECTS, *HELD_OUT_DIALECTS)
+ALL_DIALECTS = (*DEV_DIALECTS, *HELD_OUT_DIALECTS, *V2_HELD_OUT_DIALECTS)
 
 
 def add_parser(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -33,7 +41,7 @@ def add_parser(commands: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     generate = sub.add_parser(
         "generate", help="write a split's manifest, plus its gold and binaries (test: gitignored)"
     )
-    generate.add_argument("--split", choices=["dev", "test"], required=True)
+    generate.add_argument("--split", choices=["dev", "test", "test_v2"], required=True)
     generate.add_argument(
         "--n-final",
         type=int,
@@ -42,7 +50,7 @@ def add_parser(commands: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     generate.add_argument("--root", type=Path, default=Path())
 
     verify = sub.add_parser("verify", help="regenerate in memory and fail on any drift")
-    verify.add_argument("--split", choices=["dev", "test"], required=True)
+    verify.add_argument("--split", choices=["dev", "test", "test_v2"], required=True)
     verify.add_argument("--root", type=Path, default=Path())
 
     scratch = sub.add_parser("scratch", help="throwaway packages on a non-reserved seed")
@@ -113,6 +121,23 @@ def run(args: argparse.Namespace) -> int:
         return _generate_test(args.root, args.n_final)
     if command == "verify" and args.split == "test":
         return _verify_test(args.root)
+    if command == "generate" and args.split == "test_v2":
+        v2_split = generate_test_v2(args.root)
+        print(
+            f"synth: wrote the test_v2 manifest ({len(v2_split.packages)} packages, dialects "
+            f"{''.join(V2_HELD_OUT_DIALECTS)}; gold and binaries gitignored under "
+            f"{TEST_V2_GENERATED}); dataset_manifest_sha {dataset_manifest_sha(v2_split.manifest)}"
+        )
+        return 0
+    if command == "verify" and args.split == "test_v2":
+        drift = verify_test_v2(args.root)
+        for line in drift:
+            print(line)
+        if drift:
+            print("Fix: the test_v2 manifest is sealed; revert the generator or input change.")
+            return 1
+        print("synth verify: test_v2 manifest reproduces regeneration")
+        return 0
     if command == "generate":
         if args.n_final is not None:
             raise ValueError("--n-final applies to --split test only")

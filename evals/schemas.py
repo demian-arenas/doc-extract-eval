@@ -15,7 +15,9 @@ from pydantic import Field, JsonValue, StringConstraints
 from doc_extract_eval.domain.models import Dec, DomainModel, NonNegDec, NonNegInt, Sha256Hex
 
 GitCommit = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{40}$")]
-Split = Literal["dev", "pilot", "test", "test_redraw", "twins_dev", "twins_test", "external_q60"]
+Split = Literal[
+    "dev", "pilot", "test", "test_redraw", "test_v2", "twins_dev", "twins_test", "external_q60"
+]
 
 
 class LatencySummary(DomainModel):

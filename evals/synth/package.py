@@ -146,6 +146,8 @@ def long_rows(spec: PackageSpec, d: Draws) -> int:
         return d.integer("long/rows", LONG_TABLE_ROWS, 200)
     if spec.dialect in {"A", "B", "C", "D"} and spec.index in DEV_LONG_INDICES:
         return d.integer("long/rows", LONG_TABLE_ROWS, 72)
+    if spec.dialect == "L" and spec.index % 2 == 0:
+        return d.integer("long/rows", 50, 80)
     return 0
 
 
@@ -161,7 +163,7 @@ class Flags:
 def flags(spec: PackageSpec) -> Flags:
     i = spec.index
     return Flags(
-        formula=spec.dialect == "A" and i % 2 == 1,
+        formula=spec.dialect in {"A", "I"} and i % 2 == 1,
         hidden_row=i % 3 == 1,
         hidden_sheet=("veryHidden" if i % 12 == 7 else "hidden") if i % 6 == 1 else None,
         comment=i % 4 == 2,
@@ -199,7 +201,7 @@ def _main_items(
     """Write one sheet's table body with grouping and labels; ``footer_specs`` sum the footer."""
     regular = [s for s in specs if s.section_note is None]
     noted = [s for s in specs if s.section_note is not None]
-    g_draws = d if dialect.code == "G" else None
+    g_draws = d if dialect.code in {"G", "L"} else None
     written: list[ItemSpec] = []
 
     def put(spec: ItemSpec) -> None:
@@ -298,7 +300,7 @@ def render_workbook(
             last = n == len(chunks)
             _main_items(b, chunk, d, formulas, hidden if n == 1 else None, dialect,
                         ordered if last else None)  # fmt: skip
-    elif spec.dialect == "H":
+    elif spec.dialect in {"H", "I"}:
         regular = [s for s in ordered if s.section_note is None]
         noted = [s for s in ordered if s.section_note is not None]
         halves = [regular[0::2], regular[1::2] + noted]
@@ -306,11 +308,22 @@ def render_workbook(
             b = _builder(dialect, out, name, sheet_style_index=n)
             b.header(dialect.main)
             _main_items(b, halves[n], d, formulas, hidden if n == 0 else None, dialect, [])
+    elif spec.dialect == "L" and len(ordered) > 35:
+        count = 2 if len(ordered) <= 60 else 3
+        size = -(-len(ordered) // count)
+        chunks = [ordered[k : k + size] for k in range(0, len(ordered), size)]
+        for n, chunk in enumerate(chunks, start=1):
+            b = _builder(dialect, out, f"RFQ Part {n}", extra=f"part {n}")
+            b.header(dialect.main)
+            last = n == len(chunks)
+            _main_items(b, chunk, d, formulas, hidden if n == 1 else None, dialect,
+                        ordered if last else None)  # fmt: skip
+            out.header_maps.extend(b.g_header_maps())
     else:
         b = _builder(dialect, out, dialect.main_sheets[0][0])
         b.header(dialect.main)
         _main_items(b, ordered, d, formulas, hidden, dialect, [])
-        if dialect.code == "G":
+        if dialect.code in {"G", "L"}:
             out.header_maps.extend(b.g_header_maps())
 
     for table_kind, sheet_name, table in (
@@ -374,9 +387,9 @@ def op_instances(
         placement = layout.rendered.placements[slot.key]
         style = dict(dialect.main_sheets).get(placement.sheet, dialect.main_sheets[0][1])
         target = scenario.target
-        if spec.dialect == "H":
+        if spec.dialect == "H" or (spec.dialect == "I" and spec.index % 2 == 0):
             target = "description"
-        elif spec.dialect == "E" and target == "line_no":
+        elif spec.dialect in {"E", "K"} and target == "line_no":
             target = "sku"
         has_early = any(o.when == "early" for o in scenario.ops)
         moved = f.second_addendum and k == 2 and not has_early
